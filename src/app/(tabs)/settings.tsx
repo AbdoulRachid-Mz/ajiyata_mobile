@@ -32,16 +32,13 @@ import {
   View,
 } from "react-native";
 
-// Ajouter l'import du LanguageSelector
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
 
-// Importer conditionnellement expo-notifications uniquement si ce n'est pas Expo Go
 const isExpoGo = Constants.appOwnership === "expo";
 let Notifications: any = null;
 
 if (!isExpoGo) {
   try {
-    // @ts-ignore - Import dynamique
     Notifications = require("expo-notifications");
   } catch (e) {
     console.log("expo-notifications non disponible");
@@ -72,6 +69,7 @@ export default function SettingsScreen() {
     user,
     isAuthenticated,
     logout,
+    updateProfile,
     enableBiometric,
     disableBiometric,
     isBiometricEnabled,
@@ -126,28 +124,34 @@ export default function SettingsScreen() {
     account: false,
   });
 
-  const [editingName, setEditingName] = useState(currentUser?.name || "");
-  const [editingPhone, setEditingPhone] = useState(
-    currentUser?.phoneNumber || "",
-  );
+  // Détermination initiale des valeurs avec fallback sur Auth user si AppStore user est incomplet
+  const initialName = currentUser?.name || user?.displayName || "";
+  const initialPhone = currentUser?.phoneNumber || user?.phoneNumber || "";
+  const initialCountry = currentUser?.country || "NE";
+  const initialCurrency = currentUser?.defaultCurrency || "XOF";
+
+  const [editingName, setEditingName] = useState(initialName);
+  const [editingPhone, setEditingPhone] = useState(initialPhone);
   const [selectedCountry, setSelectedCountry] = useState<Country>(
-    getDefaultCountry(currentUser?.country || "NE"),
+    getDefaultCountry(initialCountry)
   );
-  const [selectedCurrency, setSelectedCurrency] = useState(
-    currentUser?.defaultCurrency || "XOF",
-  );
+  const [selectedCurrency, setSelectedCurrency] = useState(initialCurrency);
   const [selectedAccountType, setSelectedAccountType] = useState<
     "personal" | "business" | "family"
   >(currentAccount?.type || "personal");
 
+  // Synchronisation sécurisée dès que currentUser ou Auth User change
   useEffect(() => {
-    if (currentUser) {
-      setEditingName(currentUser.name || "");
-      setEditingPhone(currentUser.phoneNumber || "");
-      setSelectedCountry(getDefaultCountry(currentUser?.country || "NE"));
-      setSelectedCurrency(currentUser.defaultCurrency || "XOF");
-    }
-  }, [currentUser]);
+    const nameToSet = currentUser?.name || user?.displayName || "";
+    const phoneToSet = currentUser?.phoneNumber || user?.phoneNumber || "";
+    const countryToSet = currentUser?.country || "NE";
+    const currencyToSet = currentUser?.defaultCurrency || "XOF";
+
+    if (nameToSet) setEditingName(nameToSet);
+    if (phoneToSet) setEditingPhone(phoneToSet);
+    if (countryToSet) setSelectedCountry(getDefaultCountry(countryToSet));
+    if (currencyToSet) setSelectedCurrency(currencyToSet);
+  }, [currentUser, user]);
 
   useEffect(() => {
     if (currentAccount) {
@@ -156,20 +160,46 @@ export default function SettingsScreen() {
   }, [currentAccount]);
 
   const handleSaveProfile = async () => {
-    if (!currentUser) return;
-    await updateUser.mutateAsync({
-      userId: currentUser.id,
-      updates: {
-        name: editingName,
+    const userId = currentUser?.id || user?.uid;
+    if (!userId) {
+      Alert.alert(t("common.error"), "Utilisateur non identifié.");
+      return;
+    }
+
+    try {
+      // 1. Mise à jour dans la base locale / distante via la mutation
+      await updateUser.mutateAsync({
+        userId: userId,
+        updates: {
+          name: editingName,
+          phoneNumber: editingPhone,
+          country: selectedCountry.code,
+          defaultCurrency: selectedCurrency,
+        },
+      });
+
+      // 2. Mise à jour du profil Firebase / Auth context
+      await updateProfile({
+        displayName: editingName,
         phoneNumber: editingPhone,
-        country: selectedCountry.code,
-        defaultCurrency: selectedCurrency,
-      },
-    });
-    Alert.alert(
-      t("common.success"),
-      t("settings.profile_updated"),
-    );
+      });
+
+      // 3. Mise à jour immédiate du store global Zustand pour éviter le reset UI
+      if (currentUser) {
+        setCurrentUser({
+          ...currentUser,
+          name: editingName,
+          phoneNumber: editingPhone,
+          country: selectedCountry.code,
+          defaultCurrency: selectedCurrency,
+        });
+      }
+
+      Alert.alert(t("common.success"), t("settings.profile_updated"));
+    } catch (error) {
+      console.error("Erreur mise à jour profil:", error);
+      Alert.alert(t("common.error"), "Impossible de mettre à jour le profil.");
+    }
   };
 
   const handleSaveAccountType = async () => {
@@ -282,14 +312,6 @@ export default function SettingsScreen() {
     );
   };
 
-  const languages = [
-    { code: "fr", name: t("language.french") || "Français" },
-    { code: "en", name: t("language.english") || "English" },
-    { code: "ha", name: t("language.hausa") || "Hausa" },
-    { code: "zrm", name: t("language.zarma") || "Zarma" },
-    { code: "ar", name: t("language.arabic") || "العربية" },
-  ];
-
   const currencies = ["XOF", "EUR", "USD", "GBP", "CAD"];
 
   const accountTypes = [
@@ -298,7 +320,6 @@ export default function SettingsScreen() {
     { type: "family" as const, label: t("settings.family"), icon: "home-outline" },
   ];
 
-  // Fonction pour gérer les permissions de notifications
   const handleNotificationPermission = async (value: boolean) => {
     if (!value) {
       setReminderEnabled(value);
@@ -429,6 +450,7 @@ export default function SettingsScreen() {
                 <Button
                   variant="default"
                   onPress={handleBackup}
+                  isFullWidth={true}
                   disabled={isSyncing}
                   style={{
                     flexDirection: "row",
@@ -466,6 +488,7 @@ export default function SettingsScreen() {
                   <Button
                     variant="secondary"
                     onPress={handleRestore}
+                    isFullWidth={true}
                     disabled={isSyncing}
                     style={{
                       flexDirection: "row",
@@ -1121,7 +1144,7 @@ export default function SettingsScreen() {
 
         {/* Logout */}
         {isAuthenticated && (
-          <Button variant="destructive" onPress={handleLogout}>
+          <Button variant="destructive" isFullWidth onPress={handleLogout}>
             {t("auth.logout")}
           </Button>
         )}
