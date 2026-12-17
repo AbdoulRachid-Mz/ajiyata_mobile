@@ -59,7 +59,9 @@
     "contact": "جهة اتصال",
     "contact_us": "اتصل بنا",
     "contacts": "جهات الاتصال",
-    "contact_support": "التواصل مع الدعم"
+    "contact_support": "التواصل مع الدعم",
+    "today": "اليوم",
+    "total": "الإجمالي"
   },
   "notifications": {
     "title": "الإشعارات",
@@ -69,15 +71,19 @@
     },
     "budget_alert": {
       "title": "⚠️ تم تجاوز الميزانية!",
-      "body": "لقد تجاوزت ميزانيتك بنسبة {{percentage}}% لهذه الفئة."
+      "body": "لقد تجاوزت ميزانيتك «{{categoryName}}» بنسبة {{percentage}}%."
     },
     "budget_warning": {
       "title": "⚡ الميزانية تقترب من الحد",
-      "body": "لقد استخدمت {{percentage}}% من ميزانيتك لهذه الفئة."
+      "body": "لقد استخدمت {{percentage}}% من ميزانيتك لفئة {{categoryName}}."
     },
     "savings_reminder": {
       "title": "💾 تذكير الادخار",
       "body": "لا تنسَ الادخار لـ \"{{goalTitle}}\" ({{currentAmount}}/{{targetAmount}})"
+    },
+    "savings_daily": {
+      "title": "💾 تذكير الادخار",
+      "body": "لا تنسَ إضافة مدخرات إلى أهدافك اليوم."
     },
     "goal_achieved": {
       "title": "🎉 تم تحقيق هدف الادخار!",
@@ -116,7 +122,8 @@
     "sync_desc": "إشعارات حالة المزامنة",
     "tips_label": "نصائح مالية",
     "tips_desc": "نصائح لإدارة مالك بشكل أفضل",
-    "test_button": "اختبار الإشعارات"
+    "test_button": "اختبار الإشعارات",
+    "sound_title": "صوت الإشعارات"
   },
   "onboarding": {
     "welcome": {
@@ -169,13 +176,18 @@
       "sports": "الرياضة",
       "renovations": "التجديدات",
       "taxes": "الضرائب",
-      "other": "مصاريف أخرى"
+      "other": "مصاريف أخرى",
+      "utilities": "الكهرباء والماء",
+      "telecom": "الإنترنت والاتصالات",
+      "clothing": "الملابس",
+      "bank_fees": "الرسوم البنكية"
     },
     "business": {
       "income": {
         "sales": "المبيعات",
         "services": "تقديم الخدمات",
-        "other": "إيرادات أخرى"
+        "other": "إيرادات أخرى",
+        "commissions": "العمولات"
       },
       "expense": {
         "purchases": "شراء البضائع",
@@ -183,7 +195,10 @@
         "salaries": "الرواتب",
         "marketing": "التسويق",
         "taxes": "الضرائب",
-        "other": "مصاريف أخرى"
+        "other": "مصاريف أخرى",
+        "logistics": "اللوجستيات والتوصيل",
+        "utilities": "الكهرباء والإنترنت",
+        "equipment": "المعدات"
       }
     },
     "family": {
@@ -227,7 +242,9 @@
     "choose_currency": "ما هي عملتك المفضلة؟",
     "currency_hint": "يمكنك تغيير هذه العملة لاحقاً في الإعدادات",
     "step_prefix": "الخطوة",
-    "step_of": "من"
+    "step_of": "من",
+    "required_fields": "يرجى إدخال اسمك واسم الحساب.",
+    "setup_error": "تعذر إنشاء الحساب في الوقت الحالي."
   },
   "auth": {
     "login": "تسجيل الدخول",
@@ -277,7 +294,25 @@
     "local_user": "مستخدم محلي",
     "offline_mode": "وضع غير متصل",
     "google_not_implemented": "تسجيل الدخول عبر Google لم يتم تكوينه بعد",
-    "biometric_failed": "فشلت المصادقة البيومترية"
+    "biometric_failed": "فشلت المصادقة البيومترية",
+    "errors": {
+      "email_already_in_use": "هذا البريد الإلكتروني مستخدم بالفعل.",
+      "invalid_email": "بريد إلكتروني غير صالح.",
+      "user_disabled": "تم تعطيل هذا الحساب.",
+      "user_not_found": "لا يوجد حساب مرتبط بهذا البريد الإلكتروني.",
+      "wrong_password": "كلمة مرور غير صحيحة.",
+      "too_many_requests": "محاولات كثيرة جدًا. يرجى المحاولة لاحقًا.",
+      "operation_not_allowed": "هذه العملية غير مسموح بها.",
+      "weak_password": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
+      "network_error": "خطأ في الشبكة. تحقق من اتصالك.",
+      "requires_recent_login": "يرجى تسجيل الدخول مرة أخرى لتنفيذ هذا الإجراء.",
+      "google_signin_failed": "فشل تسجيل الدخول عبر Google.",
+      "unknown": "حدث خطأ. يرجى المحاولة مرة أخرى.",
+      "not_connected": "المستخدم غير متصل.",
+      "google_cancelled": "تم إلغاء تسجيل الدخول عبر Google",
+      "google_developer_error": "خطأ في إعداد تسجيل الدخول عبر Google"
+    },
+    "skip": "تخطي"
   },
   "app_lock": {
     "title": "التطبيق مقفل",
@@ -290,7 +325,8 @@
     "budgets": "الميزانيات",
     "goals": "الأهداف",
     "settings": "الإعدادات",
-    "about": "حول"
+    "about": "حول",
+    "stats": "إحصائيات"
   },
   "about": {
     "title": "حول",
@@ -341,7 +377,8 @@
     "select_category": "حدد فئة",
     "add_category": "إضافة فئة جديدة",
     "category_name_placeholder": "اسم الفئة",
-    "no_categories_found": "لم يتم العثور على أي فئة"
+    "no_categories_found": "لم يتم العثور على أي فئة",
+    "categories": "الفئات"
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -403,7 +440,7 @@
     "period_type": "نوع الفترة"
   },
   "goals": {
-   "title": "أهداف الادخار",
+    "title": "أهداف الادخار",
     "create": "هدف جديد",
     "create_success": "تم إنشاء الهدف بنجاح",
     "edit": "تعديل الهدف",
@@ -457,6 +494,9 @@
     "reminder_time": "وقت التذكير",
     "sync": "النسخ الاحتياطي والمزامنة",
     "sync_now": "نسخ احتياطي الآن",
+    "sync_enabled": "المزامنة التلقائية",
+    "sync_pending": "قيد الانتظار",
+    "sync_failed": "فشل",
     "restore": "استعادة",
     "last_backup": "آخر نسخ احتياطي",
     "last_restore": "آخر استعادة",
@@ -478,6 +518,10 @@
     "preferences": "التفضيلات",
     "profile_updated": "تم تحديث معلوماتك!",
     "account_type_updated": "تم تحديث نوع الحساب!",
+    "accounts": "حساباتي",
+    "delete_account_confirm": "حذف الحساب \"{{name}}\" وجميع بياناته؟ لا يمكن التراجع عن هذا الإجراء.",
+    "account_deleted": "تم حذف الحساب.",
+    "cannot_delete_last_account": "لا يمكنك حذف حسابك الوحيد.",
     "delete_select_one": "يرجى تحديد خيار واحد على الأقل.",
     "delete_confirm_title": "تأكيد الحذف",
     "delete_confirm_message": "هل أنت متأكد من المتابعة؟ هذا الإجراء لا رجعة فيه.",
@@ -495,7 +539,20 @@
     "delete_local_desc": "حذف البيانات المخزنة على هذا الجهاز",
     "delete_cloud_desc": "حذف البيانات المنسوخة احتياطياً على الإنترنت",
     "delete_account_desc": "تسجيل الخروج وحذف جلستك",
-    "permission_denied": "يرجى السماح بالإشعارات في إعدادات جهازك."
+    "permission_denied": "يرجى السماح بالإشعارات في إعدادات جهازك.",
+    "financial_accounts": "الحسابات المالية",
+    "display_preferences": "العرض",
+    "application": "التطبيق",
+    "data_tools": "البيانات والأدوات",
+    "information": "معلومات",
+    "user_account": "حساب المستخدم",
+    "version": "الإصدار",
+    "terms_of_use": "شروط الاستخدام",
+    "privacy_policy": "سياسة الخصوصية",
+    "categories": "الفئات",
+    "account_switch_error": "تعذر تبديل الحساب.",
+    "active_account": "الحساب النشط",
+    "switch_account": "تبديل الحساب"
   },
   "transactions": {
     "delete_title": "حذف المعاملة",
@@ -532,7 +589,20 @@
     "information": "المعلومات",
     "share_title": "مشاركة المعاملة",
     "same_category": "المعاملات الأخيرة ({{category}})",
-    "delete_confirm_details": "هل أنت متأكد من أنك تريد حذف \"{{title}}\"؟ لا يمكن التراجع عن هذا الإجراء."
+    "delete_confirm_details": "هل أنت متأكد من أنك تريد حذف \"{{title}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+    "create_success": "تم إنشاء المعاملة بنجاح",
+    "edit_success": "تم تعديل المعاملة بنجاح",
+    "title_placeholder": "مثال: شراء الطعام",
+    "note_placeholder": "إضافة ملاحظة...",
+    "client_supplier_placeholder": "مثال: شركة XYZ",
+    "paid_by_placeholder": "مثال: أحمد",
+    "not_found_description": "المعاملة التي تبحث عنها غير موجودة أو تم حذفها.",
+    "created_at": "تاريخ الإنشاء",
+    "amount": "المبلغ",
+    "note": "ملاحظة",
+    "save_expense": "حفظ المصروف",
+    "save_income": "حفظ الدخل",
+    "title_label": "العنوان"
   },
   "receipt_scanner": {
     "title": "مسح الفاتورة",
@@ -563,7 +633,15 @@
     "image_selection_error": "تعذر تحديد الصورة.",
     "camera_permission_denied": "اسمح بالوصول إلى الكاميرا للمسح.",
     "gallery_permission_denied": "اسمح بالوصول إلى معرض الصور للمسح.",
-    "data_extracted": "📄 البيانات المستخرجة"
+    "data_extracted": "📄 البيانات المستخرجة",
+    "enable_camera": "السماح بالكاميرا",
+    "mode_qr": "رمز QR",
+    "mode_receipt": "مسح الإيصال",
+    "native_camera_fallback": "اضغط لفتح الكاميرا (يلزم إعادة بناء التطبيق للمعاينة المباشرة)",
+    "qr_detected": "تم اكتشاف رمز QR",
+    "qr_detected_title": "تم اكتشاف رمز QR",
+    "qr_hint": "ضع رمز QR داخل الإطار لمسحه.",
+    "qr_title": "دفع / إيصال QR"
   },
   "image_viewer": {
     "download": "تنزيل",
@@ -617,7 +695,8 @@
     "applicable_law": "5. القانون المعمول به وتسوية النزاعات",
     "law_text": "تخضع هذه الشروط والأحكام العامة للاستخدام وتُفسر وفقًا **لقانون جمهورية النيجر**.",
     "jurisdiction": "سيتم إحالة أي نزاع يتعلق بتفسير أو تنفيذ هذه الشروط والأحكام العامة للاستخدام لا يمكن تسويته وديًا إلى الاختصاص القضائي الحصري **للمحاكم المختصة في نيامي**.",
-    "contact_desc": "لأية أسئلة قانونية أو شكاوى:"
+    "contact_desc": "لأية أسئلة قانونية أو شكاوى:",
+    "service_nature_desc": "Ajiya Ta هي أداة لإدارة المالية الشخصية والميزانية. يسمح التطبيق بتتبع التدفقات المالية وتحديد الميزانيات وإدارة الحسابات."
   },
   "errors": {
     "generic": "حدث خطأ",
@@ -672,7 +751,8 @@
     "calculator": "آلة حاسبة",
     "convert": "تحويل",
     "scan": "مسح",
-    "export": "تصدير"
+    "export": "تصدير",
+    "categories": "الفئات"
   },
   "quick_stats": {
     "transactions": "المعاملات"
@@ -721,6 +801,29 @@
     "type_goals": "الأهداف",
     "type_goals_desc": "تصدير أهداف الادخار",
     "format": "صيغة التصدير",
+    "period": "الفترة",
+    "period_all": "كل الفترات",
+    "period_30d": "آخر 30 يومًا",
+    "period_90d": "آخر 90 يومًا",
+    "period_ytd": "منذ بداية العام",
+    "fields": "حقول المعاملات",
+    "include_summary": "تضمين الملخص",
+    "account_label": "الحساب المراد تصديره",
+    "categories_label": "الفئات",
+    "generated_on": "تم الإنشاء في",
+    "total_income": "إجمالي الدخل",
+    "total_expense": "إجمالي المصاريف",
+    "balance_label": "الرصيد",
+    "type_income": "دخل",
+    "type_expense": "مصروف",
+    "type_transfer": "تحويل",
+    "header_date": "التاريخ",
+    "header_title": "العنوان",
+    "header_type": "النوع",
+    "header_category": "الفئة",
+    "header_amount": "المبلغ",
+    "header_note": "ملاحظة",
+    "header_currency": "العملة",
     "summary_title": "ملخص التصدير",
     "savings_goals": "أهداف الادخار",
     "exporting": "جاري التصدير...",
@@ -732,7 +835,11 @@
     "success": "تم التصدير بنجاح!",
     "share_error": "خطأ في المشاركة.",
     "no_data_title": "لا توجد بيانات",
-    "no_data_message": "يمكن تصدير المعاملات فقط بصيغة PDF/Excel حالياً."
+    "no_data_message": "يمكن تصدير المعاملات فقط بصيغة PDF/Excel حالياً.",
+    "destination": "الوجهة",
+    "save_folder": "حفظ في مجلد",
+    "saved_success": "تم حفظ الملف في المجلد المحدد.",
+    "share_action": "مشاركة"
   },
   "calculator": {
     "title": "آلة حاسبة"
@@ -743,6 +850,161 @@
     "updated": "تم التحديث",
     "popular": "الأكثر شيوعاً",
     "choose_currency": "اختر عملة",
-    "search_placeholder": "ابحث عن عملة..."
+    "search_placeholder": "ابحث عن عملة...",
+    "rates_unavailable_title": "الأسعار غير متاحة",
+    "rates_unavailable_body": "لم يتم تنزيل الأسعار بعد. لا يوجد تحويل موثوق حاليا.",
+    "rates_stale_warning": "تحذير: هذه الأسعار قديمة (آخر تحديث {{date}}).",
+    "rates_updated": "آخر تحديث: {{date}}",
+    "retry": "إعادة المحاولة",
+    "offline_no_cache": "غير متصل ولا أسعار مخزنة.",
+    "api_unavailable": "خدمة الأسعار غير متاحة."
+  },
+  "attachments": {
+    "pick_error": "تعذر تحديد المستند.",
+    "process_error": "تعذر معالجة الصورة.",
+    "account_missing": "الحساب غير موجود.",
+    "delete_title": "حذف المرفق",
+    "delete_confirm": "هل تريد حقًا حذف هذا المرفق؟",
+    "gallery": "المعرض",
+    "camera": "الكاميرا",
+    "document": "مستند",
+    "permissions_title": "الأذونات مطلوبة",
+    "permissions_body": "يحتاج التطبيق إلى الوصول إلى الكاميرا والمعرض لإضافة المرفقات.",
+    "limit_title": "تم الوصول إلى الحد",
+    "limit_body": "لا يمكنك إضافة أكثر من {{count}} مرفقات.",
+    "pick_image_error": "تعذر تحديد الصورة.",
+    "title": "المرفقات"
+  },
+  "accounts": {
+    "title": "حساباتي",
+    "subtitle": "أدر حساباتك الشخصية والعائلية والمهنية",
+    "create": "حساب جديد",
+    "edit": "تعديل الحساب",
+    "delete": "حذف",
+    "delete_confirm": "حذف هذا الحساب وبياناته المرتبطة؟",
+    "select": "اختر",
+    "selected": "الحساب النشط",
+    "current": "الحالي",
+    "empty": "لا حسابات",
+    "empty_hint": "أنشئ حسابك الأول للبدء.",
+    "name": "اسم الحساب",
+    "type": "نوع الحساب",
+    "currency": "العملة",
+    "initial_balance": "الرصيد الأولي",
+    "initial_balance_locked_hint": "لا يمكن تعديل الرصيد الأولي بعد استخدام الحساب. استخدم معاملة تسوية.",
+    "available": "الرصيد المتاح",
+    "locked_savings": "المدخرات المحجوزة",
+    "total_wealth": "إجمالي الثروة",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "cannot_delete_last": "لا يمكن حذف الحساب الأخير.",
+    "manage": "إدارة الحسابات",
+    "type_bank": "بنك",
+    "type_card": "بطاقة",
+    "type_cash": "نقد",
+    "type_crypto": "عملات رقمية",
+    "type_investment": "استثمار",
+    "type_mobile_money": "محفظة هاتف",
+    "type_savings": "ادخار"
+  },
+  "stats": {
+    "title": "الإحصائيات",
+    "subtitle": "عرض مفصل لمالياتك",
+    "all_accounts": "كل الحسابات",
+    "account": "الحساب",
+    "period_7d": "7 أيام",
+    "period_30d": "30 يوم",
+    "period_90d": "90 يوم",
+    "period_6m": "6 أشهر",
+    "period_year": "سنة",
+    "period_custom": "مخصص",
+    "period_all": "الكل",
+    "income": "الدخل",
+    "expense": "المصروفات",
+    "net": "الصافي",
+    "count": "العمليات",
+    "avg_expense": "متوسط المصروفات",
+    "vs_previous": "مقارنة بالفترة السابقة",
+    "evolution": "التطور المالي",
+    "breakdown": "توزيع المصروفات",
+    "income_vs_expense": "الدخل مقابل المصروفات",
+    "activity": "النشاط حسب الفترة",
+    "top_categories": "أهم الفئات",
+    "recent": "آخر العمليات",
+    "transfers_separate": "التحويلات والادخار (مستبعد)",
+    "empty": "لا بيانات في هذه الفترة",
+    "custom_start": "البداية",
+    "custom_end": "النهاية",
+    "apply": "تطبيق",
+    "no_currency_mix": "لا يتم خلط العملات المختلفة."
+  },
+  "wallet": {
+    "swipe_hint": "مرر عموديا لتبديل الحساب",
+    "manage": "إدارة"
+  },
+  "categories_manage": {
+    "title": "الفئات",
+    "subtitle": "أدر فئات الدخل والمصروفات",
+    "all": "الكل",
+    "system": "النظام",
+    "user_shared": "مشتركة",
+    "account_local": "الحساب",
+    "expense": "المصروفات",
+    "income": "الدخل",
+    "create": "فئة جديدة",
+    "edit": "تعديل",
+    "name": "الاسم",
+    "icon": "أيقونة",
+    "color": "اللون",
+    "scope": "النطاق",
+    "scope_user": "مشتركة (كل حساباتي)",
+    "scope_account": "هذا الحساب فقط",
+    "scope_user_hint": "متاحة في كل حساباتك.",
+    "scope_account_hint": "ظاهرة فقط في الحساب المختار.",
+    "system_protected": "فئة نظام محمية",
+    "inactive": "معطلة",
+    "activate": "إعادة تفعيل",
+    "disable": "تعطيل",
+    "delete": "حذف",
+    "delete_confirm": "حذف أم تعطيل؟",
+    "delete_reassign_hint": "هذه الفئة مستخدمة. اختر بديلا أو عطلها لحفظ السجل.",
+    "reassign_to": "إعادة التعيين إلى",
+    "keep_history_disable": "تعطيل (حفظ السجل)",
+    "total": "المجموع",
+    "account_filter": "الحساب",
+    "type": "النوع",
+    "empty": "لا فئات"
+  },
+  "transfers": {
+    "short": "تحويل",
+    "title": "تحويل بين الحسابات",
+    "history_title": "السجل",
+    "need_two_accounts": "أنشئ حسابين نشطين على الأقل لإجراء تحويل.",
+    "source_account": "الحساب المصدر",
+    "dest_account": "الحساب المستلم",
+    "amount": "مبلغ التحويل",
+    "exchange_rate": "سعر الصرف",
+    "enter_rate": "أدخل السعر",
+    "rate_unavailable": "السعر غير متاح دون اتصال: أدخل السعر يدوياً للمتابعة.",
+    "rate_cached": "سعر مأخوذ من الذاكرة المؤقتة.",
+    "fee_mode": "رسوم التحويل",
+    "fee_none": "بدون",
+    "fee_amount": "مبلغ الرسوم",
+    "note_placeholder": "ملاحظة اختيارية",
+    "preview": "ملخص",
+    "total_debit": "إجمالي الخصم",
+    "net_received": "المبلغ المستلم",
+    "review": "مراجعة وتأكيد",
+    "confirm_title": "تأكيد التحويل",
+    "confirm_btn": "تأكيد التحويل",
+    "success_title": "تم التحويل بنجاح",
+    "view_history": "عرض السجل",
+    "cancel_title": "إلغاء هذا التحويل؟",
+    "cancel_desc": "ستتم استعادة أرصدة الحسابين بعملية تعويضية.",
+    "cancel_action": "إلغاء التحويل",
+    "status_completed": "مكتمل",
+    "status_cancelled": "ملغى",
+    "empty": "لا توجد تحويلات مسجلة",
+    "new": "تحويل جديد"
   }
 }

@@ -3,15 +3,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import type { SyncEntity } from "@/features/sync/types";
 import { Storage } from "@/lib/storage";
-import {
-  collection,
-  doc,
-  getDocs,
-  query,
-  Timestamp,
-  where,
-  writeBatch,
-} from "firebase/firestore";
+import { collection, doc, getDocs, query, Timestamp, where, writeBatch } from "firebase/firestore";
 
 const STORAGE_KEY_LAST_BACKUP = "ajiya_last_backup";
 const STORAGE_KEY_LAST_RESTORE = "ajiya_last_restore";
@@ -39,6 +31,9 @@ export class SyncService {
       categories: schema.categories,
       budgets: schema.budgets,
       savingGoals: schema.savingGoals,
+      savingGoalEntries: schema.savingGoalEntries,
+      // No dedicated transfers table: transfers are transactions with type="transfer".
+      transfers: schema.transactions,
       attachments: schema.attachments,
       settings: schema.settings,
     };
@@ -53,6 +48,8 @@ export class SyncService {
       categories: "categories",
       budgets: "budgets",
       savingGoals: "saving_goals",
+      savingGoalEntries: "saving_goal_entries",
+      transfers: "transfers",
       attachments: "attachments",
       settings: "settings",
     };
@@ -108,120 +105,10 @@ export class SyncService {
   }
 
   // ============================================
-  // CHECK FOR EXISTING DATA IN FIRESTORE
-  // ============================================
-  private async checkDuplicate(
-    entity: SyncEntity,
-    data: any,
-    userId: string,
-  ): Promise<boolean> {
-    const collectionName = this.getCollectionName(entity);
-
-    try {
-      if (entity === "users" && data.email) {
-        const q = query(
-          collection(firestore, collectionName),
-          where("email", "==", data.email),
-        );
-        const snapshot = await getDocs(q);
-        return !snapshot.empty;
-      }
-
-      if (entity === "accounts" && data.userId && data.name) {
-        const q = query(
-          collection(firestore, collectionName),
-          where("userId", "==", userId),
-          where("name", "==", data.name),
-        );
-        const snapshot = await getDocs(q);
-        return !snapshot.empty;
-      }
-
-      if (entity === "categories" && data.accountId && data.name && data.type) {
-        const q = query(
-          collection(firestore, collectionName),
-          where("userId", "==", userId),
-          where("accountId", "==", data.accountId),
-          where("name", "==", data.name),
-          where("type", "==", data.type),
-        );
-        const snapshot = await getDocs(q);
-        return !snapshot.empty;
-      }
-
-      if (
-        entity === "transactions" &&
-        data.accountId &&
-        data.title &&
-        data.amount &&
-        data.date
-      ) {
-        const txDate =
-          data.date instanceof Date ? data.date : new Date(data.date);
-        const q = query(
-          collection(firestore, collectionName),
-          where("userId", "==", userId),
-          where("accountId", "==", data.accountId),
-          where("title", "==", data.title),
-          where("amount", "==", data.amount),
-        );
-        const snapshot = await getDocs(q);
-
-        for (const doc of snapshot.docs) {
-          const docData = doc.data();
-          const docDate = docData.date?.toDate
-            ? docData.date.toDate()
-            : new Date(docData.date);
-
-          const timeDiff = Math.abs(txDate.getTime() - docDate.getTime());
-          if (timeDiff < 86400000) {
-            // Within 24 hours
-            return true;
-          }
-        }
-        return false;
-      }
-
-      if (
-        entity === "budgets" &&
-        data.accountId &&
-        data.categoryId &&
-        data.period
-      ) {
-        const q = query(
-          collection(firestore, collectionName),
-          where("userId", "==", userId),
-          where("accountId", "==", data.accountId),
-          where("categoryId", "==", data.categoryId),
-          where("period", "==", data.period),
-        );
-        const snapshot = await getDocs(q);
-        return !snapshot.empty;
-      }
-
-      if (entity === "savingGoals" && data.accountId && data.title) {
-        const q = query(
-          collection(firestore, collectionName),
-          where("userId", "==", userId),
-          where("accountId", "==", data.accountId),
-          where("title", "==", data.title),
-        );
-        const snapshot = await getDocs(q);
-        return !snapshot.empty;
-      }
-
-      return false;
-    } catch (error) {
-      console.error(`Error checking duplicates for ${entity}:`, error);
-      return false;
-    }
-  }
-
-  // ============================================
   // BACKUP TO FIRESTORE
   // ============================================
   async backupToCloud(
-    userId: string,
+    userId: string
   ): Promise<{ success: boolean; message: string; count: number }> {
     let backedUpCount = 0;
 
@@ -253,28 +140,22 @@ export class SyncService {
           }
 
           const itemWithUserId = { ...item, userId };
-          const isDuplicate = await this.checkDuplicate(
-            entity,
-            itemWithUserId,
-            userId,
-          );
+          // Idempotent by construction: docs are keyed by local id and
+          // written with merge semantics (Phase K removed the per-row
+          // duplicate-check Firestore queries — N network calls per backup).
+          const collectionName = this.getCollectionName(entity);
+          const docRef = doc(firestore, collectionName, item.id);
+          const firestoreData = this.prepareForFirestore(itemWithUserId);
+          firestoreData.backedUpAt = Timestamp.now();
 
-          if (!isDuplicate) {
-            const collectionName = this.getCollectionName(entity);
-            // Top-level collection with userId field
-            const docRef = doc(firestore, collectionName, item.id);
-            const firestoreData = this.prepareForFirestore(itemWithUserId);
-            firestoreData.backedUpAt = Timestamp.now();
+          batch.set(docRef, firestoreData, { merge: true });
+          currentBatchSize++;
+          backedUpCount++;
 
-            batch.set(docRef, firestoreData, { merge: true });
-            currentBatchSize++;
-            backedUpCount++;
-
-            if (currentBatchSize >= batchSize) {
-              await batch.commit();
-              batch = writeBatch(firestore);
-              currentBatchSize = 0;
-            }
+          if (currentBatchSize >= batchSize) {
+            await batch.commit();
+            batch = writeBatch(firestore);
+            currentBatchSize = 0;
           }
         }
       }
@@ -301,62 +182,37 @@ export class SyncService {
   }
 
   // ============================================
-  // RESTORE FROM FIRESTORE
+  // RESTORE FROM FIRESTORE (controlled merge import)
   // ============================================
+  /**
+   * Merges cloud records into the local db without ever wiping local rows:
+   * each remote record is applied only if it wins the LWW decision against
+   * the local row (see pullAndMerge / decideRemoteAction). Local-only rows
+   * and newer local pending edits are preserved. This replaced the previous
+   * destructive implementation (delete-all + insert) which could lose
+   * offline-created data.
+   */
   async restoreFromCloud(
-    userId: string,
+    userId: string
   ): Promise<{ success: boolean; message: string; count: number }> {
-    let restoredCount = 0;
-
     try {
-      const entities: SyncEntity[] = [
-        "accounts",
-        "categories",
-        "transactions",
-        "budgets",
-        "savingGoals",
-        "settings",
-      ];
-
-      for (const entity of entities) {
-        const table = this.getTable(entity);
-        if (!table) continue;
-
-        const collectionName = this.getCollectionName(entity);
-        const q = query(
-          collection(firestore, collectionName),
-          where("userId", "==", userId),
-        );
-        const snapshot = await getDocs(q);
-
-        if (snapshot.empty) continue;
-
-        // @ts-ignore - Dynamic delete
-        await db.delete(table);
-
-        for (const docSnapshot of snapshot.docs) {
-          const data = this.prepareForSQLite(docSnapshot.data());
-          data.id = docSnapshot.id;
-
-          // @ts-ignore - Dynamic insert
-          await db.insert(table).values(data);
-          restoredCount++;
-        }
-      }
+      const { pullAndMerge } = await import("@/features/sync/firestore.adapter");
+      const merged = await pullAndMerge({ userId, deviceId: "restore-import" });
 
       await Storage.setItem(STORAGE_KEY_LAST_RESTORE, new Date().toISOString());
 
+      const count = merged.inserted + merged.updated;
       return {
         success: true,
-        message: `Restauration terminée avec succès (${restoredCount} éléments)`,
-        count: restoredCount,
+        message: `Restauration terminée avec succès (${count} éléments fusionnés)`,
+        count,
       };
     } catch (error) {
       console.error("Restore error:", error);
       return {
         success: false,
         message: "Erreur lors de la restauration",
-        count: restoredCount,
+        count: 0,
       };
     }
   }
@@ -410,10 +266,7 @@ export class SyncService {
 
       for (const entity of entities) {
         const collectionName = this.getCollectionName(entity);
-        const q = query(
-          collection(firestore, collectionName),
-          where("userId", "==", userId),
-        );
+        const q = query(collection(firestore, collectionName), where("userId", "==", userId));
         const snapshot = await getDocs(q);
 
         for (const docSnapshot of snapshot.docs) {
@@ -445,10 +298,7 @@ export class SyncService {
   // ============================================
   async hasCloudData(userId: string): Promise<boolean> {
     try {
-      const q = query(
-        collection(firestore, "accounts"),
-        where("userId", "==", userId),
-      );
+      const q = query(collection(firestore, "accounts"), where("userId", "==", userId));
       const snapshot = await getDocs(q);
       return !snapshot.empty;
     } catch (error) {

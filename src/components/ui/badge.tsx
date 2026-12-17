@@ -1,13 +1,20 @@
 // @/components/ui/badge.tsx
-import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator } from 'react-native';
-import { useTheme } from '@/contexts/theme-context' ;
+import React, { useMemo } from "react";
+import { View, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator } from "react-native";
+import { useTheme } from "@/contexts/theme-context";
 
 // Variants supported by the badge component
-type BadgeVariant = 'default' | 'primary' | 'secondary' | 'outline' | 'destructive' | 'success' | 'warning';
+type BadgeVariant =
+  | "default"
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "destructive"
+  | "success"
+  | "warning";
 
 // Sizes supported by the badge component
-type BadgeSize = 'sm' | 'md' | 'lg';
+type BadgeSize = "sm" | "md" | "lg";
 
 export interface BadgeProps {
   /** Content to display inside the badge */
@@ -40,8 +47,8 @@ export interface BadgeProps {
  */
 export const Badge: React.FC<BadgeProps> = ({
   children,
-  variant = 'default',
-  size = 'md',
+  variant = "default",
+  size = "md",
   icon,
   loading = false,
   error = false,
@@ -56,19 +63,19 @@ export const Badge: React.FC<BadgeProps> = ({
   // Memoize styles to prevent unnecessary recalculations
   const { containerStyles, textStyles, iconColor, spinnerColor } = useMemo(() => {
     // Get base colors and styles based on variant
-    const getVariantStyles = (): { 
-      container: ViewStyle; 
+    const getVariantStyles = (): {
+      container: ViewStyle;
       text: TextStyle;
       iconColor: string;
       spinnerColor: string;
     } => {
       const baseStyles = {
-        iconColor: '',
-        spinnerColor: '',
+        iconColor: "",
+        spinnerColor: "",
       };
 
       switch (variant) {
-        case 'primary':
+        case "primary":
           return {
             container: {
               backgroundColor: theme.colors.primary,
@@ -82,7 +89,7 @@ export const Badge: React.FC<BadgeProps> = ({
             spinnerColor: theme.colors.primaryForeground,
           };
 
-        case 'secondary':
+        case "secondary":
           return {
             container: {
               backgroundColor: theme.colors.secondary,
@@ -96,10 +103,10 @@ export const Badge: React.FC<BadgeProps> = ({
             spinnerColor: theme.colors.secondaryForeground,
           };
 
-        case 'outline':
+        case "outline":
           return {
             container: {
-              backgroundColor: 'transparent',
+              backgroundColor: "transparent",
               borderWidth: 1,
               borderColor: theme.colors.border,
             },
@@ -111,7 +118,7 @@ export const Badge: React.FC<BadgeProps> = ({
             spinnerColor: theme.colors.foreground,
           };
 
-        case 'destructive':
+        case "destructive":
           return {
             container: {
               backgroundColor: theme.colors.destructive,
@@ -125,35 +132,35 @@ export const Badge: React.FC<BadgeProps> = ({
             spinnerColor: theme.colors.destructiveForeground,
           };
 
-        case 'success':
+        case "success":
           return {
             container: {
-              backgroundColor: isDark ? 'hsl(162 85% 25%)' : 'hsl(160 85% 90%)',
+              backgroundColor: isDark ? "hsl(162 85% 25%)" : "hsl(160 85% 90%)",
               borderWidth: 0,
             },
             text: {
-              color: isDark ? 'hsl(210 20% 98%)' : 'hsl(222 47% 11%)',
+              color: isDark ? "hsl(210 20% 98%)" : "hsl(222 47% 11%)",
             },
             ...baseStyles,
-            iconColor: isDark ? 'hsl(210 20% 98%)' : 'hsl(222 47% 11%)',
-            spinnerColor: isDark ? 'hsl(210 20% 98%)' : 'hsl(222 47% 11%)',
+            iconColor: isDark ? "hsl(210 20% 98%)" : "hsl(222 47% 11%)",
+            spinnerColor: isDark ? "hsl(210 20% 98%)" : "hsl(222 47% 11%)",
           };
 
-        case 'warning':
+        case "warning":
           return {
             container: {
-              backgroundColor: isDark ? 'hsl(45 100% 51% / 0.2)' : 'hsl(45 100% 90%)',
+              backgroundColor: isDark ? "hsl(45 100% 51% / 0.2)" : "hsl(45 100% 90%)",
               borderWidth: 0,
             },
             text: {
-              color: isDark ? 'hsl(45 100% 51%)' : 'hsl(32 95% 38%)',
+              color: isDark ? "hsl(45 100% 51%)" : "hsl(32 95% 38%)",
             },
             ...baseStyles,
-            iconColor: isDark ? 'hsl(45 100% 51%)' : 'hsl(32 95% 38%)',
-            spinnerColor: isDark ? 'hsl(45 100% 51%)' : 'hsl(32 95% 38%)',
+            iconColor: isDark ? "hsl(45 100% 51%)" : "hsl(32 95% 38%)",
+            spinnerColor: isDark ? "hsl(45 100% 51%)" : "hsl(32 95% 38%)",
           };
 
-        case 'default':
+        case "default":
         default:
           return {
             container: {
@@ -173,7 +180,7 @@ export const Badge: React.FC<BadgeProps> = ({
     // Get size-based styles
     const getSizeStyles = (): { container: ViewStyle; text: TextStyle } => {
       switch (size) {
-        case 'sm':
+        case "sm":
           return {
             container: {
               paddingHorizontal: theme.spacing.xs,
@@ -184,7 +191,7 @@ export const Badge: React.FC<BadgeProps> = ({
               fontSize: theme.typography.xs,
             },
           };
-        case 'lg':
+        case "lg":
           return {
             container: {
               paddingHorizontal: theme.spacing.sm,
@@ -195,7 +202,7 @@ export const Badge: React.FC<BadgeProps> = ({
               fontSize: theme.typography.sm,
             },
           };
-        case 'md':
+        case "md":
         default:
           return {
             container: {
@@ -234,7 +241,7 @@ export const Badge: React.FC<BadgeProps> = ({
         ...styles.baseText,
         ...variantStyles.text,
         ...sizeStyles.text,
-        fontWeight: '500',
+        fontWeight: "500",
         ...textStyle,
       } as TextStyle,
       iconColor: variantStyles.iconColor,
@@ -245,12 +252,12 @@ export const Badge: React.FC<BadgeProps> = ({
   // Render the icon with proper color if provided
   const renderIcon = () => {
     if (!icon || loading) return null;
-    
+
     if (React.isValidElement(icon)) {
       // If the icon is a React element, we clone it to inject the correct color
       return React.cloneElement(icon as React.ReactElement<any>, {
         color: (icon.props as any).color ?? iconColor,
-        size: (icon.props as any).size ?? (size === 'sm' ? 10 : size === 'lg' ? 14 : 12),
+        size: (icon.props as any).size ?? (size === "sm" ? 10 : size === "lg" ? 14 : 12),
       });
     }
     return icon;
@@ -264,7 +271,10 @@ export const Badge: React.FC<BadgeProps> = ({
       accessibilityLabel={accessibilityLabel}
     >
       {loading ? (
-        <ActivityIndicator size={size === 'sm' ? 8 : size === 'lg' ? 12 : 10} color={spinnerColor} />
+        <ActivityIndicator
+          size={size === "sm" ? 8 : size === "lg" ? 12 : 10}
+          color={spinnerColor}
+        />
       ) : (
         renderIcon()
       )}
@@ -280,20 +290,20 @@ export const Badge: React.FC<BadgeProps> = ({
 // Base styles that don't depend on theme
 const styles = StyleSheet.create({
   baseContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
   },
   baseText: {
-    textAlign: 'center',
-    fontFamily: 'System',
+    textAlign: "center",
+    fontFamily: "System",
     includeFontPadding: false,
-    textAlignVertical: 'center',
+    textAlignVertical: "center",
   },
   clickable: {
     opacity: 0.9,
     // @ts-ignore - for web support
-    cursor: 'pointer',
+    cursor: "pointer",
   },
 });
 

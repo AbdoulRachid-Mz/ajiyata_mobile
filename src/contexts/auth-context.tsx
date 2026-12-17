@@ -1,22 +1,22 @@
 // @/contexts/auth-context.tsx
 
-import {
-  AuthCredentials,
-  AuthRegisterData,
-  AuthResponse,
-  AuthUser,
-} from "@/features/auth/types";
+import { AuthCredentials, AuthRegisterData, AuthResponse, AuthUser } from "@/features/auth/types";
 import { authService } from "@/services/auth/AuthService";
-import { firebaseSignInWithGoogle } from "@/utils/firebase-auth-utils";
-import { getFirebaseErrorMessage } from "@/utils/getFirebaseErrorMessage";
+import { auth } from "@/configs/firebase/config";
+import { onAuthStateChanged } from "firebase/auth";
+import { queryClient } from "@/configs/query-client";
 import {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+  linkFirebaseIdentity,
+  userRepository as userRepositoryIdentity,
+} from "@/features/users/identity.service";
+import { accountRepository } from "@/features/accounts/repositories";
+import { pickSelectedAccount } from "@/features/accounts/account-scope";
+import { useAppStore } from "@/stores/app-store";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { isNull } from "drizzle-orm";
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -43,10 +43,7 @@ interface AuthContextType {
     photoURL?: string;
     phoneNumber?: string;
   }) => Promise<AuthResponse>;
-  changePassword: (
-    currentPassword: string,
-    newPassword: string,
-  ) => Promise<AuthResponse>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResponse>;
   deleteAccount: () => Promise<AuthResponse>;
 }
 
@@ -62,10 +59,63 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { t } = useTranslation();
+  const { setCurrentUser, setCurrentAccount } = useAppStore();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
+
+  // Hydrate the app store from the linked local user (if any).
+  // Never wipe existing local user/account/data when connecting to a cloud account!
+  const applyHydratedState = async (authUser: AuthUser): Promise<void> => {
+    let existingLocalId = useAppStore.getState().currentUser?.id ?? null;
+    if (!existingLocalId) {
+      try {
+        const [unlinked] = (await db
+          .select({ id: users.id })
+          .from(users)
+          .where(isNull(users.firebaseUid))
+          .limit(1)) as Array<{ id: string }>;
+        if (unlinked?.id) existingLocalId = unlinked.id;
+      } catch {
+        // best-effort fallback
+      }
+    }
+
+    try {
+      await linkFirebaseIdentity(
+        {
+          uid: authUser.uid,
+          email: authUser.email,
+          displayName: authUser.displayName,
+          phoneNumber: authUser.phoneNumber,
+          photoURL: authUser.photoURL,
+        },
+        { localUserId: existingLocalId }
+      );
+    } catch (e) {
+      console.warn("Failed to link local profile to Firebase identity", e);
+    }
+
+    try {
+      const localUser =
+        (await userRepositoryIdentity.findByFirebaseUid(authUser.uid)) ??
+        useAppStore.getState().currentUser;
+      if (localUser) {
+        setCurrentUser(localUser);
+        try {
+          const accounts = await accountRepository.getAllForUser(localUser.id);
+          const selectedId = useAppStore.getState().selectedAccountId;
+          const active = pickSelectedAccount(accounts, selectedId);
+          if (active) setCurrentAccount(active);
+        } catch {
+          // account loading is best-effort
+        }
+      }
+    } catch (e) {
+      console.warn("Failed to hydrate app store from auth identity", e);
+    }
+  };
 
   useEffect(() => {
     const init = async () => {
@@ -74,13 +124,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         if (hasSession) {
           const currentUser = authService.getCurrentUser();
-          if (currentUser) {
+          if (currentUser && currentUser.uid !== "local") {
+            await applyHydratedState(currentUser);
             setUser(currentUser);
           } else {
             setUser({
               uid: "local",
-              email: t('auth.local_user'),
-              displayName: t('auth.offline_mode'),
+              email: t("auth.local_user"),
+              displayName: t("auth.offline_mode"),
               photoURL: null,
               phoneNumber: null,
               emailVerified: false,
@@ -101,7 +152,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     init();
 
+    // Keep React auth state in sync when Firebase resolves persisted auth
+    // asynchronously after initial mount (prevents startup "local" race).
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        const mapped: AuthUser = {
+          uid: fbUser.uid,
+          email: fbUser.email,
+          displayName: fbUser.displayName,
+          photoURL: fbUser.photoURL,
+          phoneNumber: fbUser.phoneNumber,
+          emailVerified: fbUser.emailVerified,
+          isAnonymous: fbUser.isAnonymous,
+        };
+        await applyHydratedState(mapped);
+        setUser(mapped);
+      }
+    });
+
     return () => {
+      unsubscribe();
       authService.cleanup();
     };
   }, [t]);
@@ -112,6 +182,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const response = await authService.login(credentials);
       if (response.success && response.data) {
         setUser(response.data as AuthUser);
+        await applyHydratedState(response.data as AuthUser);
         const bioEnabled = await authService.isBiometricEnabled();
         setIsBiometricEnabled(bioEnabled);
       }
@@ -127,6 +198,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const response = await authService.register(data);
       if (response.success && response.data) {
         setUser(response.data as AuthUser);
+        await applyHydratedState(response.data as AuthUser);
         const bioEnabled = await authService.isBiometricEnabled();
         setIsBiometricEnabled(bioEnabled);
       }
@@ -143,14 +215,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (response.success) {
         setUser({
           uid: "local",
-          email: t('auth.local_user'),
-          displayName: t('auth.offline_mode'),
+          email: t("auth.local_user"),
+          displayName: t("auth.offline_mode"),
           photoURL: null,
           phoneNumber: null,
           emailVerified: false,
           isAnonymous: true,
         });
+        // Logout clears app-store user/account caches and TanStack Query cache.
+        setCurrentUser(null);
+        setCurrentAccount(null);
         setIsBiometricEnabled(false);
+        queryClient?.clear?.();
       }
       return response;
     } finally {
@@ -162,45 +238,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return await authService.resetPassword(email);
   };
 
-const loginWithGoogle = async (): Promise<AuthResponse> => {
-  setIsLoading(true);
-  try {
-    const res = await firebaseSignInWithGoogle();
-    
-    if (res.data) {
-      const authUser: AuthUser = {
-        uid: res.data.uid,
-        email: res.data.email,
-        displayName: res.data.displayName,
-        photoURL: res.data.photoURL,
-        phoneNumber: res.data.phoneNumber,
-        emailVerified: res.data.emailVerified,
-        isAnonymous: res.data.isAnonymous,
-      };
-      setUser(authUser);
-      return { success: true, data: authUser };
+  const loginWithGoogle = async (): Promise<AuthResponse> => {
+    setIsLoading(true);
+    try {
+      const response = await authService.loginWithGoogle();
+      if (response.success && response.data) {
+        setUser(response.data as AuthUser);
+        await applyHydratedState(response.data as AuthUser);
+      }
+      return response;
+    } finally {
+      setIsLoading(false);
     }
-
-    // Extraction correcte du vrai code d'erreur Firebase/Google
-    const errorCode = res.error?.code || "unknown";
-    console.error("Code erreur Google Auth:", errorCode);
-
-    return {
-      success: false,
-      error: getFirebaseErrorMessage("signInWithPopup", errorCode),
-    };
-  } catch (err: any) {
-    console.error("Exception attrapée dans loginWithGoogle:", err);
-    const errorCode = err?.code || "unknown";
-    
-    return {
-      success: false,
-      error: getFirebaseErrorMessage("signInWithPopup", errorCode),
-    };
-  } finally {
-    setIsLoading(false);
-  }
-};
+  };
 
   const loginWithBiometric = async (): Promise<AuthResponse> => {
     const success = await authService.authenticateBiometric();
@@ -211,8 +261,8 @@ const loginWithGoogle = async (): Promise<AuthResponse> => {
       } else {
         setUser({
           uid: "local",
-          email: t('auth.local_user'),
-          displayName: t('auth.offline_mode'),
+          email: t("auth.local_user"),
+          displayName: t("auth.offline_mode"),
           photoURL: null,
           phoneNumber: null,
           emailVerified: false,
@@ -221,7 +271,7 @@ const loginWithGoogle = async (): Promise<AuthResponse> => {
       }
       return { success: true };
     }
-    return { success: false, error: t('auth.biometric_failed') };
+    return { success: false, error: t("auth.biometric_failed") };
   };
 
   const enableBiometric = async (): Promise<boolean> => {
@@ -253,10 +303,7 @@ const loginWithGoogle = async (): Promise<AuthResponse> => {
     return response;
   };
 
-  const changePassword = async (
-    currentPassword: string,
-    newPassword: string,
-  ) => {
+  const changePassword = async (currentPassword: string, newPassword: string) => {
     return await authService.changePassword(currentPassword, newPassword);
   };
 
@@ -265,13 +312,16 @@ const loginWithGoogle = async (): Promise<AuthResponse> => {
     if (response.success) {
       setUser({
         uid: "local",
-        email: t('auth.local_user'),
-        displayName: t('auth.offline_mode'),
+        email: t("auth.local_user"),
+        displayName: t("auth.offline_mode"),
         photoURL: null,
         phoneNumber: null,
         emailVerified: false,
         isAnonymous: true,
       });
+      // Account deletion must not leak the previous user's selection.
+      setCurrentUser(null);
+      setCurrentAccount(null);
       setIsBiometricEnabled(false);
     }
     return response;

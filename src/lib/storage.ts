@@ -1,12 +1,21 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { generateUUID } from "@/utils/uuid";
 import { InferModel } from "drizzle-orm";
-import * as Device from 'expo-device';
-import * as Application from 'expo-application';
-import { 
-  users, accounts, categories, transactions, attachments, 
-  budgets, savingGoals, exchangeRates, devices, syncLogs, settings 
+import * as Device from "expo-device";
+import * as Application from "expo-application";
+import {
+  users,
+  accounts,
+  categories,
+  transactions,
+  attachments,
+  budgets,
+  savingGoals,
+  exchangeRates,
+  devices,
+  syncLogs,
+  settings,
 } from "@/db/schema"; // Update import path to match your project structure
-
 // Type definitions for database entities
 export type User = InferModel<typeof users>;
 export type Account = InferModel<typeof accounts>;
@@ -27,8 +36,6 @@ const STORAGE_KEYS = {
   DEVICE_ID: "@finance_app:device_id",
 } as const;
 
-
-
 export async function getStorageItem<T>(key: string): Promise<T | null> {
   try {
     const item = await AsyncStorage.getItem(key);
@@ -39,8 +46,6 @@ export async function getStorageItem<T>(key: string): Promise<T | null> {
     return null;
   }
 }
-
-
 
 export async function setStorageItem<T>(key: string, value: T): Promise<void> {
   try {
@@ -73,7 +78,7 @@ export const Storage = {
   getSession: () => getStorageItem<string>(STORAGE_KEYS.SESSION),
   setSession: (userId: string) => setStorageItem(STORAGE_KEYS.SESSION, userId),
   removeSession: () => removeStorageItem(STORAGE_KEYS.SESSION),
-  
+
   // First visit tracking
   isFirstVisit: async (): Promise<boolean> => {
     const value = await getStorageItem<boolean>(STORAGE_KEYS.IS_FIRST_VISIT);
@@ -90,38 +95,39 @@ export const Storage = {
     try {
       // Vérifier si un device ID est déjà stocké
       let deviceId = await this.getItem<string>(STORAGE_KEYS.DEVICE_ID);
-      
+
       if (!deviceId) {
         // Générer un nouvel ID
-        if (Device.osName === 'Android') {
+        if (Device.osName === "Android") {
           const androidId = await Application.getAndroidId();
-          deviceId = androidId || 'unknown-device';
-        } else if (Device.osName === 'iOS') {
+          deviceId = androidId || "unknown-device";
+        } else if (Device.osName === "iOS") {
           const iosId = await Application.getIosIdForVendorAsync();
-          deviceId = iosId || 'unknown-device';
+          deviceId = iosId || "unknown-device";
         } else {
-          deviceId = 'unknown-device';
+          deviceId = "unknown-device";
         }
-        
+
         // Stocker l'ID
         await this.setItem(STORAGE_KEYS.DEVICE_ID, deviceId);
       }
-      
+
       return deviceId;
     } catch (error) {
-      console.error('Error getting device ID:', error);
-      return 'unknown-device';
+      console.error("Error getting device ID:", error);
+      return "unknown-device";
     }
   },
   setCurrentDeviceId: (deviceId: string) => setStorageItem(STORAGE_KEYS.DEVICE_ID, deviceId),
-  
+
   // Pending sync queue management for offline-first operations
-  getPendingSyncOperations: () => getStorageItem<PendingSyncOperation[]>(STORAGE_KEYS.PENDING_SYNC).then(ops => ops ?? []),
+  getPendingSyncOperations: () =>
+    getStorageItem<PendingSyncOperation[]>(STORAGE_KEYS.PENDING_SYNC).then((ops) => ops ?? []),
   addPendingSyncOperation: async (operation: Omit<PendingSyncOperation, "id" | "timestamp">) => {
     const currentOps = await Storage.getPendingSyncOperations();
     const newOp: PendingSyncOperation = {
       ...operation,
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       timestamp: Date.now(),
     };
     await setStorageItem(STORAGE_KEYS.PENDING_SYNC, [...currentOps, newOp]);
@@ -129,7 +135,7 @@ export const Storage = {
   },
   removePendingSyncOperation: async (operationId: string) => {
     const currentOps = await Storage.getPendingSyncOperations();
-    const filteredOps = currentOps.filter(op => op.id !== operationId);
+    const filteredOps = currentOps.filter((op) => op.id !== operationId);
     await setStorageItem(STORAGE_KEYS.PENDING_SYNC, filteredOps);
   },
   clearPendingSyncOperations: () => removeStorageItem(STORAGE_KEYS.PENDING_SYNC),

@@ -15,7 +15,6 @@ import { toastConfig } from "@/configs/toast-config";
 import { AppLock } from "@/components/auth/app-lock";
 import { AnimatedSplashScreen } from "@/components/animations/AnimatedSplashScreen";
 
-
 // ✅ IMPORTANT: Importer la configuration i18n
 import "@/configs/i18n";
 

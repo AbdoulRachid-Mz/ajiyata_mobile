@@ -1,78 +1,25 @@
 // src/hooks/use-daily-reminders.ts
+//
+// Thin wrapper over the single NotificationScheduler (Phase G):
+// reconciliation is idempotent across restarts and re-renders — the
+// effect simply asks the scheduler to match the desired daily reminder
+// (stable identifier), with no in-memory id to lose and no cancel on
+// unmount (the reminder must survive).
 
-import { useEffect, useRef } from 'react';
-import { useNotifications } from '@/contexts/notification-context';
-import { useAppStore } from '@/stores/app-store';
-
-const DAILY_REMINDER_ID = 'daily_reminder';
+import { useEffect } from "react";
+import { notificationScheduler } from "@/services/notification-scheduler.service";
+import { useAppStore } from "@/stores/app-store";
+import { isExpoGo } from "@/configs/notifications";
 
 export const useDailyReminders = () => {
-  const { reminderEnabled, reminderTime } = useAppStore();
-  const { scheduleNotification, cancelNotification, isExpoGo } = useNotifications();
-  const scheduledIdRef = useRef<string | null>(null);
+  const reminderEnabled = useAppStore((s) => s.reminderEnabled);
+  const reminderTime = useAppStore((s) => s.reminderTime);
+  const userId = useAppStore((s) => s.currentUser?.id ?? null);
 
   useEffect(() => {
-    // Ne pas planifier dans Expo Go
-    if (isExpoGo) {
-      console.log('⚠️ Rappels quotidiens désactivés dans Expo Go');
-      return;
-    }
-
-    const configureDailyReminder = async () => {
-      // Annuler l'ancien rappel s'il existe
-      if (scheduledIdRef.current) {
-        await cancelNotification(scheduledIdRef.current);
-        scheduledIdRef.current = null;
-      }
-
-      // Si désactivé, on arrête là
-      if (!reminderEnabled) {
-        console.log('🔕 Rappels quotidiens désactivés');
-        return;
-      }
-
-      try {
-        const [hourStr, minuteStr] = reminderTime.split(':');
-        const hour = parseInt(hourStr, 10);
-        const minute = parseInt(minuteStr, 10);
-
-        if (isNaN(hour) || isNaN(minute)) {
-          console.error('Heure de rappel invalide:', reminderTime);
-          return;
-        }
-
-        // Planifier la nouvelle notification avec catégorie
-        const id = await scheduleNotification({
-          title: '💰 Ajiya Ta - Point Quotidien',
-          body: "C'est l'heure de faire le point ! Vérifiez vos budgets, objectifs et transactions du jour.",
-          data: { 
-            type: 'daily_reminder',
-            route: '/(tabs)/dashboard',
-          },
-          categoryIdentifier: 'daily_reminder',
-          trigger: {
-            hour,
-            minute,
-            repeats: true,
-          },
-        });
-
-        if (id) {
-          scheduledIdRef.current = id;
-          console.log(`✅ Rappel quotidien planifié à ${reminderTime} (ID: ${id})`);
-        }
-      } catch (error) {
-        console.error("❌ Erreur lors de la configuration du rappel quotidien:", error);
-      }
-    };
-
-    configureDailyReminder();
-
-    // Nettoyer à la destruction
-    return () => {
-      if (scheduledIdRef.current) {
-        cancelNotification(scheduledIdRef.current);
-      }
-    };
-  }, [reminderEnabled, reminderTime, scheduleNotification, cancelNotification, isExpoGo]);
+    if (isExpoGo) return;
+    void notificationScheduler
+      .reconcileDailyReminder({ enabled: reminderEnabled, time: reminderTime, userId })
+      .catch((error) => console.error("Daily reminder reconciliation failed:", error));
+  }, [reminderEnabled, reminderTime, userId]);
 };

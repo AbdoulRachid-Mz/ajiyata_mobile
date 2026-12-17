@@ -59,7 +59,9 @@
     "contact": "Contact",
     "contact_us": "Contact Us",
     "contacts": "Contacts",
-    "contact_support": "Contact Support"
+    "contact_support": "Contact Support",
+    "today": "Today",
+    "total": "Total"
   },
   "notifications": {
     "title": "Notifications",
@@ -78,6 +80,10 @@
     "savings_reminder": {
       "title": "💾 Savings Reminder",
       "body": "Don't forget to save for your goal: \"{{goalTitle}}\" ({{currentAmount}}/{{targetAmount}})"
+    },
+    "savings_daily": {
+      "title": "💾 Savings Reminder",
+      "body": "Don't forget to add to your savings goals today."
     },
     "goal_achieved": {
       "title": "🎉 Goal Achieved!",
@@ -116,7 +122,8 @@
     "sync_desc": "Notifications about Cloud sync status",
     "tips_label": "Financial tips",
     "tips_desc": "Tips to better manage your money",
-    "test_button": "Test notifications"
+    "test_button": "Test notifications",
+    "sound_title": "Notification sound"
   },
   "onboarding": {
     "welcome": {
@@ -169,13 +176,18 @@
       "sports": "Sports",
       "renovations": "Renovations",
       "taxes": "Taxes",
-      "other": "Other expenses"
+      "other": "Other expenses",
+      "utilities": "Electricity & Water",
+      "telecom": "Internet & Telecom",
+      "clothing": "Clothing",
+      "bank_fees": "Bank Fees"
     },
     "business": {
       "income": {
         "sales": "Sales",
         "services": "Services",
-        "other": "Other revenue"
+        "other": "Other revenue",
+        "commissions": "Commissions"
       },
       "expense": {
         "purchases": "Inventory purchases",
@@ -183,7 +195,10 @@
         "salaries": "Employee salaries",
         "marketing": "Marketing & Ads",
         "taxes": "Taxes & Duties",
-        "other": "Other expenses"
+        "other": "Other expenses",
+        "logistics": "Logistics & Delivery",
+        "utilities": "Electricity & Internet",
+        "equipment": "Equipment"
       }
     },
     "family": {
@@ -227,7 +242,9 @@
     "choose_currency": "Which currency do you use?",
     "currency_hint": "You can change this later in settings",
     "step_prefix": "Step",
-    "step_of": "of"
+    "step_of": "of",
+    "required_fields": "Please enter your name and account name.",
+    "setup_error": "Unable to create the account right now."
   },
   "auth": {
     "login": "Log In",
@@ -277,7 +294,25 @@
     "local_user": "Local User",
     "offline_mode": "Offline Mode",
     "google_not_implemented": "Google login currently unavailable",
-    "biometric_failed": "Biometric authentication failed"
+    "biometric_failed": "Biometric authentication failed",
+    "errors": {
+      "email_already_in_use": "This email address is already in use.",
+      "invalid_email": "Invalid email address.",
+      "user_disabled": "This account has been disabled.",
+      "user_not_found": "No account associated with this email address.",
+      "wrong_password": "Incorrect password.",
+      "too_many_requests": "Too many attempts. Please try again later.",
+      "operation_not_allowed": "This operation is not allowed.",
+      "weak_password": "Password must be at least 6 characters long.",
+      "network_error": "Network error. Check your connection.",
+      "requires_recent_login": "Please sign in again to perform this action.",
+      "google_signin_failed": "Google sign-in failed.",
+      "unknown": "An error occurred. Please try again.",
+      "not_connected": "User not connected.",
+      "google_cancelled": "Google sign-in cancelled",
+      "google_developer_error": "Google Sign-In configuration error"
+    },
+    "skip": "Skip"
   },
   "app_lock": {
     "title": "Application Locked",
@@ -313,7 +348,8 @@
     "select_category": "Select category",
     "add_category": "Add new category",
     "category_name_placeholder": "Category name",
-    "no_categories_found": "No categories found"
+    "no_categories_found": "No categories found",
+    "categories": "Categories"
   },
   "tabs": {
     "home": "Home",
@@ -321,7 +357,8 @@
     "budgets": "Budgets",
     "goals": "Goals",
     "settings": "Settings",
-    "about": "About"
+    "about": "About",
+    "stats": "Stats"
   },
   "about": {
     "title": "About",
@@ -432,7 +469,11 @@
     "create_from_suggestion": "Create from suggestion",
     "refresh_success": "Goals refreshed successfully",
     "search_placeholder": "Search goals...",
-    "goal": "goal"
+    "goal": "goal",
+    "edit_success": "Goal updated successfully",
+    "target_label": "Amount to save",
+    "title_label": "Goal title",
+    "title_placeholder": "E.g., New car"
   },
   "settings": {
     "title": "Settings",
@@ -453,6 +494,9 @@
     "reminder_time": "Reminder time",
     "sync": "Cloud Sync",
     "sync_now": "Sync now",
+    "sync_enabled": "Automatic sync",
+    "sync_pending": "pending",
+    "sync_failed": "failed",
     "restore": "Restore",
     "last_backup": "Last backup",
     "last_restore": "Last restore",
@@ -474,6 +518,10 @@
     "preferences": "Preferences",
     "profile_updated": "Profile updated!",
     "account_type_updated": "Account type updated!",
+    "accounts": "My accounts",
+    "delete_account_confirm": "Delete account \"{{name}}\" and all its data? This cannot be undone.",
+    "account_deleted": "Account deleted.",
+    "cannot_delete_last_account": "You cannot delete your only account.",
     "delete_select_one": "Please select at least one option.",
     "delete_confirm_title": "Confirm Deletion",
     "delete_confirm_message": "Are you sure you want to proceed? This action cannot be undone.",
@@ -491,7 +539,20 @@
     "delete_local_desc": "Clear data stored on this device",
     "delete_cloud_desc": "Clear data backed up on Cloud server",
     "delete_account_desc": "Log out and remove local profile",
-    "permission_denied": "Permission denied for notifications."
+    "permission_denied": "Permission denied for notifications.",
+    "financial_accounts": "Financial accounts",
+    "display_preferences": "Display",
+    "application": "Application",
+    "data_tools": "Data & tools",
+    "information": "Information",
+    "user_account": "User account",
+    "version": "Version",
+    "terms_of_use": "Terms of use",
+    "privacy_policy": "Privacy policy",
+    "categories": "Categories",
+    "account_switch_error": "Unable to switch account.",
+    "active_account": "Active account",
+    "switch_account": "Switch account"
   },
   "transactions": {
     "delete_title": "Delete Transaction",
@@ -536,7 +597,12 @@
     "client_supplier_placeholder": "E.g., XYZ Corp",
     "paid_by_placeholder": "E.g., John",
     "not_found_description": "The transaction you are looking for does not exist or was deleted.",
-    "created_at": "Creation date"
+    "created_at": "Creation date",
+    "amount": "Amount",
+    "note": "Note",
+    "save_expense": "Save expense",
+    "save_income": "Save income",
+    "title_label": "Title"
   },
   "receipt_scanner": {
     "title": "Scan Receipt",
@@ -567,7 +633,15 @@
     "image_selection_error": "Error selecting image.",
     "camera_permission_denied": "Camera permission required to scan receipts.",
     "gallery_permission_denied": "Gallery access permission required.",
-    "data_extracted": "📄 Extracted Data"
+    "data_extracted": "📄 Extracted Data",
+    "enable_camera": "Allow camera",
+    "mode_qr": "QR Code",
+    "mode_receipt": "Receipt OCR",
+    "native_camera_fallback": "Tap to open camera (native rebuild required for live viewfinder)",
+    "qr_detected": "QR Code detected",
+    "qr_detected_title": "QR Code detected",
+    "qr_hint": "Place the QR code inside the frame to scan it.",
+    "qr_title": "QR Payment / Receipt"
   },
   "image_viewer": {
     "download": "Download",
@@ -621,7 +695,8 @@
     "applicable_law": "5. Applicable Law & Jurisdiction",
     "law_text": "These terms are governed by the **Laws of the Republic of Niger**.",
     "jurisdiction": "Any unresolved dispute shall be submitted to the exclusive jurisdiction of the **Niamey Courts**.",
-    "contact_desc": "For legal inquiries or claims:"
+    "contact_desc": "For legal inquiries or claims:",
+    "service_desc": "Ajiya Ta is a personal budget and finance management tool. The app lets you record financial flows, track budgets and manage accounts."
   },
   "errors": {
     "generic": "An error occurred",
@@ -676,7 +751,8 @@
     "calculator": "Calculator",
     "convert": "Convert",
     "scan": "Scan",
-    "export": "Export"
+    "export": "Export",
+    "categories": "Categories"
   },
   "quick_stats": {
     "transactions": "Transactions"
@@ -725,6 +801,29 @@
     "type_goals": "Goals",
     "type_goals_desc": "Export savings goals and progress",
     "format": "Export format",
+    "period": "Period",
+    "period_all": "All periods",
+    "period_30d": "Last 30 days",
+    "period_90d": "Last 90 days",
+    "period_ytd": "Year to date",
+    "fields": "Transaction fields",
+    "include_summary": "Include summary",
+    "account_label": "Account to export",
+    "categories_label": "Categories",
+    "generated_on": "Generated on",
+    "total_income": "Total income",
+    "total_expense": "Total expenses",
+    "balance_label": "Balance",
+    "type_income": "Income",
+    "type_expense": "Expense",
+    "type_transfer": "Transfer",
+    "header_date": "Date",
+    "header_title": "Title",
+    "header_type": "Type",
+    "header_category": "Category",
+    "header_amount": "Amount",
+    "header_note": "Note",
+    "header_currency": "Currency",
     "summary_title": "Export Summary",
     "savings_goals": "Savings goals",
     "exporting": "Exporting...",
@@ -736,7 +835,11 @@
     "success": "Export successful!",
     "share_error": "Error sharing file.",
     "no_data_title": "No Data",
-    "no_data_message": "Only transactions can be exported to PDF or Excel at this time."
+    "no_data_message": "Only transactions can be exported to PDF or Excel at this time.",
+    "destination": "Destination",
+    "save_folder": "Save to folder",
+    "saved_success": "File saved to the selected folder.",
+    "share_action": "Share"
   },
   "calculator": {
     "title": "Calculator"
@@ -747,6 +850,161 @@
     "updated": "Updated",
     "popular": "Popular currencies",
     "choose_currency": "Select currency",
-    "search_placeholder": "Search currency..."
+    "search_placeholder": "Search currency...",
+    "rates_unavailable_title": "Rates unavailable",
+    "rates_unavailable_body": "Rates have not been downloaded yet. No reliable conversion is available right now.",
+    "rates_stale_warning": "Warning: these rates are stale (last updated {{date}}).",
+    "rates_updated": "Last updated: {{date}}",
+    "retry": "Retry",
+    "offline_no_cache": "Offline and no cached rates.",
+    "api_unavailable": "Rate service unavailable."
+  },
+  "attachments": {
+    "pick_error": "Could not select the document.",
+    "process_error": "Could not process the image.",
+    "account_missing": "Account not found.",
+    "delete_title": "Delete attachment",
+    "delete_confirm": "Do you really want to delete this attachment?",
+    "gallery": "Gallery",
+    "camera": "Camera",
+    "document": "Document",
+    "permissions_title": "Permissions required",
+    "permissions_body": "The app needs access to your camera and gallery to add attachments.",
+    "limit_title": "Limit reached",
+    "limit_body": "You cannot add more than {{count}} attachments.",
+    "pick_image_error": "Could not select the image.",
+    "title": "Attachments"
+  },
+  "accounts": {
+    "title": "My accounts",
+    "subtitle": "Manage your personal, family and business accounts",
+    "create": "New account",
+    "edit": "Edit account",
+    "delete": "Delete",
+    "delete_confirm": "Delete this account and its associated data?",
+    "select": "Select",
+    "selected": "Active account",
+    "current": "Current",
+    "empty": "No accounts",
+    "empty_hint": "Create your first account to get started.",
+    "name": "Account name",
+    "type": "Account type",
+    "currency": "Currency",
+    "initial_balance": "Initial balance",
+    "initial_balance_locked_hint": "The initial balance can no longer be edited once the account is used. Use an adjustment transaction.",
+    "available": "Available balance",
+    "locked_savings": "Locked savings",
+    "total_wealth": "Total wealth",
+    "active": "Active",
+    "inactive": "Inactive",
+    "cannot_delete_last": "Cannot delete the last account.",
+    "manage": "Manage accounts",
+    "type_bank": "Bank",
+    "type_card": "Card",
+    "type_cash": "Cash",
+    "type_crypto": "Crypto",
+    "type_investment": "Investment",
+    "type_mobile_money": "Mobile Money",
+    "type_savings": "Savings"
+  },
+  "stats": {
+    "title": "Statistics",
+    "subtitle": "Detailed view of your finances",
+    "all_accounts": "All accounts",
+    "account": "Account",
+    "period_7d": "7 days",
+    "period_30d": "30 days",
+    "period_90d": "90 days",
+    "period_6m": "6 months",
+    "period_year": "Year",
+    "period_custom": "Custom",
+    "period_all": "All",
+    "income": "Income",
+    "expense": "Expenses",
+    "net": "Net balance",
+    "count": "Transactions",
+    "avg_expense": "Average expense",
+    "vs_previous": "vs prev. period",
+    "evolution": "Financial evolution",
+    "breakdown": "Expense breakdown",
+    "income_vs_expense": "Income vs expenses",
+    "activity": "Activity by period",
+    "top_categories": "Top categories",
+    "recent": "Recent transactions",
+    "transfers_separate": "Transfers & savings (excluded from income/expense)",
+    "empty": "No data for this period",
+    "custom_start": "Start",
+    "custom_end": "End",
+    "apply": "Apply",
+    "no_currency_mix": "Different currencies are never mixed together."
+  },
+  "wallet": {
+    "swipe_hint": "Swipe vertically to switch account",
+    "manage": "Manage"
+  },
+  "categories_manage": {
+    "title": "Categories",
+    "subtitle": "Manage your income and expense categories",
+    "all": "All",
+    "system": "System",
+    "user_shared": "Shared",
+    "account_local": "Account",
+    "expense": "Expenses",
+    "income": "Income",
+    "create": "New category",
+    "edit": "Edit",
+    "name": "Name",
+    "icon": "Icon",
+    "color": "Color",
+    "scope": "Scope",
+    "scope_user": "Shared (all my accounts)",
+    "scope_account": "This account only",
+    "scope_user_hint": "Available in all your accounts.",
+    "scope_account_hint": "Only visible on the selected account.",
+    "system_protected": "Protected system category",
+    "inactive": "Disabled",
+    "activate": "Reactivate",
+    "disable": "Disable",
+    "delete": "Delete",
+    "delete_confirm": "Delete or disable?",
+    "delete_reassign_hint": "This category is in use. Pick a replacement category or disable it to keep history.",
+    "reassign_to": "Reassign to",
+    "keep_history_disable": "Disable (keep history)",
+    "total": "total",
+    "account_filter": "Account",
+    "type": "Type",
+    "empty": "No categories"
+  },
+  "transfers": {
+    "short": "Transfer",
+    "title": "Account Transfer",
+    "history_title": "History",
+    "need_two_accounts": "Create at least two active accounts to make a transfer.",
+    "source_account": "Source Account",
+    "dest_account": "Destination Account",
+    "amount": "Transfer Amount",
+    "exchange_rate": "Exchange Rate",
+    "enter_rate": "Enter rate",
+    "rate_unavailable": "Rate unavailable offline: enter a manual rate to continue.",
+    "rate_cached": "Rate loaded from offline cache.",
+    "fee_mode": "Transfer Fee",
+    "fee_none": "None",
+    "fee_amount": "Fee Amount",
+    "note_placeholder": "Optional note",
+    "preview": "Summary",
+    "total_debit": "Total Debited",
+    "net_received": "Net Received",
+    "review": "Review & Confirm",
+    "confirm_title": "Confirm Transfer",
+    "confirm_btn": "Confirm Transfer",
+    "success_title": "Transfer Completed",
+    "view_history": "View History",
+    "cancel_title": "Cancel this transfer?",
+    "cancel_desc": "A compensating entry will restore both account balances.",
+    "cancel_action": "Cancel transfer",
+    "status_completed": "Completed",
+    "status_cancelled": "Cancelled",
+    "empty": "No transfers recorded",
+    "new": "New Transfer"
   }
 }

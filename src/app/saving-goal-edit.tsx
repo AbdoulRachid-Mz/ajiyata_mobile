@@ -1,6 +1,7 @@
 // src/app/saving-goal-edit.tsx
 
 import { useEffect, useState } from "react";
+import { backIconName } from "@/lib/rtl";
 import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
@@ -18,11 +19,7 @@ import ThemedView from "@/components/ui/view";
 import { useTheme } from "@/contexts/theme-context";
 import { useUpdateSavingGoal } from "@/features/saving-goals/hooks";
 import { savingGoalRepository } from "@/features/saving-goals/repositories";
-import {
-  SavingGoalFormData,
-  SavingGoalFormInput,
-  savingGoalFormSchema,
-} from "@/lib/validation";
+import { SavingGoalFormData, SavingGoalFormInput, savingGoalFormSchema } from "@/lib/validation";
 import { useTranslation } from "react-i18next";
 
 export default function SavingGoalEdit() {
@@ -90,7 +87,14 @@ export default function SavingGoalEdit() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background, justifyContent: 'center', alignItems: 'center' }}>
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: theme.colors.background,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
     );
@@ -99,41 +103,42 @@ export default function SavingGoalEdit() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }}>
+        {/* Fixed Header */}
+        <ThemedView
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.sm,
+            borderBottomWidth: theme.borders.hairline,
+            borderBottomColor: theme.colors.border,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: theme.colors.primary + "1A",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
+          </TouchableOpacity>
+          <ThemedText variant="lg" weight="bold">
+            {t("goals.edit")}
+          </ThemedText>
+          <View style={{ width: 44 }} />
+        </ThemedView>
+
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: theme.spacing.lg }}
+          keyboardShouldPersistTaps="handled"
         >
-          <ThemedView
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: theme.spacing.lg,
-            }}
-          >
-            <TouchableOpacity
-              onPress={() => router.back()}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: theme.colors.primary + "20",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Ionicons
-                name="arrow-back"
-                size={24}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-            <ThemedText variant="base" weight="bold">
-              {t("goals.edit")}
-            </ThemedText>
-            <View style={{ width: 44 }} />
-          </ThemedView>
-
           <Controller
             control={control}
             name="title"
@@ -148,10 +153,7 @@ export default function SavingGoalEdit() {
             )}
           />
           {errors.title && (
-            <ThemedText
-              variant="xs"
-              style={{ color: theme.colors.destructive }}
-            >
+            <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
               {errors.title.message}
             </ThemedText>
           )}
@@ -173,10 +175,7 @@ export default function SavingGoalEdit() {
             )}
           />
           {errors.targetAmount && (
-            <ThemedText
-              variant="xs"
-              style={{ color: theme.colors.destructive }}
-            >
+            <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
               {errors.targetAmount.message}
             </ThemedText>
           )}
@@ -189,12 +188,7 @@ export default function SavingGoalEdit() {
             borderTopColor: theme.colors.border,
           }}
         >
-          <Button
-            size="lg"
-            disabled={isSubmitting}
-            isFullWidth
-            onPress={handleSubmit(onSubmit)}
-          >
+          <Button size="lg" disabled={isSubmitting} isFullWidth onPress={handleSubmit(onSubmit)}>
             {isSubmitting ? t("common.loading") : t("common.save")}
           </Button>
         </ThemedView>

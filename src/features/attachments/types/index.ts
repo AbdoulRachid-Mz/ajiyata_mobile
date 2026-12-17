@@ -1,6 +1,6 @@
-import { Attachment } from '@/types';
+import { Attachment } from "@/types";
 
-export type AttachmentType = 'image' | 'receipt' | 'document';
+export type AttachmentType = "image" | "receipt" | "document";
 
 export interface AttachmentWithUri extends Attachment {
   localUri: string;
@@ -11,7 +11,7 @@ export interface AttachmentWithUri extends Attachment {
 export interface AttachmentUploadState {
   id: string;
   progress: number;
-  status: 'idle' | 'uploading' | 'success' | 'error';
+  status: "idle" | "uploading" | "success" | "error";
   error?: string;
 }
 

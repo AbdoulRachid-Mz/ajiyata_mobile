@@ -1,14 +1,7 @@
 // @/contexts/theme-context.tsx
 
 import { darkTheme, lightTheme, Theme, ThemeMode } from "@/constants/theme";
-import {
-  createContext,
-  ReactNode,
-  useContext,
-  useMemo,
-  useState,
-  useEffect,
-} from "react";
+import { createContext, ReactNode, useContext, useMemo, useState, useEffect } from "react";
 import { Appearance } from "react-native";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 
@@ -28,32 +21,34 @@ const getSystemTheme = (): "light" | "dark" => {
 };
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const { 
-    storedValue: mode, 
-    setValue: setMode, 
-    loading: themeLoading 
+  const {
+    storedValue: mode,
+    setValue: setMode,
+    loading: themeLoading,
   } = useLocalStorage<ThemeMode>("app-theme-mode", "system");
 
+  // Track the OS scheme in state so resolution is reactive without
+  // writing storage on every OS change (previous setMode("system") hack
+  // could thrash re-renders and lose the resolved theme on switch).
+  const [systemScheme, setSystemScheme] = useState<"light" | "dark">(getSystemTheme);
+
+  useEffect(() => {
+    const subscription = Appearance.addChangeListener(({ colorScheme }) => {
+      setSystemScheme(colorScheme === "dark" ? "dark" : "light");
+    });
+    return () => subscription.remove();
+  }, []);
+
   const resolvedTheme = useMemo(() => {
-    const activeMode = mode === "system" ? getSystemTheme() : mode;
+    const activeMode = mode === "system" ? systemScheme : mode;
     return activeMode === "dark" ? darkTheme : lightTheme;
-  }, [mode]);
+  }, [mode, systemScheme]);
 
   const isDark = resolvedTheme === darkTheme;
 
   const toggleTheme = () => {
-    setMode((prev) => (prev === "light" ? "dark" : "light"));
+    setMode(isDark ? "light" : "dark");
   };
-
-  // Listen for system theme changes across all platforms using React Native's Appearance API
-  useEffect(() => {
-    const subscription = Appearance.addChangeListener(({ colorScheme }) => {
-      if (mode === "system") {
-        setMode("system"); // Force re-evaluation of system theme
-      }
-    });
-    return () => subscription.remove();
-  }, [mode, setMode]);
 
   const value: ThemeContextType = {
     mode,
@@ -64,9 +59,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     themeLoading,
   };
 
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
 export const useTheme = () => {

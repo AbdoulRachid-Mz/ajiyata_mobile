@@ -59,7 +59,9 @@
     "contact": "Contact",
     "contact_us": "Nous contacter",
     "contacts": "Contacts",
-    "contact_support": "Contacter le support"
+    "contact_support": "Contacter le support",
+    "today": "Aujourd'hui",
+    "total": "Total"
   },
   "notifications": {
     "title": "Notifications",
@@ -78,6 +80,10 @@
     "savings_reminder": {
       "title": "💾 Rappel d'Épargne",
       "body": "N'oubliez pas d'épargner pour votre objectif : \"{{goalTitle}}\" ({{currentAmount}}/{{targetAmount}})"
+    },
+    "savings_daily": {
+      "title": "💾 Rappel d'Épargne",
+      "body": "Pensez à alimenter vos objectifs d'épargne aujourd'hui."
     },
     "goal_achieved": {
       "title": "🎉 Objectif Atteint !",
@@ -116,7 +122,8 @@
     "sync_desc": "Notifications sur l'état de la synchro Cloud",
     "tips_label": "Conseils financiers",
     "tips_desc": "Astuces pour mieux gérer votre argent",
-    "test_button": "Tester les notifications"
+    "test_button": "Tester les notifications",
+    "sound_title": "Son de notification"
   },
   "onboarding": {
     "welcome": {
@@ -169,13 +176,18 @@
       "sports": "Sport",
       "renovations": "Rénovations",
       "taxes": "Impôts & Taxes",
-      "other": "Autres dépenses"
+      "other": "Autres dépenses",
+      "utilities": "Électricité & Eau",
+      "telecom": "Internet & Télécom",
+      "clothing": "Vêtements",
+      "bank_fees": "Frais bancaires"
     },
     "business": {
       "income": {
         "sales": "Ventes",
         "services": "Prestations de service",
-        "other": "Autres recettes"
+        "other": "Autres recettes",
+        "commissions": "Commissions"
       },
       "expense": {
         "purchases": "Achats de marchandises",
@@ -183,7 +195,10 @@
         "salaries": "Salaires employés",
         "marketing": "Marketing & Pub",
         "taxes": "Taxes & Impôts",
-        "other": "Autres charges"
+        "other": "Autres charges",
+        "logistics": "Logistique & Livraison",
+        "utilities": "Électricité & Internet",
+        "equipment": "Équipement"
       }
     },
     "family": {
@@ -227,7 +242,9 @@
     "choose_currency": "Quelle devise utilisez-vous ?",
     "currency_hint": "Vous pourrez la modifier plus tard dans les réglages",
     "step_prefix": "Étape",
-    "step_of": "sur"
+    "step_of": "sur",
+    "required_fields": "Veuillez renseigner votre nom et le nom du compte.",
+    "setup_error": "Impossible de créer le compte pour le moment."
   },
   "auth": {
     "login": "Se connecter",
@@ -277,7 +294,25 @@
     "local_user": "Utilisateur local",
     "offline_mode": "Mode hors-ligne",
     "google_not_implemented": "Connexion Google non disponible actuellement",
-    "biometric_failed": "Échec de l'authentification biométrique"
+    "biometric_failed": "Échec de l'authentification biométrique",
+    "errors": {
+      "email_already_in_use": "Cette adresse email est déjà utilisée.",
+      "invalid_email": "Adresse email invalide.",
+      "user_disabled": "Ce compte a été désactivé.",
+      "user_not_found": "Aucun compte associé à cette adresse email.",
+      "wrong_password": "Mot de passe incorrect.",
+      "too_many_requests": "Trop de tentatives. Veuillez réessayer plus tard.",
+      "operation_not_allowed": "Cette opération n'est pas autorisée.",
+      "weak_password": "Le mot de passe doit contenir au moins 6 caractères.",
+      "network_error": "Erreur réseau. Vérifiez votre connexion.",
+      "requires_recent_login": "Veuillez vous reconnecter pour effectuer cette action.",
+      "google_signin_failed": "Échec de la connexion Google.",
+      "unknown": "Une erreur est survenue. Veuillez réessayer.",
+      "not_connected": "Utilisateur non connecté.",
+      "google_cancelled": "Connexion Google annulée",
+      "google_developer_error": "Erreur de configuration Google Sign-In"
+    },
+    "skip": "Passer"
   },
   "app_lock": {
     "title": "Application verrouillée",
@@ -313,7 +348,8 @@
     "select_category": "Sélectionner une catégorie",
     "add_category": "Ajouter une catégorie",
     "category_name_placeholder": "Nom de la catégorie",
-    "no_categories_found": "Aucune catégorie trouvée"
+    "no_categories_found": "Aucune catégorie trouvée",
+    "categories": "Catégories"
   },
   "tabs": {
     "home": "Accueil",
@@ -321,7 +357,8 @@
     "budgets": "Budgets",
     "goals": "Objectifs",
     "settings": "Paramètres",
-    "about": "À propos"
+    "about": "À propos",
+    "stats": "Stats"
   },
   "about": {
     "title": "À propos",
@@ -432,7 +469,11 @@
     "create_from_suggestion": "Créer à partir d'une suggestion",
     "refresh_success": "Objectifs actualisés avec succès",
     "search_placeholder": "Rechercher un objectif...",
-    "goal": "objectif"
+    "goal": "objectif",
+    "edit_success": "Objectif modifié avec succès",
+    "target_label": "Montant à épargner",
+    "title_label": "Titre de l'objectif",
+    "title_placeholder": "Ex: Nouvelle voiture"
   },
   "settings": {
     "title": "Paramètres",
@@ -453,6 +494,9 @@
     "reminder_time": "Heure du rappel",
     "sync": "Synchronisation Cloud",
     "sync_now": "Synchroniser maintenant",
+    "sync_enabled": "Synchronisation automatique",
+    "sync_pending": "en attente",
+    "sync_failed": "en erreur",
     "restore": "Restauration",
     "last_backup": "Dernière sauvegarde",
     "last_restore": "Dernière restauration",
@@ -474,6 +518,10 @@
     "preferences": "Préférences",
     "profile_updated": "Profil mis à jour !",
     "account_type_updated": "Type de compte mis à jour !",
+    "accounts": "Mes comptes",
+    "delete_account_confirm": "Supprimer le compte « {{name}} » et toutes ses données ? Cette action est irréversible.",
+    "account_deleted": "Compte supprimé.",
+    "cannot_delete_last_account": "Impossible de supprimer votre seul compte.",
     "delete_select_one": "Veuillez sélectionner au moins une option.",
     "delete_confirm_title": "Confirmer la suppression",
     "delete_confirm_message": "Êtes-vous sûr de vouloir continuer ? Cette action est irréversible.",
@@ -491,7 +539,20 @@
     "delete_local_desc": "Effacer les données stockées sur cet appareil",
     "delete_cloud_desc": "Effacer les données sauvegardées sur le serveur Cloud",
     "delete_account_desc": "Se déconnecter et supprimer ce profil local",
-    "permission_denied": "Permission refusée pour les notifications."
+    "permission_denied": "Permission refusée pour les notifications.",
+    "financial_accounts": "Comptes financiers",
+    "display_preferences": "Affichage",
+    "application": "Application",
+    "data_tools": "Données et outils",
+    "information": "Informations",
+    "user_account": "Compte utilisateur",
+    "version": "Version",
+    "terms_of_use": "Conditions d'utilisation",
+    "privacy_policy": "Politique de confidentialité",
+    "categories": "Catégories",
+    "account_switch_error": "Impossible de changer de compte.",
+    "active_account": "Compte actif",
+    "switch_account": "Changer de compte"
   },
   "transactions": {
     "delete_title": "Supprimer la transaction",
@@ -536,7 +597,12 @@
     "client_supplier_placeholder": "Ex: Entreprise XYZ",
     "paid_by_placeholder": "Ex: Jean",
     "not_found_description": "La transaction que vous cherchez n'existe pas ou a été supprimée.",
-    "created_at": "Date de création"
+    "created_at": "Date de création",
+    "amount": "Montant",
+    "note": "Note",
+    "save_expense": "Enregistrer la dépense",
+    "save_income": "Enregistrer le revenu",
+    "title_label": "Titre"
   },
   "receipt_scanner": {
     "title": "Scanner un reçu",
@@ -567,7 +633,15 @@
     "image_selection_error": "Erreur lors de la sélection de l'image.",
     "camera_permission_denied": "Permission caméra requise pour scanner un reçu.",
     "gallery_permission_denied": "Permission accès à la galerie requise.",
-    "data_extracted": "📄 Données extraites"
+    "data_extracted": "📄 Données extraites",
+    "enable_camera": "Autoriser la caméra",
+    "mode_qr": "QR Code",
+    "mode_receipt": "Reçu OCR",
+    "native_camera_fallback": "Appuyez pour ouvrir la caméra (rebuild natif requis pour le viseur live)",
+    "qr_detected": "QR Code détecté",
+    "qr_detected_title": "QR Code détecté",
+    "qr_hint": "Placez le QR code dans le cadre pour le scanner.",
+    "qr_title": "Paiement / Reçu QR"
   },
   "image_viewer": {
     "download": "Télécharger",
@@ -621,7 +695,8 @@
     "applicable_law": "5. Droit Applicable et Juridiction",
     "law_text": "Les présentes CGU sont régies par le **Droit de la République du Niger**.",
     "jurisdiction": "Tout litige qui ne pourrait être réglé à l'amiable sera soumis à la compétence exclusive des **Tribunaux de Niamey**.",
-    "contact_desc": "Pour toute question juridique ou réclamation :"
+    "contact_desc": "Pour toute question juridique ou réclamation :",
+    "service_desc": "Ajiya Ta est un outil de gestion de budget et de finances personnelles. L'application permet d'enregistrer des flux financiers, de suivre des budgets et de gérer des comptes."
   },
   "errors": {
     "generic": "Une erreur est survenue",
@@ -676,7 +751,8 @@
     "calculator": "Calculatrice",
     "convert": "Convertir",
     "scan": "Scanner",
-    "export": "Exporter"
+    "export": "Exporter",
+    "categories": "Catégories"
   },
   "quick_stats": {
     "transactions": "Transactions"
@@ -725,6 +801,29 @@
     "type_goals": "Objectifs",
     "type_goals_desc": "Exporter vos objectifs d'épargne et leur progression",
     "format": "Format d'export",
+    "period": "Période",
+    "period_all": "Toutes les périodes",
+    "period_30d": "30 derniers jours",
+    "period_90d": "90 derniers jours",
+    "period_ytd": "Année en cours",
+    "fields": "Champs des transactions",
+    "include_summary": "Inclure le résumé",
+    "account_label": "Compte à exporter",
+    "categories_label": "Catégories",
+    "generated_on": "Généré le",
+    "total_income": "Total revenus",
+    "total_expense": "Total dépenses",
+    "balance_label": "Solde",
+    "type_income": "Revenu",
+    "type_expense": "Dépense",
+    "type_transfer": "Virement",
+    "header_date": "Date",
+    "header_title": "Titre",
+    "header_type": "Type",
+    "header_category": "Catégorie",
+    "header_amount": "Montant",
+    "header_note": "Note",
+    "header_currency": "Devise",
     "summary_title": "Résumé de l'export",
     "savings_goals": "Objectifs d'épargne",
     "exporting": "Exportation en cours...",
@@ -736,7 +835,11 @@
     "success": "Exportation réussie !",
     "share_error": "Erreur lors du partage du fichier.",
     "no_data_title": "Aucune donnée",
-    "no_data_message": "Seules les transactions peuvent être exportées au format PDF ou Excel pour le moment."
+    "no_data_message": "Seules les transactions peuvent être exportées au format PDF ou Excel pour le moment.",
+    "destination": "Destination",
+    "save_folder": "Enregistrer dans un dossier",
+    "saved_success": "Fichier enregistré dans le dossier sélectionné.",
+    "share_action": "Partager"
   },
   "calculator": {
     "title": "Calculatrice"
@@ -747,6 +850,161 @@
     "updated": "Mis à jour",
     "popular": "Devises populaires",
     "choose_currency": "Choisir une devise",
-    "search_placeholder": "Rechercher une devise..."
+    "search_placeholder": "Rechercher une devise...",
+    "rates_unavailable_title": "Taux indisponibles",
+    "rates_unavailable_body": "Les taux n'ont pas encore été téléchargés. Aucune conversion fiable n'est disponible pour le moment.",
+    "rates_stale_warning": "Attention : ces taux sont anciens (dernière mise à jour {{date}}).",
+    "rates_updated": "Dernière mise à jour : {{date}}",
+    "retry": "Réessayer",
+    "offline_no_cache": "Hors ligne et aucun taux en cache.",
+    "api_unavailable": "Service de taux indisponible."
+  },
+  "attachments": {
+    "pick_error": "Impossible de sélectionner le document.",
+    "process_error": "Impossible de traiter l'image.",
+    "account_missing": "Compte non trouvé.",
+    "delete_title": "Supprimer la pièce jointe",
+    "delete_confirm": "Voulez-vous vraiment supprimer cette pièce jointe ?",
+    "gallery": "Galerie",
+    "camera": "Appareil photo",
+    "document": "Document",
+    "permissions_title": "Permissions requises",
+    "permissions_body": "L'application a besoin d'accéder à votre appareil photo et galerie pour ajouter des pièces jointes.",
+    "limit_title": "Limite atteinte",
+    "limit_body": "Vous ne pouvez pas ajouter plus de {{count}} pièces jointes.",
+    "pick_image_error": "Impossible de sélectionner l'image.",
+    "title": "Pièces jointes"
+  },
+  "accounts": {
+    "title": "Mes comptes",
+    "subtitle": "Gérez vos comptes personnels, familiaux et professionnels",
+    "create": "Nouveau compte",
+    "edit": "Modifier le compte",
+    "delete": "Supprimer",
+    "delete_confirm": "Supprimer ce compte et ses données associées ?",
+    "select": "Sélectionner",
+    "selected": "Compte actif",
+    "current": "Actuel",
+    "empty": "Aucun compte",
+    "empty_hint": "Créez votre premier compte pour commencer.",
+    "name": "Nom du compte",
+    "type": "Type de compte",
+    "currency": "Devise",
+    "initial_balance": "Solde initial",
+    "initial_balance_locked_hint": "Le solde initial ne peut plus être modifié une fois le compte utilisé. Utilisez une transaction d'ajustement.",
+    "available": "Solde disponible",
+    "locked_savings": "Épargne bloquée",
+    "total_wealth": "Patrimoine total",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "cannot_delete_last": "Impossible de supprimer le dernier compte.",
+    "manage": "Gérer les comptes",
+    "type_bank": "Banque",
+    "type_card": "Carte",
+    "type_cash": "Espèces",
+    "type_crypto": "Crypto",
+    "type_investment": "Investissement",
+    "type_mobile_money": "Mobile Money",
+    "type_savings": "Épargne"
+  },
+  "stats": {
+    "title": "Statistiques",
+    "subtitle": "Vision détaillée de vos finances",
+    "all_accounts": "Tous les comptes",
+    "account": "Compte",
+    "period_7d": "7 jours",
+    "period_30d": "30 jours",
+    "period_90d": "90 jours",
+    "period_6m": "6 mois",
+    "period_year": "Année",
+    "period_custom": "Personnalisée",
+    "period_all": "Tout",
+    "income": "Revenus",
+    "expense": "Dépenses",
+    "net": "Solde net",
+    "count": "Opérations",
+    "avg_expense": "Dépense moyenne",
+    "vs_previous": "vs période préc.",
+    "evolution": "Évolution financière",
+    "breakdown": "Répartition des dépenses",
+    "income_vs_expense": "Revenus vs dépenses",
+    "activity": "Activité par période",
+    "top_categories": "Catégories principales",
+    "recent": "Opérations récentes",
+    "transfers_separate": "Transferts et épargne (hors income/expense)",
+    "empty": "Aucune donnée sur cette période",
+    "custom_start": "Début",
+    "custom_end": "Fin",
+    "apply": "Appliquer",
+    "no_currency_mix": "Les devises différentes ne sont pas mélangées."
+  },
+  "wallet": {
+    "swipe_hint": "Glissez verticalement pour changer de compte",
+    "manage": "Gérer"
+  },
+  "categories_manage": {
+    "title": "Catégories",
+    "subtitle": "Gérez vos catégories de revenus et dépenses",
+    "all": "Toutes",
+    "system": "Système",
+    "user_shared": "Partagées",
+    "account_local": "Du compte",
+    "expense": "Dépenses",
+    "income": "Revenus",
+    "create": "Nouvelle catégorie",
+    "edit": "Modifier",
+    "name": "Nom",
+    "icon": "Icône",
+    "color": "Couleur",
+    "scope": "Portée",
+    "scope_user": "Partagée (tous mes comptes)",
+    "scope_account": "Réservée à ce compte",
+    "scope_user_hint": "Disponible dans tous vos comptes.",
+    "scope_account_hint": "Visible uniquement sur le compte sélectionné.",
+    "system_protected": "Catégorie système protégée",
+    "inactive": "Désactivée",
+    "activate": "Réactiver",
+    "disable": "Désactiver",
+    "delete": "Supprimer",
+    "delete_confirm": "Supprimer ou désactiver ?",
+    "delete_reassign_hint": "Cette catégorie est utilisée. Choisissez une catégorie de remplacement ou désactivez-la pour conserver l'historique.",
+    "reassign_to": "Réaffecter vers",
+    "keep_history_disable": "Désactiver (conserver l'historique)",
+    "total": "au total",
+    "account_filter": "Compte",
+    "type": "Type",
+    "empty": "Aucune catégorie"
+  },
+  "transfers": {
+    "short": "Transfert",
+    "title": "Transfert entre comptes",
+    "history_title": "Historique",
+    "need_two_accounts": "Créez au moins deux comptes actifs pour effectuer un transfert.",
+    "source_account": "Compte source",
+    "dest_account": "Compte destinataire",
+    "amount": "Montant à transférer",
+    "exchange_rate": "Taux de change",
+    "enter_rate": "Saisir le taux",
+    "rate_unavailable": "Taux indisponible hors ligne : saisissez un taux manuel pour continuer.",
+    "rate_cached": "Taux issu du cache hors ligne.",
+    "fee_mode": "Frais de transfert",
+    "fee_none": "Aucun",
+    "fee_amount": "Montant des frais",
+    "note_placeholder": "Note facultative",
+    "preview": "Récapitulatif",
+    "total_debit": "Total débité",
+    "net_received": "Montant reçu",
+    "review": "Vérifier et confirmer",
+    "confirm_title": "Confirmer le transfert",
+    "confirm_btn": "Confirmer le transfert",
+    "success_title": "Transfert effectué",
+    "view_history": "Voir l'historique",
+    "cancel_title": "Annuler ce transfert ?",
+    "cancel_desc": "Une opération compensatoire restaurera les soldes des deux comptes.",
+    "cancel_action": "Annuler le transfert",
+    "status_completed": "Effectué",
+    "status_cancelled": "Annulé",
+    "empty": "Aucun transfert enregistré",
+    "new": "Nouveau transfert"
   }
 }

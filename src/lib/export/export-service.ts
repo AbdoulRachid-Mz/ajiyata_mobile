@@ -1,348 +1,236 @@
-import { Transaction, Category, TransactionMetadata } from "@/types";
+import { Directory, Paths, File } from "expo-file-system";
+import { Asset } from "expo-asset";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { Paths, File } from "expo-file-system";
+import i18n from "@/configs/i18n";
+import { accountRepository } from "@/features/accounts/repositories";
+import { userRepository } from "@/features/users/identity.service";
+import { budgetRepository } from "@/features/budgets/repositories";
+import { categoryRepository } from "@/features/categories/repositories";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
+import { savingGoalRepository } from "@/features/saving-goals/repositories";
+import { transactionRepository } from "@/features/transactions/repositories";
+import {
+  buildExportFiles,
+  fileToBytes,
+  type ExportField,
+  type ExportFormat,
+  type ExportLabels,
+  type ExportPeriod,
+  type ExportScope,
+} from "./export-core";
+import { createZip } from "./zip";
 
-// App branding from env
-const APP_NAME = process.env.EXPO_PUBLIC_APP_NAME || "Ajiya Ta";
-const APP_EMAIL = process.env.EXPO_PUBLIC_APP_EMAIL || "";
-const APP_PHONE = process.env.EXPO_PUBLIC_APP_PHONE || "";
-const APP_ADDRESS = process.env.EXPO_PUBLIC_APP_ADDRESS || "";
-
-export interface ExportOptions {
-  format: "pdf" | "json" | "excel";
-  transactions: Transaction[];
-  period?: { start: Date; end: Date };
-  accountName?: string;
-  currency?: string;
-  categories?: Category[];
+export interface RunExportOptions {
+  format: ExportFormat;
+  scope: ExportScope;
+  accountId: string;
+  period?: ExportPeriod | null;
+  fields?: ExportField[];
+  includeSummary?: boolean;
+  theme?: "light" | "dark";
+  /** "save" (default): ask user for folder via system directory picker; "share": open share sheet. */
+  destination?: "save" | "share";
+  /** When false, files are only written (no share/save prompt). Default: true. */
+  share?: boolean;
 }
 
-function formatCurrency(amount: number, currency = "XOF") {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
+export interface RunExportResult {
+  /** URIs of the produced file(s) — a single archive when packaged. */
+  uris: string[];
+  packaged: boolean;
+  fileCount: number;
+  savedToFolder?: boolean;
 }
 
-function formatDate(date: Date | string): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-function getTypeLabel(type: string): string {
-  switch (type) {
-    case "income":
-      return "Revenu";
-    case "expense":
-      return "Dépense";
-    case "transfer":
-      return "Virement";
-    default:
-      return type;
-  }
-}
-
-function computeTotals(transactions: Transaction[]) {
-  let totalIncome = 0;
-  let totalExpense = 0;
-  transactions.forEach((tx) => {
-    if (tx.type === "income") totalIncome += Number(tx.amount);
-    else if (tx.type === "expense") totalExpense += Number(tx.amount);
-  });
-  return { totalIncome, totalExpense, balance: totalIncome - totalExpense };
-}
-
-function buildAppHeader(): string {
-  const parts = [APP_NAME];
-  if (APP_EMAIL) parts.push(APP_EMAIL);
-  if (APP_PHONE) parts.push(APP_PHONE);
-  if (APP_ADDRESS) parts.push(APP_ADDRESS);
-  return parts.join(" • ");
-}
-
-// ── PDF ──
-
-async function generatePDF(options: ExportOptions): Promise<void> {
-  const {
-    transactions,
-    period,
-    accountName,
-    currency = "XOF",
-    categories = [],
-  } = options;
-  const totals = computeTotals(transactions);
-
-  const safeAccount = (accountName ?? "Compte")
-    .replace(/[\\/:*?"<>|]/g, "_")
-    .replace(/\s+/g, "_");
-
-  const filename = `AjiyaTa_${safeAccount}_${new Date()
-    .toISOString()
-    .slice(0, 10)}.pdf`;
-
-  const periodStr = period
-    ? `Du ${formatDate(period.start)} au ${formatDate(period.end)}`
-    : "Toutes les périodes";
-
-  const rows = transactions
-    .map((tx) => {
-      const categoryName =
-        categories.find((c) => c.id === tx.categoryId)?.name ||
-        tx.categoryId ||
-        "-";
-      let metadataStr = "";
-      // if ((tx.metadata as any)?.client) metadataStr = `<br><span style="font-size:10px;color:#666;">🏢 Client/Fournisseur : ${(tx.metadata as any).client}</span>`;
-      // if ((tx.metadata as any)?.paidBy) metadataStr = `<br><span style="font-size:10px;color:#666;">👤 Payé par : ${(tx.metadata as any).paidBy}</span>`;
-
-      const metadata = tx.metadata as TransactionMetadata | undefined;
-      if (metadata?.client)
-        metadataStr = `<br><span style="font-size:10px;color:#666;">🏢 Client/Fournisseur : ${metadata.client}</span>`;
-      if (metadata?.paidBy)
-        metadataStr = `<br><span style="font-size:10px;color:#666;">👤 Payé par : ${metadata.paidBy}</span>`;
-
-      return `
-      <tr>
-        <td>${formatDate(tx.date)}</td>
-        <td>${tx.title || "-"}${metadataStr}</td>
-        <td>${getTypeLabel(tx.type)}</td>
-        <td>${categoryName}</td>
-        <td style="text-align:right;color:${tx.type === "expense" ? "#dc2626" : "#16a34a"}">${formatCurrency(Number(tx.amount), currency)}</td>
-      </tr>
-      `;
-    })
-    .join("");
-
-  const html = `
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <style>
-          body { font-family: 'Helvetica Neue', sans-serif; padding: 20px; color: #1a1a1a; }
-          .header { text-align: center; margin-bottom: 24px; border-bottom: 2px solid #16a34a; padding-bottom: 16px; }
-          .header h1 { margin: 0; font-size: 22px; color: #16a34a; }
-          .header p { margin: 4px 0; font-size: 11px; color: #666; }
-          .meta { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 12px; color: #444; }
-          table { width: 100%; border-collapse: collapse; font-size: 12px; }
-          th { background: #f0fdf4; color: #166534; padding: 8px; text-align: left; border-bottom: 2px solid #16a34a; }
-          td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
-          tr:nth-child(even) { background: #fafafa; }
-          .totals { margin-top: 20px; font-size: 13px; }
-          .totals td { font-weight: bold; border: none; padding: 4px 8px; }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <h1>${APP_NAME}</h1>
-          <p>${buildAppHeader()}</p>
-        </div>
-        <h2 style="font-size:16px;">Rapport des Transactions${accountName ? ` — ${accountName}` : ""}</h2>
-        <p style="font-size:12px;color:#666;">${periodStr} • ${transactions.length} transaction(s)</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Titre</th>
-              <th>Type</th>
-              <th>Catégorie</th>
-              <th style="text-align:right">Montant</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows}
-          </tbody>
-        </table>
-        <table class="totals">
-          <tr><td>Total Revenus</td><td style="color:#16a34a">${formatCurrency(totals.totalIncome, currency)}</td></tr>
-          <tr><td>Total Dépenses</td><td style="color:#dc2626">${formatCurrency(totals.totalExpense, currency)}</td></tr>
-          <tr><td>Solde</td><td>${formatCurrency(totals.balance, currency)}</td></tr>
-        </table>
-      </body>
-    </html>
-  `;
-
-  const { uri } = await Print.printToFileAsync({ html });
-
-  const available = await Sharing.isAvailableAsync();
-  if (!available) {
-    throw new Error("Le partage n'est pas disponible sur cet appareil.");
-  }
-
-  await Sharing.shareAsync(uri, {
-    mimeType: "application/pdf",
-    dialogTitle: "Exporter le rapport PDF",
-  });
-}
-
-// ── JSON ──
-
-async function generateJSON(options: ExportOptions): Promise<void> {
-  const { transactions, period, accountName, currency = "XOF" } = options;
-  const totals = computeTotals(transactions);
-
-  const safeAccount = (accountName ?? "Compte")
-    .replace(/[\\/:*?"<>|]/g, "_")
-    .replace(/\s+/g, "_");
-
-  const filename = `AjiyaTa_${safeAccount}_${new Date()
-    .toISOString()
-    .slice(0, 10)}.json`;
-
-  const exportObj = {
-    app: {
-      name: APP_NAME,
-      email: APP_EMAIL,
-      phone: APP_PHONE,
-      address: APP_ADDRESS,
+function buildLabels(): ExportLabels {
+  const t = i18n.t.bind(i18n) as (key: string) => string;
+  return {
+    fieldHeaders: {
+      date: t("export.header_date"),
+      title: t("export.header_title"),
+      type: t("export.header_type"),
+      category: t("export.header_category"),
+      amount: t("export.header_amount"),
+      note: t("export.header_note"),
+      currency: t("export.header_currency"),
     },
-    account: accountName || "N/A",
-    period: period
-      ? { start: period.start.toISOString(), end: period.end.toISOString() }
-      : null,
-    summary: {
-      totalTransactions: transactions.length,
-      totalIncome: totals.totalIncome,
-      totalExpense: totals.totalExpense,
-      balance: totals.balance,
-      currency,
+    typeLabels: {
+      income: t("export.type_income"),
+      expense: t("export.type_expense"),
+      transfer: t("export.type_transfer"),
     },
-    transactions: transactions.map((tx) => ({
-      id: tx.id,
-      date: tx.date,
-      title: tx.title,
-      type: tx.type,
-      amount: tx.amount,
-      categoryId: tx.categoryId,
-      note: tx.note,
-      metadata: tx.metadata,
-    })),
-    exportedAt: new Date().toISOString(),
+    totalIncome: t("export.total_income"),
+    totalExpense: t("export.total_expense"),
+    balance: t("export.balance_label"),
+    transactions: t("export.type_transactions"),
+    budgets: t("export.type_budgets"),
+    goals: t("export.type_goals"),
+    categories: t("export.categories_label"),
+    summary: t("export.summary_title"),
+    generatedOn: t("export.generated_on"),
   };
-
-  const jsonStr = JSON.stringify(exportObj, null, 2);
-  const file = new File(Paths.document, filename);
-  await file.write(jsonStr);
-  await Sharing.shareAsync(file.uri, {
-    mimeType: "application/json",
-    dialogTitle: "Exporter les données JSON",
-  });
 }
 
-// ── Excel ──
+async function writeFile(filename: string, data: string | Uint8Array): Promise<string> {
+  const file = new File(Paths.cache, filename);
+  if (typeof data === "string") {
+    await file.write(data);
+  } else {
+    await (file as any).write(data);
+  }
+  return file.uri;
+}
 
-async function generateExcel(options: ExportOptions): Promise<void> {
-  const {
-    transactions,
-    period,
-    accountName,
-    currency = "XOF",
-    categories = [],
-  } = options;
-  const totals = computeTotals(transactions);
+async function saveToPickedDirectory(
+  filename: string,
+  mimeType: string,
+  data: string | Uint8Array
+): Promise<string> {
+  const dir = await Directory.pickDirectoryAsync();
+  const target = dir.createFile(filename, mimeType);
+  if (typeof data === "string") {
+    await target.write(data);
+  } else {
+    await (target as any).write(data);
+  }
+  return target.uri;
+}
 
-  const safeAccount = (accountName ?? "Compte")
-    .replace(/[\\/:*?"<>|]/g, "_")
-    .replace(/\s+/g, "_");
+async function shareFile(uri: string, mimeType: string): Promise<void> {
+  const available = await Sharing.isAvailableAsync();
+  if (!available) return;
+  await Sharing.shareAsync(uri, { mimeType, dialogTitle: "Ajiya Ta" });
+}
 
-  const filename = `AjiyaTa_${safeAccount}_${new Date()
-    .toISOString()
-    .slice(0, 10)}.xlsx`;
-
-  // Dynamic import to avoid bundling issues if xlsx is missing
-  let XLSX: any;
+async function loadBrandLogoDataUri(): Promise<string | undefined> {
   try {
-    XLSX = require("xlsx");
+    const asset = Asset.fromModule(require("@/assets/images/primary.png"));
+    await asset.downloadAsync();
+    const uri = asset.localUri || asset.uri;
+    if (!uri) return undefined;
+    const b64 = await new File(uri).base64();
+    return b64 ? `data:image/png;base64,${b64}` : undefined;
   } catch {
-    throw new Error(
-      "Le module xlsx n'est pas installé. Installez-le avec: pnpm add xlsx",
-    );
+    return undefined;
   }
-
-  const wsData: any[][] = [];
-
-  // App info header
-  wsData.push([APP_NAME]);
-  wsData.push([buildAppHeader()]);
-  wsData.push([]);
-  wsData.push([`Compte: ${accountName || "N/A"}`]);
-  if (period) {
-    wsData.push([
-      `Période: ${formatDate(period.start)} - ${formatDate(period.end)}`,
-    ]);
-  }
-  wsData.push([`Exporté le: ${formatDate(new Date())}`]);
-  wsData.push([]);
-
-  // Headers
-  wsData.push(["Date", "Titre", "Type", "Catégorie", "Montant"]);
-
-  // Data rows
-  transactions.forEach((tx) => {
-    const categoryName =
-      categories.find((c) => c.id === tx.categoryId)?.name ||
-      tx.categoryId ||
-      "-";
-    let metadataStr = "";
-    if ((tx.metadata as any)?.client)
-      metadataStr = ` (🏢 Client: ${(tx.metadata as any).client})`;
-    if ((tx.metadata as any)?.paidBy)
-      metadataStr = ` (👤 Payé par: ${(tx.metadata as any).paidBy})`;
-
-    wsData.push([
-      formatDate(tx.date),
-      (tx.title || "-") + metadataStr,
-      getTypeLabel(tx.type),
-      categoryName,
-      Number(tx.amount),
-    ]);
-  });
-
-  // Totals
-  wsData.push([]);
-  wsData.push(["Total Revenus", "", "", "", totals.totalIncome]);
-  wsData.push(["Total Dépenses", "", "", "", totals.totalExpense]);
-  wsData.push(["Solde", "", "", "", totals.balance]);
-
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet(wsData);
-
-  // Column widths
-  ws["!cols"] = [
-    { wch: 12 }, // Date
-    { wch: 30 }, // Titre
-    { wch: 12 }, // Type
-    { wch: 18 }, // Catégorie
-    { wch: 15 }, // Montant
-  ];
-
-  XLSX.utils.book_append_sheet(wb, ws, "Transactions");
-
-  const wbout = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
-  const file = new File(Paths.document, filename);
-  await file.write(wbout, { encoding: "base64" });
-  await Sharing.shareAsync(file.uri, {
-    mimeType:
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    dialogTitle: "Exporter les données Excel",
-  });
 }
 
-// ── Main Export ──
-
-export async function exportData(options: ExportOptions): Promise<void> {
-  switch (options.format) {
-    case "pdf":
-      return generatePDF(options);
-    case "json":
-      return generateJSON(options);
-    case "excel":
-      return generateExcel(options);
-    default:
-      throw new Error(`Format non supporté: ${options.format}`);
+/**
+ * Unified export (Phase H): loads the FULL account dataset (no pagination),
+ * builds file(s) with the pure core, packages multiple files into a ZIP,
+ * writes them to the cache directory and opens the system share sheet so
+ * the user picks the real destination (Files, Drive, mail, ...).
+ */
+export async function runExport(options: RunExportOptions): Promise<RunExportResult> {
+  const account = await accountRepository.getById(options.accountId);
+  if (!account) {
+    throw new Error("ACCOUNT_NOT_FOUND");
   }
+
+  const needsTransactions = options.scope === "all" || options.scope === "transactions";
+  const needsBudgets = options.scope === "all" || options.scope === "budgets";
+  const needsGoals = options.scope === "all" || options.scope === "goals";
+  const needsCategories = options.scope !== "budgets" && options.scope !== "goals";
+
+  const [transactions, budgetsPage, goalsPage, visibleCategories, owner, logoDataUri] =
+    await Promise.all([
+      needsTransactions
+        ? transactionRepository.getAllForAccountFlat(options.accountId)
+        : Promise.resolve([]),
+      needsBudgets ? budgetRepository.getAllForAccount(options.accountId) : Promise.resolve([]),
+      needsGoals ? savingGoalRepository.getAllForAccount(options.accountId) : Promise.resolve([]),
+      needsCategories
+        ? categoryRepository.getAllForAccount(options.accountId, account.userId)
+        : Promise.resolve([]),
+      account.userId ? userRepository.findById(account.userId).catch(() => null) : Promise.resolve(null),
+      loadBrandLogoDataUri(),
+    ]);
+
+  const t = i18n.t.bind(i18n) as (key: string, options?: Record<string, unknown>) => string;
+  const categoryById = new Map(visibleCategories.map((c) => [c.id, c]));
+
+  const files = buildExportFiles({
+    format: options.format,
+    scope: options.scope,
+    accountName: account.name,
+    accountType: account.type,
+    currency: account.currency,
+    language: i18n.language || "fr",
+    theme: options.theme || "light",
+    exportedAt: new Date(),
+    period: options.period ?? null,
+    fields: options.fields,
+    includeSummary: options.includeSummary !== false,
+    appInfo: {
+      ...(logoDataUri ? { logo: logoDataUri } : {}),
+      ...(owner?.name ? { ownerName: owner.name } : {}),
+      ...(owner?.email ? { ownerEmail: owner.email } : {}),
+      ...(owner?.phoneNumber ? { ownerPhone: owner.phoneNumber } : {}),
+    },
+    labels: buildLabels(),
+    categoryLabel: (categoryId: string) => {
+      const category = categoryById.get(categoryId);
+      return category ? resolveCategoryLabel(category, t) : categoryId;
+    },
+    transactions,
+    budgets: budgetsPage as any,
+    goals: goalsPage as any,
+    categories: visibleCategories.map((c) => ({
+      id: c.id,
+      label: resolveCategoryLabel(c, t),
+      name: c.name,
+      type: c.type,
+      isDefault: c.isDefault,
+    })),
+  });
+
+  if (files.length === 0) {
+    throw new Error("NO_DATA_TO_EXPORT");
+  }
+
+  const shouldDeliver = options.share !== false;
+  const destination = options.destination ?? "save";
+
+  // PDF: core produces HTML; expo-print renders the real PDF file.
+  if (options.format === "pdf") {
+    const html = files[0].data as string;
+    const { uri } = await Print.printToFileAsync({ html });
+    if (shouldDeliver) {
+      if (destination === "save") {
+        const bytes = await new File(uri).bytes();
+        const savedUri = await saveToPickedDirectory(files[0].filename, "application/pdf", bytes);
+        return { uris: [savedUri], packaged: false, fileCount: 1, savedToFolder: true };
+      }
+      await shareFile(uri, "application/pdf");
+    }
+    return { uris: [uri], packaged: false, fileCount: 1 };
+  }
+
+  // Single file: save to picked folder or share.
+  if (files.length === 1) {
+    const file = files[0];
+    if (shouldDeliver && destination === "save") {
+      const savedUri = await saveToPickedDirectory(file.filename, file.mimeType, file.data);
+      return { uris: [savedUri], packaged: false, fileCount: 1, savedToFolder: true };
+    }
+    const uri = await writeFile(file.filename, file.data);
+    if (shouldDeliver) {
+      await shareFile(uri, file.mimeType);
+    }
+    return { uris: [uri], packaged: false, fileCount: 1 };
+  }
+
+  // Multiple files: package into a single ZIP archive.
+  const zipBytes = createZip(files.map((f) => ({ name: f.filename, data: fileToBytes(f) })));
+  const zipName = `${files[0].filename.replace(/\.[^.]+$/, "")}_bundle.zip`;
+  if (shouldDeliver && destination === "save") {
+    const savedUri = await saveToPickedDirectory(zipName, "application/zip", zipBytes);
+    return { uris: [savedUri], packaged: true, fileCount: files.length, savedToFolder: true };
+  }
+  const uri = await writeFile(zipName, zipBytes);
+  if (shouldDeliver) {
+    await shareFile(uri, "application/zip");
+  }
+  return { uris: [uri], packaged: true, fileCount: files.length };
 }

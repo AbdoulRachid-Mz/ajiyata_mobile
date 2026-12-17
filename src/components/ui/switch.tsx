@@ -7,21 +7,19 @@ interface ThemedSwitchProps extends SwitchProps {
   className?: string;
 }
 
-const ThemedSwitch = forwardRef<RNSwitch, ThemedSwitchProps>(
-  ({ ...props }, ref) => {
-    const { theme } = useTheme();
+const ThemedSwitch = forwardRef<RNSwitch, ThemedSwitchProps>(({ ...props }, ref) => {
+  const { theme } = useTheme();
 
-    return (
-      <RNSwitch
-        ref={ref}
-        trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-        thumbColor={theme.colors.card}
-        ios_backgroundColor={theme.colors.border}
-        {...props}
-      />
-    );
-  },
-);
+  return (
+    <RNSwitch
+      ref={ref}
+      trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+      thumbColor={theme.colors.card}
+      ios_backgroundColor={theme.colors.border}
+      {...props}
+    />
+  );
+});
 
 ThemedSwitch.displayName = "Switch";
 

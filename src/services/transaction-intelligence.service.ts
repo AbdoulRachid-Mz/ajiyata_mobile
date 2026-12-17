@@ -1,25 +1,25 @@
 // src/services/transaction-intelligence.service.ts
 
-import { db } from '@/db';
-import { transactions, categories } from '@/db/schema';
-import { eq, and, gte, lte, desc, sql } from 'drizzle-orm';
-import { 
-  startOfMonth, 
-  endOfMonth, 
-  subMonths, 
+import { db } from "@/db";
+import { transactions, categories } from "@/db/schema";
+import { eq, and, gte, lte, desc, sql } from "drizzle-orm";
+import {
+  startOfMonth,
+  endOfMonth,
+  subMonths,
   subDays,
   isWithinInterval,
   differenceInDays,
-} from 'date-fns';
-import { notificationService } from '@/configs/notifications';
-import { Transaction, Category } from '@/types';
+} from "date-fns";
+import { notificationService } from "@/configs/notifications";
+import { Transaction, Category } from "@/types";
 
 export interface TransactionInsight {
-  type: 'weekly_summary' | 'monthly_summary' | 'spike' | 'unusual_pattern' | 'category_suggestion';
+  type: "weekly_summary" | "monthly_summary" | "spike" | "unusual_pattern" | "category_suggestion";
   title: string;
   description: string;
   data?: any;
-  severity: 'info' | 'warning' | 'danger';
+  severity: "info" | "warning" | "danger";
   actionable: boolean;
   action?: {
     label: string;
@@ -44,7 +44,7 @@ export interface SpendingPattern {
   frequency: number; // jours entre chaque transaction
   totalAmount: number;
   transactionCount: number;
-  trend: 'increasing' | 'decreasing' | 'stable';
+  trend: "increasing" | "decreasing" | "stable";
   trendPercentage: number;
 }
 
@@ -73,12 +73,7 @@ export class TransactionIntelligenceService {
       const allTransactions = await db
         .select()
         .from(transactions)
-        .where(
-          and(
-            eq(transactions.accountId, accountId),
-            gte(transactions.date, threeMonthsAgo)
-          )
-        );
+        .where(and(eq(transactions.accountId, accountId), gte(transactions.date, threeMonthsAgo)));
 
       if (allTransactions.length === 0) {
         return insights;
@@ -89,59 +84,64 @@ export class TransactionIntelligenceService {
 
       // 1. Résumé hebdomadaire
       const weekAgo = subDays(now, 7);
-      const weekTransactions = allTransactions.filter(tx => {
+      const weekTransactions = allTransactions.filter((tx) => {
         const txDate = new Date(tx.date);
         return txDate >= weekAgo && txDate <= now;
       });
 
       if (weekTransactions.length > 0) {
         const weekIncome = weekTransactions
-          .filter(tx => tx.type === 'income')
+          .filter((tx) => tx.type === "income")
           .reduce((sum, tx) => sum + Number(tx.amount), 0);
         const weekExpense = weekTransactions
-          .filter(tx => tx.type === 'expense')
+          .filter((tx) => tx.type === "expense")
           .reduce((sum, tx) => sum + Number(tx.amount), 0);
         const weekBalance = weekIncome - weekExpense;
 
         insights.push({
-          type: 'weekly_summary',
-          title: '📊 Résumé de la semaine',
-          description: `${weekTransactions.length} transactions cette semaine · ${weekExpense > 0 ? `Dépenses: ${weekExpense.toFixed(0)} FCFA` : 'Aucune dépense'}`,
-          data: { income: weekIncome, expense: weekExpense, balance: weekBalance, count: weekTransactions.length },
-          severity: weekBalance < 0 ? 'warning' : 'info',
+          type: "weekly_summary",
+          title: "📊 Résumé de la semaine",
+          description: `${weekTransactions.length} transactions cette semaine · ${weekExpense > 0 ? `Dépenses: ${weekExpense.toFixed(0)} FCFA` : "Aucune dépense"}`,
+          data: {
+            income: weekIncome,
+            expense: weekExpense,
+            balance: weekBalance,
+            count: weekTransactions.length,
+          },
+          severity: weekBalance < 0 ? "warning" : "info",
           actionable: true,
           action: {
-            label: 'Voir les détails',
-            route: '/(tabs)/transactions',
-            params: { presetDate: 'week' },
+            label: "Voir les détails",
+            route: "/(tabs)/transactions",
+            params: { presetDate: "week" },
           },
         });
       }
 
       // 2. Détection des pics de dépenses
-      const monthTransactions = allTransactions.filter(tx => {
+      const monthTransactions = allTransactions.filter((tx) => {
         const txDate = new Date(tx.date);
-        return txDate >= monthStart && txDate <= monthEnd && tx.type === 'expense';
+        return txDate >= monthStart && txDate <= monthEnd && tx.type === "expense";
       });
 
       if (monthTransactions.length > 0) {
         const avgDaily = monthTransactions.reduce((sum, tx) => sum + Number(tx.amount), 0) / 30;
-        const maxTransaction = monthTransactions.reduce((max, tx) => 
+        const maxTransaction = monthTransactions.reduce((max, tx) =>
           Number(tx.amount) > Number(max.amount) ? tx : max
         );
 
         if (Number(maxTransaction.amount) > avgDaily * 3) {
           const category = await this.getCategoryName(maxTransaction.categoryId);
           insights.push({
-            type: 'spike',
-            title: '⚠️ Grosse dépense détectée',
-            description: `${maxTransaction.title} · ${Number(maxTransaction.amount).toFixed(0)} FCFA (${category || 'Catégorie inconnue'})`,
+            type: "spike",
+            title: "⚠️ Grosse dépense détectée",
+            description: `${maxTransaction.title} · ${Number(maxTransaction.amount).toFixed(0)} FCFA (${category || "Catégorie inconnue"})`,
             data: { transaction: maxTransaction, avgDaily },
-            severity: 'warning',
+            severity: "warning",
             actionable: true,
             action: {
-              label: 'Voir la transaction',
-              route: '/transaction-details',
+              label: "Voir la transaction",
+              route: "/transaction-details",
               params: { id: maxTransaction.id },
             },
           });
@@ -149,24 +149,27 @@ export class TransactionIntelligenceService {
       }
 
       // 3. Détection des patterns inhabituels
-      const unusualPatterns = await this.detectUnusualPatterns(accountId, allTransactions as Transaction[]);
+      const unusualPatterns = await this.detectUnusualPatterns(
+        accountId,
+        allTransactions as Transaction[]
+      );
       insights.push(...unusualPatterns);
 
       // 4. Suggestions de catégories pour les transactions non catégorisées
-      const uncategorized = allTransactions.filter(tx => !tx.categoryId);
+      const uncategorized = allTransactions.filter((tx) => !tx.categoryId);
       if (uncategorized.length > 0) {
         const suggestions = await this.suggestCategories(accountId, uncategorized as Transaction[]);
         if (suggestions.length > 0) {
           insights.push({
-            type: 'category_suggestion',
-            title: '💡 Catégorisation automatique',
+            type: "category_suggestion",
+            title: "💡 Catégorisation automatique",
             description: `${suggestions.length} transactions peuvent être catégorisées automatiquement`,
             data: { suggestions: suggestions.slice(0, 5) },
-            severity: 'info',
+            severity: "info",
             actionable: true,
             action: {
-              label: 'Voir les suggestions',
-              route: '/(tabs)/transactions',
+              label: "Voir les suggestions",
+              route: "/(tabs)/transactions",
             },
           });
         }
@@ -175,21 +178,26 @@ export class TransactionIntelligenceService {
       // 5. Résumé mensuel
       if (monthTransactions.length > 0) {
         const monthIncome = allTransactions
-          .filter(tx => tx.type === 'income' && new Date(tx.date) >= monthStart)
+          .filter((tx) => tx.type === "income" && new Date(tx.date) >= monthStart)
           .reduce((sum, tx) => sum + Number(tx.amount), 0);
         const monthExpense = monthTransactions.reduce((sum, tx) => sum + Number(tx.amount), 0);
         const monthBalance = monthIncome - monthExpense;
 
         insights.push({
-          type: 'monthly_summary',
-          title: '📈 Résumé du mois',
+          type: "monthly_summary",
+          title: "📈 Résumé du mois",
           description: `Revenus: ${monthIncome.toFixed(0)} FCFA · Dépenses: ${monthExpense.toFixed(0)} FCFA · Solde: ${monthBalance.toFixed(0)} FCFA`,
-          data: { income: monthIncome, expense: monthExpense, balance: monthBalance, count: monthTransactions.length },
-          severity: monthBalance < 0 ? 'danger' : 'info',
+          data: {
+            income: monthIncome,
+            expense: monthExpense,
+            balance: monthBalance,
+            count: monthTransactions.length,
+          },
+          severity: monthBalance < 0 ? "danger" : "info",
           actionable: true,
           action: {
-            label: 'Voir les détails',
-            route: '/(tabs)/transactions',
+            label: "Voir les détails",
+            route: "/(tabs)/transactions",
           },
         });
       }
@@ -202,7 +210,7 @@ export class TransactionIntelligenceService {
 
       return insights;
     } catch (error) {
-      console.error('Error generating insights:', error);
+      console.error("Error generating insights:", error);
       return [];
     }
   }
@@ -220,7 +228,7 @@ export class TransactionIntelligenceService {
     // Analyser par catégorie
     const categoryGroups: Record<string, Transaction[]> = {};
     for (const tx of transactions) {
-      if (!tx.categoryId || tx.type !== 'expense') continue;
+      if (!tx.categoryId || tx.type !== "expense") continue;
       if (!categoryGroups[tx.categoryId]) {
         categoryGroups[tx.categoryId] = [];
       }
@@ -235,7 +243,7 @@ export class TransactionIntelligenceService {
       const avg = total / txs.length;
 
       // Vérifier les dépenses récentes (7 derniers jours)
-      const recent = txs.filter(tx => {
+      const recent = txs.filter((tx) => {
         const txDate = new Date(tx.date);
         return differenceInDays(now, txDate) <= 7;
       });
@@ -248,15 +256,15 @@ export class TransactionIntelligenceService {
         if (ratio > 1.5) {
           const categoryName = await this.getCategoryName(categoryId);
           insights.push({
-            type: 'unusual_pattern',
+            type: "unusual_pattern",
             title: `📈 Dépenses en hausse pour "${categoryName}"`,
             description: `Moyenne récente: ${recentAvg.toFixed(0)} FCFA vs ${avg.toFixed(0)} FCFA (${Math.round((ratio - 1) * 100)}% d'augmentation)`,
             data: { categoryId, categoryName, recentAvg, avg, ratio },
-            severity: 'warning',
+            severity: "warning",
             actionable: true,
             action: {
-              label: 'Voir les transactions',
-              route: '/(tabs)/transactions',
+              label: "Voir les transactions",
+              route: "/(tabs)/transactions",
               params: { categoryId },
             },
           });
@@ -288,14 +296,82 @@ export class TransactionIntelligenceService {
 
     // Mots-clés par catégorie
     const categoryKeywords: Record<string, string[]> = {
-      'Alimentation': ['super', 'marché', 'alimentation', 'épicerie', 'nourriture', 'restaurant', 'fast food', 'pizza', 'burger', 'pain', 'lait', 'fromage', 'viande', 'poisson', 'fruits', 'légumes'],
-      'Transport': ['essence', 'station', 'service', 'parking', 'taxi', 'bus', 'train', 'péage', 'carburant', 'véhicule', 'réparation'],
-      'Shopping': ['magasin', 'boutique', 'habillement', 'vêtement', 'chaussure', 'accessoire', 'électronique', 'amazon', 'decathlon'],
-      'Santé': ['pharmacie', 'médicament', 'clinique', 'hôpital', 'docteur', 'dentiste', 'ordonnance', 'mutuelle'],
-      'Divertissement': ['cinéma', 'théâtre', 'concert', 'bar', 'restaurant', 'boîte de nuit', 'jeux', 'netflix', 'spotify'],
-      'Factures': ['électricité', 'eau', 'internet', 'téléphone', 'gaz', 'assurance', 'abonnement', 'orange', 'mtn'],
-      'Éducation': ['école', 'université', 'formation', 'cours', 'livre', 'scolaire', 'éducation'],
-      'Loyer': ['loyer', 'appartement', 'maison', 'location', 'immeuble'],
+      Alimentation: [
+        "super",
+        "marché",
+        "alimentation",
+        "épicerie",
+        "nourriture",
+        "restaurant",
+        "fast food",
+        "pizza",
+        "burger",
+        "pain",
+        "lait",
+        "fromage",
+        "viande",
+        "poisson",
+        "fruits",
+        "légumes",
+      ],
+      Transport: [
+        "essence",
+        "station",
+        "service",
+        "parking",
+        "taxi",
+        "bus",
+        "train",
+        "péage",
+        "carburant",
+        "véhicule",
+        "réparation",
+      ],
+      Shopping: [
+        "magasin",
+        "boutique",
+        "habillement",
+        "vêtement",
+        "chaussure",
+        "accessoire",
+        "électronique",
+        "amazon",
+        "decathlon",
+      ],
+      Santé: [
+        "pharmacie",
+        "médicament",
+        "clinique",
+        "hôpital",
+        "docteur",
+        "dentiste",
+        "ordonnance",
+        "mutuelle",
+      ],
+      Divertissement: [
+        "cinéma",
+        "théâtre",
+        "concert",
+        "bar",
+        "restaurant",
+        "boîte de nuit",
+        "jeux",
+        "netflix",
+        "spotify",
+      ],
+      Factures: [
+        "électricité",
+        "eau",
+        "internet",
+        "téléphone",
+        "gaz",
+        "assurance",
+        "abonnement",
+        "orange",
+        "mtn",
+      ],
+      Éducation: ["école", "université", "formation", "cours", "livre", "scolaire", "éducation"],
+      Loyer: ["loyer", "appartement", "maison", "location", "immeuble"],
     };
 
     // Analyser chaque transaction non catégorisée
@@ -305,8 +381,8 @@ export class TransactionIntelligenceService {
 
       for (const category of allCategories) {
         // Ignorer les catégories de revenus pour les dépenses
-        if (tx.type === 'expense' && category.type === 'income') continue;
-        if (tx.type === 'income' && category.type === 'expense') continue;
+        if (tx.type === "expense" && category.type === "income") continue;
+        if (tx.type === "income" && category.type === "expense") continue;
 
         const keywords = categoryKeywords[category.name] || [];
         let score = 0;
@@ -366,12 +442,7 @@ export class TransactionIntelligenceService {
       const uncategorized = await db
         .select()
         .from(transactions)
-        .where(
-          and(
-            eq(transactions.accountId, accountId),
-            sql`${transactions.categoryId} IS NULL`
-          )
-        );
+        .where(and(eq(transactions.accountId, accountId), sql`${transactions.categoryId} IS NULL`));
 
       if (uncategorized.length === 0) {
         return { applied, failed };
@@ -387,7 +458,7 @@ export class TransactionIntelligenceService {
               .set({
                 categoryId: suggestion.suggestedCategoryId,
                 updatedAt: new Date(),
-                syncStatus: 'pending',
+                syncStatus: "pending",
               })
               .where(eq(transactions.id, suggestion.transactionId));
             applied++;
@@ -399,7 +470,7 @@ export class TransactionIntelligenceService {
 
       console.log(`✅ ${applied} transactions catégorisées automatiquement, ${failed} échecs`);
     } catch (error) {
-      console.error('Error auto-applying category suggestions:', error);
+      console.error("Error auto-applying category suggestions:", error);
     }
 
     return { applied, failed };
@@ -420,7 +491,7 @@ export class TransactionIntelligenceService {
         .where(
           and(
             eq(transactions.accountId, accountId),
-            eq(transactions.type, 'expense'),
+            eq(transactions.type, "expense"),
             gte(transactions.date, threeMonthsAgo)
           )
         );
@@ -444,7 +515,9 @@ export class TransactionIntelligenceService {
         const avgAmount = totalAmount / txs.length;
 
         // Calculer la fréquence (jours entre chaque transaction)
-        const sortedDates = txs.map(tx => new Date(tx.date)).sort((a, b) => a.getTime() - b.getTime());
+        const sortedDates = txs
+          .map((tx) => new Date(tx.date))
+          .sort((a, b) => a.getTime() - b.getTime());
         let totalDays = 0;
         for (let i = 1; i < sortedDates.length; i++) {
           totalDays += differenceInDays(sortedDates[i], sortedDates[i - 1]);
@@ -454,16 +527,22 @@ export class TransactionIntelligenceService {
         // Calculer la tendance
         const firstHalf = txs.slice(0, Math.floor(txs.length / 2));
         const secondHalf = txs.slice(Math.floor(txs.length / 2));
-        const firstAvg = firstHalf.length > 0 ? firstHalf.reduce((sum, tx) => sum + Number(tx.amount), 0) / firstHalf.length : 0;
-        const secondAvg = secondHalf.length > 0 ? secondHalf.reduce((sum, tx) => sum + Number(tx.amount), 0) / secondHalf.length : 0;
+        const firstAvg =
+          firstHalf.length > 0
+            ? firstHalf.reduce((sum, tx) => sum + Number(tx.amount), 0) / firstHalf.length
+            : 0;
+        const secondAvg =
+          secondHalf.length > 0
+            ? secondHalf.reduce((sum, tx) => sum + Number(tx.amount), 0) / secondHalf.length
+            : 0;
 
-        let trend: 'increasing' | 'decreasing' | 'stable' = 'stable';
+        let trend: "increasing" | "decreasing" | "stable" = "stable";
         let trendPercentage = 0;
 
         if (firstAvg > 0) {
           trendPercentage = ((secondAvg - firstAvg) / firstAvg) * 100;
-          if (trendPercentage > 20) trend = 'increasing';
-          else if (trendPercentage < -20) trend = 'decreasing';
+          if (trendPercentage > 20) trend = "increasing";
+          else if (trendPercentage < -20) trend = "decreasing";
         }
 
         const categoryName = await this.getCategoryName(categoryId);
@@ -485,7 +564,7 @@ export class TransactionIntelligenceService {
 
       return patterns;
     } catch (error) {
-      console.error('Error analyzing spending patterns:', error);
+      console.error("Error analyzing spending patterns:", error);
       return [];
     }
   }
@@ -499,7 +578,7 @@ export class TransactionIntelligenceService {
 
       // Filtrer les insights importants
       const importantInsights = insights.filter(
-        i => i.severity === 'danger' || i.severity === 'warning'
+        (i) => i.severity === "danger" || i.severity === "warning"
       );
 
       for (const insight of importantInsights) {
@@ -507,7 +586,7 @@ export class TransactionIntelligenceService {
           title: insight.title,
           body: insight.description,
           data: {
-            type: 'transaction_insight',
+            type: "transaction_insight",
             insightType: insight.type,
             severity: insight.severity,
           },
@@ -516,7 +595,7 @@ export class TransactionIntelligenceService {
 
       console.log(`📬 ${importantInsights.length} notifications d'insights envoyées`);
     } catch (error) {
-      console.error('Error sending insight notifications:', error);
+      console.error("Error sending insight notifications:", error);
     }
   }
 
@@ -524,12 +603,9 @@ export class TransactionIntelligenceService {
    * Helper: Récupère le nom d'une catégorie
    */
   private async getCategoryName(categoryId: string | null): Promise<string> {
-    if (!categoryId) return 'Inconnue';
-    const [category] = await db
-      .select()
-      .from(categories)
-      .where(eq(categories.id, categoryId));
-    return category?.name || 'Inconnue';
+    if (!categoryId) return "Inconnue";
+    const [category] = await db.select().from(categories).where(eq(categories.id, categoryId));
+    return category?.name || "Inconnue";
   }
 }
 

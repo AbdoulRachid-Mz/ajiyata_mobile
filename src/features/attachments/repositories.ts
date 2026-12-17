@@ -1,15 +1,23 @@
-import { db } from '@/db';
-import { attachments } from '@/db/schema';
-import type { NewAttachment, Attachment } from '@/types';
-import { eq, and } from 'drizzle-orm';
+import { db } from "@/db";
+import { attachments } from "@/db/schema";
+import type { NewAttachment, Attachment } from "@/types";
+import { eq, and } from "drizzle-orm";
+import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { isRecordInAccount } from "@/features/accounts/account-scope";
+import { generateUUID } from "@/utils/uuid";
 
 export const attachmentRepository = {
   async create(newAttachment: NewAttachment): Promise<Attachment> {
     const results = await db
       .insert(attachments)
-      .values(newAttachment as any)
+      .values({
+        ...newAttachment,
+        id: newAttachment.id || generateUUID(),
+      } as any)
       .returning();
-    return results[0] as Attachment;
+    const created = results[0] as Attachment;
+    await enqueueSyncEvent("attachments", created.id, "create", created as any);
+    return created;
   },
 
   async getAllForTransaction(transactionId: string): Promise<Attachment[]> {
@@ -27,22 +35,50 @@ export const attachmentRepository = {
     return attachment || null;
   },
 
-  async delete(attachmentId: string): Promise<void> {
+  async delete(attachmentId: string, scopeAccountId?: string): Promise<void> {
+    const existing = await this.getById(attachmentId);
+    if (scopeAccountId && existing && !isRecordInAccount(existing.accountId, scopeAccountId)) {
+      throw new Error("ATTACHMENT_ACCOUNT_MISMATCH");
+    }
     await db.delete(attachments).where(eq(attachments.id, attachmentId));
+    await enqueueSyncEvent("attachments", attachmentId, "delete", {
+      ...(existing ? (existing as any) : { id: attachmentId }),
+      deletedAt: new Date().toISOString(),
+    });
   },
 
   async deleteForTransaction(transactionId: string): Promise<void> {
-    await db
-      .delete(attachments)
-      .where(eq(attachments.transactionId, transactionId));
+    const existing = await this.getAllForTransaction(transactionId);
+    await db.delete(attachments).where(eq(attachments.transactionId, transactionId));
+    for (const attachment of existing) {
+      await enqueueSyncEvent("attachments", attachment.id, "delete", {
+        ...(attachment as any),
+        deletedAt: new Date().toISOString(),
+      });
+    }
   },
 
-  async update(attachmentId: string, data: Partial<Attachment>): Promise<Attachment> {
+  async update(
+    attachmentId: string,
+    data: Partial<Attachment>,
+    scopeAccountId?: string
+  ): Promise<Attachment> {
+    if (scopeAccountId || data.accountId) {
+      const existing = await this.getById(attachmentId);
+      const expected = scopeAccountId ?? data.accountId;
+      if (existing && expected && !isRecordInAccount(existing.accountId, expected)) {
+        throw new Error("ATTACHMENT_ACCOUNT_MISMATCH");
+      }
+    }
     const [updated] = await db
       .update(attachments)
       .set({ ...data, updatedAt: new Date() })
       .where(eq(attachments.id, attachmentId))
       .returning();
-    return updated as Attachment;
+    const result = updated as Attachment;
+    if (result) {
+      await enqueueSyncEvent("attachments", result.id, "update", result as any);
+    }
+    return result;
   },
 };

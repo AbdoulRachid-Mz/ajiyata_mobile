@@ -1,22 +1,21 @@
 // @/components/ui/button.tsx
 import { useTheme } from "@/contexts/theme-context";
 import { ReactNode, forwardRef, useMemo } from "react";
-import { Pressable, PressableProps, StyleProp, ViewStyle, TextStyle } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
+import {
+  ActivityIndicator,
+  Pressable,
+  PressableProps,
+  StyleProp,
+  View,
+  ViewStyle,
+  TextStyle,
+} from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import ThemedText from "./text";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type ButtonVariant =
-  | "default"
-  | "secondary"
-  | "outline"
-  | "ghost"
-  | "destructive";
+type ButtonVariant = "default" | "secondary" | "outline" | "ghost" | "destructive";
 type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonProps extends Omit<PressableProps, "style"> {
@@ -26,7 +25,9 @@ interface ButtonProps extends Omit<PressableProps, "style"> {
   className?: string;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
+  loading?: boolean;
   isFullWidth?: boolean;
+  rightIcon?: ReactNode;
 }
 
 const Button = forwardRef<any, ButtonProps>(
@@ -36,7 +37,9 @@ const Button = forwardRef<any, ButtonProps>(
       variant = "default",
       size = "md",
       disabled = false,
+      loading = false,
       isFullWidth = false,
+      rightIcon,
       style,
       onPressIn,
       onPressOut,
@@ -94,42 +97,44 @@ const Button = forwardRef<any, ButtonProps>(
           return {
             paddingVertical: theme.spacing.xs,
             paddingHorizontal: theme.spacing.md,
-            borderRadius: theme.borderRadius.sm,
-            minHeight: 36,
+            borderRadius: theme.borderRadius.md,
+            minHeight: theme.touchTarget.comfortable,
           };
         case "md":
           return {
             paddingVertical: theme.spacing.sm,
             paddingHorizontal: theme.spacing.lg,
             borderRadius: theme.borderRadius.md,
-            minHeight: 44,
+            minHeight: theme.touchTarget.comfortable,
           };
         case "lg":
           return {
             paddingVertical: theme.spacing.md,
             paddingHorizontal: theme.spacing.xl,
             borderRadius: theme.borderRadius.lg,
-            minHeight: 52,
+            minHeight: theme.touchTarget.large,
           };
         default:
           return {
             paddingVertical: theme.spacing.sm,
             paddingHorizontal: theme.spacing.lg,
             borderRadius: theme.borderRadius.md,
-            minHeight: 44,
+            minHeight: theme.touchTarget.comfortable,
           };
       }
     }, [size, theme]);
 
+    const isDisabled = disabled || loading;
+
     const handlePressIn = (e: any) => {
-      if (!disabled) {
+      if (!isDisabled) {
         scale.value = withSpring(0.97, { damping: 15, stiffness: 300 });
       }
       onPressIn?.(e);
     };
 
     const handlePressOut = (e: any) => {
-      if (!disabled) {
+      if (!isDisabled) {
         scale.value = withSpring(1, { damping: 15, stiffness: 300 });
       }
       onPressOut?.(e);
@@ -137,7 +142,7 @@ const Button = forwardRef<any, ButtonProps>(
 
     const animatedStyle = useAnimatedStyle(() => ({
       transform: [{ scale: scale.value }],
-      opacity: disabled ? 0.5 : 1,
+      opacity: isDisabled ? 0.5 : 1,
     }));
 
     const baseContainerStyle: ViewStyle = useMemo(
@@ -168,8 +173,8 @@ const Button = forwardRef<any, ButtonProps>(
                 size === "sm"
                   ? theme.typography.sm
                   : size === "lg"
-                  ? theme.typography.lg
-                  : theme.typography.base,
+                    ? theme.typography.lg
+                    : theme.typography.base,
               opacity: 1, // Garantit que le texte reste à 100% d'opacité
             }}
           >
@@ -183,15 +188,25 @@ const Button = forwardRef<any, ButtonProps>(
     return (
       <AnimatedPressable
         ref={ref}
-        disabled={disabled}
+        disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isDisabled, busy: loading }}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         style={[baseContainerStyle, animatedStyle, style]}
         {...props}
       >
+        {loading && (
+          <ActivityIndicator
+            size="small"
+            color={colors.textColor}
+            style={{ marginRight: theme.spacing.sm }}
+          />
+        )}
         {Array.isArray(children)
           ? children.map((child, index) => renderChild(child, index))
           : renderChild(children)}
+        {rightIcon ? <View style={{ marginLeft: theme.spacing.sm }}>{rightIcon}</View> : null}
       </AnimatedPressable>
     );
   }

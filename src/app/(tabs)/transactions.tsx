@@ -1,22 +1,13 @@
 // src/app/(tabs)/transactions.tsx
 
-import React, {
-  useState,
-  useMemo,
-  useCallback,
-  useEffect,
-  useRef,
-} from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/theme-context";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedView from "@/components/ui/view";
 import ThemedText from "@/components/ui/text";
 import Button from "@/components/ui/button";
-import {
-  useDeleteTransaction,
-  useTransactions,
-} from "@/features/transactions/hooks";
+import { useDeleteTransaction, useTransactions } from "@/features/transactions/hooks";
 import { useAppStore } from "@/stores/app-store";
 import { TransactionItem } from "@/components/finance/transaction-item";
 import { TransactionFiltersModal } from "@/components/finance/TransactionFilters";
@@ -121,10 +112,7 @@ export default function TransactionsScreen() {
   const handleAutoCategorize = useCallback(async () => {
     if (!accountId) return;
     try {
-      const result = await transactionIntelligence.autoApplyCategorySuggestions(
-        accountId,
-        0.7,
-      );
+      const result = await transactionIntelligence.autoApplyCategorySuggestions(accountId, 0.7);
       if (result.applied > 0) {
         Toast.show({
           type: "success",
@@ -169,9 +157,7 @@ export default function TransactionsScreen() {
   // Appliquer les filtres
   const rawTransactions = useMemo(() => {
     if (!transactions) return [];
-    return (
-      transactions.data || (Array.isArray(transactions) ? transactions : [])
-    );
+    return transactions.data || (Array.isArray(transactions) ? transactions : []);
   }, [transactions]);
 
   const filteredTransactions = useMemo(() => {
@@ -192,10 +178,7 @@ export default function TransactionsScreen() {
     const groups: { [key: string]: Transaction[] } = {};
 
     filteredTransactions.forEach((tx) => {
-      const dateObj =
-        typeof tx.date === "string"
-          ? parseISO(tx.date as string)
-          : new Date(tx.date);
+      const dateObj = typeof tx.date === "string" ? parseISO(tx.date as string) : new Date(tx.date);
       let dateKey = "";
 
       if (isToday(dateObj)) {
@@ -232,15 +215,10 @@ export default function TransactionsScreen() {
   // Statistiques
   const stats = useMemo(() => {
     const total = rawTransactions?.length || 0;
-    const income =
-      rawTransactions?.filter((tx: Transaction) => tx.type === "income")
-        .length || 0;
-    const expense =
-      rawTransactions?.filter((tx: Transaction) => tx.type === "expense")
-        .length || 0;
+    const income = rawTransactions?.filter((tx: Transaction) => tx.type === "income").length || 0;
+    const expense = rawTransactions?.filter((tx: Transaction) => tx.type === "expense").length || 0;
     const transfer =
-      rawTransactions?.filter((tx: Transaction) => tx.type === "transfer")
-        .length || 0;
+      rawTransactions?.filter((tx: Transaction) => tx.type === "transfer").length || 0;
     return { total, income, expense, transfer };
   }, [rawTransactions]);
 
@@ -263,7 +241,7 @@ export default function TransactionsScreen() {
             });
           },
         },
-      ],
+      ]
     );
   };
 
@@ -326,10 +304,7 @@ export default function TransactionsScreen() {
                 marginLeft: 8,
               }}
             >
-              <ThemedText
-                variant="xs"
-                style={{ color: "#fff", fontWeight: "600" }}
-              >
+              <ThemedText variant="xs" style={{ color: "#fff", fontWeight: "600" }}>
                 {insight.action.label}
               </ThemedText>
             </TouchableOpacity>
@@ -357,26 +332,14 @@ export default function TransactionsScreen() {
             {t("transactions.title")}
           </ThemedText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <TouchableOpacity
-              onPress={() => setShowFilters(true)}
-              style={{ padding: 4 }}
-            >
+            <TouchableOpacity onPress={() => setShowFilters(true)} style={{ padding: 4 }}>
               <Ionicons
                 name="options-outline"
                 size={24}
-                color={
-                  hasActiveFilters
-                    ? theme.colors.primary
-                    : theme.colors.foreground
-                }
+                color={hasActiveFilters ? theme.colors.primary : theme.colors.foreground}
               />
               {hasActiveFilters && (
-                <View
-                  style={[
-                    styles.badge,
-                    { backgroundColor: theme.colors.primary },
-                  ]}
-                />
+                <View style={[styles.badge, { backgroundColor: theme.colors.primary }]} />
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -455,12 +418,7 @@ export default function TransactionsScreen() {
 
         {/* Résumé des filtres */}
         {hasActiveFilters && (
-          <View
-            style={[
-              styles.filterSummary,
-              { backgroundColor: theme.colors.muted },
-            ]}
-          >
+          <View style={[styles.filterSummary, { backgroundColor: theme.colors.muted }]}>
             <ThemedText variant="xs" color="mutedForeground">
               {getFilterSummary(filters)}
             </ThemedText>
@@ -476,11 +434,7 @@ export default function TransactionsScreen() {
                 })
               }
             >
-              <Ionicons
-                name="close-circle"
-                size={16}
-                color={theme.colors.mutedForeground}
-              />
+              <Ionicons name="close-circle" size={16} color={theme.colors.mutedForeground} />
             </TouchableOpacity>
           </View>
         )}
@@ -501,19 +455,11 @@ export default function TransactionsScreen() {
                 marginBottom: theme.spacing.sm,
               }}
             >
-              <ThemedText
-                variant="sm"
-                weight="bold"
-                style={{ color: theme.colors.primary }}
-              >
+              <ThemedText variant="sm" weight="bold" style={{ color: theme.colors.primary }}>
                 💡 {t("transactions.insights")}
               </ThemedText>
               <TouchableOpacity onPress={() => setShowInsights(false)}>
-                <Ionicons
-                  name="close"
-                  size={20}
-                  color={theme.colors.mutedForeground}
-                />
+                <Ionicons name="close" size={20} color={theme.colors.mutedForeground} />
               </TouchableOpacity>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -534,41 +480,33 @@ export default function TransactionsScreen() {
         )}
 
         {/* Bouton de catégorisation automatique */}
-        {rawTransactions &&
-          rawTransactions.some((tx: Transaction) => !tx.categoryId) && (
-            <View
+        {rawTransactions && rawTransactions.some((tx: Transaction) => !tx.categoryId) && (
+          <View
+            style={{
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.xs,
+            }}
+          >
+            <TouchableOpacity
+              onPress={handleAutoCategorize}
               style={{
-                paddingHorizontal: theme.spacing.md,
-                paddingVertical: theme.spacing.xs,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: theme.spacing.sm,
+                backgroundColor: theme.colors.primary + "15",
+                borderRadius: theme.borderRadius.md,
+                borderWidth: 1,
+                borderColor: theme.colors.primary + "30",
               }}
             >
-              <TouchableOpacity
-                onPress={handleAutoCategorize}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: theme.spacing.sm,
-                  backgroundColor: theme.colors.primary + "15",
-                  borderRadius: theme.borderRadius.md,
-                  borderWidth: 1,
-                  borderColor: theme.colors.primary + "30",
-                }}
-              >
-                <Ionicons
-                  name="sparkles"
-                  size={16}
-                  color={theme.colors.primary}
-                />
-                <ThemedText
-                  variant="xs"
-                  style={{ color: theme.colors.primary, marginLeft: 6 }}
-                >
-                  {t("transactions.auto_categorize")}
-                </ThemedText>
-              </TouchableOpacity>
-            </View>
-          )}
+              <Ionicons name="sparkles" size={16} color={theme.colors.primary} />
+              <ThemedText variant="xs" style={{ color: theme.colors.primary, marginLeft: 6 }}>
+                {t("transactions.auto_categorize")}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Contenu */}
         {isLoading ? (
@@ -622,11 +560,7 @@ export default function TransactionsScreen() {
                     marginBottom: theme.spacing.lg,
                   }}
                 >
-                  <Ionicons
-                    name="list-outline"
-                    size={40}
-                    color={theme.colors.primary}
-                  />
+                  <Ionicons name="list-outline" size={40} color={theme.colors.primary} />
                 </View>
                 <ThemedText
                   variant="xl"

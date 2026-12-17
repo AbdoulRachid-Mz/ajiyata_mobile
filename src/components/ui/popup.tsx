@@ -76,11 +76,7 @@ const Popup = ({
         {children}
         <ThemedView style={styles.actions}>
           {showCancelButton && (
-            <Button
-              variant="outline"
-              style={styles.cancelButton}
-              onPress={onClose}
-            >
+            <Button variant="outline" style={styles.cancelButton} onPress={onClose}>
               {cancelText}
             </Button>
           )}

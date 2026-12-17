@@ -12,7 +12,7 @@ interface ThemedSectionListProps<T> extends SectionListProps<T> {
 const ThemedSectionList = forwardRef(
   <T,>(
     { refreshing, onRefresh, ...props }: ThemedSectionListProps<T>,
-    ref: React.ForwardedRef<SectionList<T>>,
+    ref: React.ForwardedRef<SectionList<T>>
   ) => {
     const { theme, isDark } = useTheme();
 
@@ -23,9 +23,7 @@ const ThemedSectionList = forwardRef(
           onRefresh={onRefresh}
           colors={[theme.colors.primary]}
           tintColor={theme.colors.primary}
-          progressBackgroundColor={
-            isDark ? theme.colors.card : theme.colors.background
-          }
+          progressBackgroundColor={isDark ? theme.colors.card : theme.colors.background}
         />
       ) : undefined;
 
@@ -38,7 +36,7 @@ const ThemedSectionList = forwardRef(
         {...props}
       />
     );
-  },
+  }
 );
 
 ThemedSectionList.displayName = "SectionList";

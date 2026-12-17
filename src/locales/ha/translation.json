@@ -59,7 +59,9 @@
     "contact": "Tuntuba",
     "contact_us": "Tuntube mu",
     "contacts": "Lambobin tuntuba",
-    "contact_support": "Tuntubi tallafi"
+    "contact_support": "Tuntubi tallafi",
+    "today": "Yau",
+    "total": "Jimilla"
   },
   "notifications": {
     "title": "Sanarwa",
@@ -78,6 +80,10 @@
     "savings_reminder": {
       "title": "💾 Tunatarwa kan Ajiya",
       "body": "Kada ka manta ka yi ajiya saboda maqasudinka: \"{{goalTitle}}\" ({{currentAmount}}/{{targetAmount}})"
+    },
+    "savings_daily": {
+      "title": "💾 Tunatarwar Ajiyar Kuɗi",
+      "body": "Kada ka manta ka ƙara wa burin ajiyarka yau."
     },
     "goal_achieved": {
       "title": "🎉 An cika Maqasudi!",
@@ -116,7 +122,8 @@
     "sync_desc": "Sanarwa kan halin da ake ciki a Cloud",
     "tips_label": "Shawarwari kan kudi",
     "tips_desc": "Dabarun tafiyar da kudi cikin nasara",
-    "test_button": "Gwada tura sanarwa"
+    "test_button": "Gwada tura sanarwa",
+    "sound_title": "Sautin sanarwa"
   },
   "onboarding": {
     "welcome": {
@@ -169,13 +176,18 @@
       "sports": "Wasanni",
       "renovations": "Gyaran gida",
       "taxes": "Haraji da Taki",
-      "other": "Sauran kudaden da aka kashe"
+      "other": "Sauran kudaden da aka kashe",
+      "utilities": "Wutar lantarki da Ruwa",
+      "telecom": "Intanet da Sadarwa",
+      "clothing": "Tufafi",
+      "bank_fees": "Kuɗin banki"
     },
     "business": {
       "income": {
         "sales": "Cinikayya",
         "services": "Ayyukan hidima",
-        "other": "Sauran kudaden shiga"
+        "other": "Sauran kudaden shiga",
+        "commissions": "Kwamishinoni"
       },
       "expense": {
         "purchases": "Sayan kayan kasuwanci",
@@ -183,7 +195,10 @@
         "salaries": "Albashin ma'aikata",
         "marketing": "Tallan kasuwanci",
         "taxes": "Harajin sana'a",
-        "other": "Sauran kudaden kasuwanci"
+        "other": "Sauran kudaden kasuwanci",
+        "logistics": "Sufuri da Isarwa",
+        "utilities": "Wuta da Intanet",
+        "equipment": "Kayan aiki"
       }
     },
     "family": {
@@ -227,7 +242,9 @@
     "choose_currency": "Wanne nau'in kudi kake amfani da shi?",
     "currency_hint": "Zaka iya sauya wannan daga baya a saiti",
     "step_prefix": "Mataki",
-    "step_of": "cikin"
+    "step_of": "cikin",
+    "required_fields": "Da fatan za a shigar da sunanka da sunan asusu.",
+    "setup_error": "Ba za a iya ƙirƙirar asusu a yanzu ba."
   },
   "auth": {
     "login": "Shiga",
@@ -277,7 +294,25 @@
     "local_user": "Mai amfani a na'ura",
     "offline_mode": "Aiki ba tare da intanet ba",
     "google_not_implemented": "Tsarin shiga da Google ba ya aiki a yanzu",
-    "biometric_failed": "Gane yatsa ko fuska bai yiwu ba"
+    "biometric_failed": "Gane yatsa ko fuska bai yiwu ba",
+    "errors": {
+      "email_already_in_use": "An riga an yi amfani da wannan imel ɗin.",
+      "invalid_email": "Imel ɗin ba ya daidai ba.",
+      "user_disabled": "An kashe wannan asusun.",
+      "user_not_found": "Babu asusu da wannan imel ɗin.",
+      "wrong_password": "Kalmar sirri ba ta daidai ba.",
+      "too_many_requests": "Ƙoƙari da yawa. Da fatan ka sake gwadawa daga baya.",
+      "operation_not_allowed": "Ba a ba da izinin wannan aiki ba.",
+      "weak_password": "Kalmar sirri dole ne ta kasance haruffa 6 aƙalla.",
+      "network_error": "Kuskuren hanyar sadarwa. Duba haɗin ka.",
+      "requires_recent_login": "Da fatan za ka sake shiga don yin wannan aiki.",
+      "google_signin_failed": "Shigar Google ta gaza.",
+      "unknown": "Kuskure ya faru. Da fatan ka sake gwadawa.",
+      "not_connected": "Mai amfani bai shiga ba.",
+      "google_cancelled": "An soke shiga ta Google",
+      "google_developer_error": "Kuskuren saitin Google Sign-In"
+    },
+    "skip": "Tsallake"
   },
   "app_lock": {
     "title": "Manhajar tana rufe",
@@ -313,7 +348,8 @@
     "select_category": "Zabi rukuni",
     "add_category": "Qara sabon rukuni",
     "category_name_placeholder": "Sunan rukuni",
-    "no_categories_found": "Babu rukunin da aka dace da shi"
+    "no_categories_found": "Babu rukunin da aka dace da shi",
+    "categories": "Rukuni"
   },
   "tabs": {
     "home": "Gida",
@@ -321,7 +357,8 @@
     "budgets": "Kasafi",
     "goals": "Maqasudai",
     "settings": "Saiti",
-    "about": "A game da"
+    "about": "A game da",
+    "stats": "Ƙididdiga"
   },
   "about": {
     "title": "A game da",
@@ -432,7 +469,11 @@
     "create_from_suggestion": "Kirkiro daga shawarwari",
     "refresh_success": "An sabunta maqasudai cikin nasara",
     "search_placeholder": "Bincika maqasudi...",
-    "goal": "maqasudi"
+    "goal": "maqasudi",
+    "edit_success": "An sabunta burin cikin nasara",
+    "target_label": "Adadin da za a ajiye",
+    "title_label": "Taken burin",
+    "title_placeholder": "Misali: Sabuwar mota"
   },
   "settings": {
     "title": "Saiti",
@@ -453,6 +494,9 @@
     "reminder_time": "Lokacin tunatarwa",
     "sync": "Haɗawa da Cloud",
     "sync_now": "Haɗa yanzu",
+    "sync_enabled": "Haɗawa ta atomatik",
+    "sync_pending": "ana jira",
+    "sync_failed": "ya gaza",
     "restore": "Maido da bayanai",
     "last_backup": "Ajiyar qarshe a Cloud",
     "last_restore": "Maido da bayanan qarshe",
@@ -474,6 +518,10 @@
     "preferences": "Kallon zabuka",
     "profile_updated": "An sabunta bayanan profil dinka!",
     "account_type_updated": "An sabunta nau'in asusu!",
+    "accounts": "Asusunna",
+    "delete_account_confirm": "Share asusun \"{{name}}\" da dukan bayanan sa? Ba za a iya sake yin wannan ba.",
+    "account_deleted": "An share asusun.",
+    "cannot_delete_last_account": "Ba za ka iya share asusunka guda daya ba.",
     "delete_select_one": "Da fatan ka zabi a kalla abu daya.",
     "delete_confirm_title": "Tabbatar da gogewa",
     "delete_confirm_message": "Shin ka tabbata kana son ci gaba? Wannan aikin ba za a iya mai da shi baya ba.",
@@ -491,7 +539,20 @@
     "delete_local_desc": "Goge bayanan da aka adana a wannan na'urar",
     "delete_cloud_desc": "Goge bayanan da aka adana a Cloud",
     "delete_account_desc": "Fita sannan ka goge wannan profile din na cikin na'ura",
-    "permission_denied": "An hana izinin aika sanarwa."
+    "permission_denied": "An hana izinin aika sanarwa.",
+    "financial_accounts": "Asusun kudi",
+    "display_preferences": "Nuni",
+    "application": "Man univ",
+    "data_tools": "Bayani & kayan aiki",
+    "information": "Bayanai",
+    "user_account": "Asusun mai amfani",
+    "version": "Sigar",
+    "terms_of_use": "Sharuɗɗan amfani",
+    "privacy_policy": "Manufar sirri",
+    "categories": "Rukuni",
+    "account_switch_error": "Ba a iya canja asusu ba.",
+    "active_account": "Asusun da ke aiki",
+    "switch_account": "Canja asusu"
   },
   "transactions": {
     "delete_title": "Goge aikin kudi",
@@ -533,11 +594,15 @@
     "edit_success": "An gyara aikin kudi cikin nasara",
     "title_placeholder": "Mugala: Sayan abinci",
     "note_placeholder": "Kara rubuta wani bayani...",
-    "client_supplier": "Mai siya / Mai sayarwa",
     "client_supplier_placeholder": "Mugala: Kamfanin XYZ",
     "paid_by_placeholder": "Mugala: Audu",
     "not_found_description": "Aikin kudin da kake bincika babu shi ko an goge shi.",
-    "created_at": "Ranar da aka kirkiro"
+    "created_at": "Ranar da aka kirkiro",
+    "amount": "Adadi",
+    "note": "Bayani",
+    "save_expense": "Ajiye kashewa",
+    "save_income": "Ajiye kuɗin shiga",
+    "title_label": "Taken"
   },
   "receipt_scanner": {
     "title": "Gwada duba rasiti",
@@ -568,7 +633,15 @@
     "image_selection_error": "An samu kuskure wajen zaben hoto.",
     "camera_permission_denied": "Ana buqatar izinin kyamara domin duba rasiti.",
     "gallery_permission_denied": "Ana buqatar izinin shiga rumbun hoto.",
-    "data_extracted": "📄 Bayanan da aka fitar"
+    "data_extracted": "📄 Bayanan da aka fitar",
+    "enable_camera": "Bada izinin kyamara",
+    "mode_qr": "Lambar QR",
+    "mode_receipt": "Duba rasit OCR",
+    "native_camera_fallback": "Danna don buɗe kyamara",
+    "qr_detected": "An gano lambar QR",
+    "qr_detected_title": "An gano lambar QR",
+    "qr_hint": "Sanya lambar QR a cikin akwatin don dubawa.",
+    "qr_title": "Biyan QR / Rasit"
   },
   "image_viewer": {
     "download": "Saukar da shi",
@@ -622,7 +695,8 @@
     "applicable_law": "5. Dokar da ke Aiki",
     "law_text": "Wadannan sharuddan suna karkashin **Dokokin Jamhuriyar Nijar**.",
     "jurisdiction": "Duk wata sa-in-sa za a mika ta ne ga **Kotu a Niamey**.",
-    "contact_desc": "Domin tambayoyin shari'a ko korafi:"
+    "contact_desc": "Domin tambayoyin shari'a ko korafi:",
+    "service_desc": "Ajiya Ta kayan aiki ne na sarrafa kasafin kuɗi da kuɗin kai. Manhajar tana ba ka damar rubuta kuɗin shiga da fita, bin kasafin kuɗi da sarrafa asusu."
   },
   "errors": {
     "generic": "Kuskure ya faru",
@@ -677,7 +751,8 @@
     "calculator": "Kalkaleta",
     "convert": "Sauya nau'in kudi",
     "scan": "Duba rasiti",
-    "export": "Fitar da bayanai"
+    "export": "Fitar da bayanai",
+    "categories": "Rukuni"
   },
   "quick_stats": {
     "transactions": "Ayyukan kudi"
@@ -726,6 +801,29 @@
     "type_goals": "Maqasudai",
     "type_goals_desc": "Fitar da maqasudain ajiyarka da ci gaban su",
     "format": "Nau'in fayil din fitarwa",
+    "period": "Lokaci",
+    "period_all": "Duk lokuta",
+    "period_30d": "Kwanaki 30 da suka gabata",
+    "period_90d": "Kwanaki 90 da suka gabata",
+    "period_ytd": "Shekara zuwa yau",
+    "fields": "Filayen ma'amala",
+    "include_summary": "Haɗa taƙaitaccen bayani",
+    "account_label": "Asusun da za a fitar",
+    "categories_label": "Rukunan",
+    "generated_on": "An ƙirƙira a",
+    "total_income": "Jimillar kuɗin shiga",
+    "total_expense": "Jimillar kashewa",
+    "balance_label": "Ragowar kuɗi",
+    "type_income": "Kuɗin shiga",
+    "type_expense": "Kashewa",
+    "type_transfer": "Canja wuri",
+    "header_date": "Ranar",
+    "header_title": "Taken",
+    "header_type": "Nau'i",
+    "header_category": "Rukuni",
+    "header_amount": "Adadi",
+    "header_note": "Bayani",
+    "header_currency": "Kuɗi",
     "summary_title": "Takaitaccen bayanin fitarwa",
     "savings_goals": "Maqasudain ajiya",
     "exporting": "Anayen fitarwa...",
@@ -737,7 +835,11 @@
     "success": "An fitar da bayanan cikin nasara!",
     "share_error": "Matsala wajen raba fayil din.",
     "no_data_title": "Babu bayanai",
-    "no_data_message": "Ayyukan kudi kawai za a iya fitarwa a tsarin PDF ko Excel a yanzu."
+    "no_data_message": "Ayyukan kudi kawai za a iya fitarwa a tsarin PDF ko Excel a yanzu.",
+    "destination": "Inda za a ajiye",
+    "save_folder": "Ajiye a babban fayil",
+    "saved_success": "An ajiye fayil a cikin babban fayil da aka zaɓa.",
+    "share_action": "Raba"
   },
   "calculator": {
     "title": "Kalkaleta"
@@ -748,6 +850,161 @@
     "updated": "An sabunta",
     "popular": "Nau'ikan kudi da aka fi amfani da su",
     "choose_currency": "Zabi nau'in kudi",
-    "search_placeholder": "Bincika nau'in kudi..."
+    "search_placeholder": "Bincika nau'in kudi...",
+    "rates_unavailable_title": "Farashi ba ya samuwa",
+    "rates_unavailable_body": "Ba a sauke farashi ba tukuna. Babu canji mai amana yanzu.",
+    "rates_stale_warning": "Faɗakarwa: waɗannan farashi tsofaffi ne (sabuntawa na ƙarshe {{date}}).",
+    "rates_updated": "Sabuntawa na ƙarshe: {{date}}",
+    "retry": "Sake gwadawa",
+    "offline_no_cache": "Ba a kan layi kuma babu farashi a ajiya.",
+    "api_unavailable": "Sabis ɗin farashi ba ya samuwa."
+  },
+  "attachments": {
+    "pick_error": "Ba a iya zaɓar takardar ba.",
+    "process_error": "Ba a iya sarrafa hoton ba.",
+    "account_missing": "Ba a samu asusun ba.",
+    "delete_title": "Share abin haɗi",
+    "delete_confirm": "Kai gaske kana son share wannan abin haɗin?",
+    "gallery": "Gidan hotuna",
+    "camera": "Kyamara",
+    "document": "Takarda",
+    "permissions_title": "Ana buƙatar izinina",
+    "permissions_body": "Manhajar na buƙatar damar amfani da kyamarar ka da ɗakin hotuna don ƙara abubuwan haɗi.",
+    "limit_title": "An kai iyaka",
+    "limit_body": "Ba za ka iya ƙara abubuwan haɗi sama da {{count}} ba.",
+    "pick_image_error": "Ba a iya zaɓar hoton ba.",
+    "title": "Haɗe-haɗe"
+  },
+  "accounts": {
+    "title": "Asusuna",
+    "subtitle": "Sarrafa asusunku na kai, na iyali da na kasuwanci",
+    "create": "Sabon asusu",
+    "edit": "Gyara asusu",
+    "delete": "Goge",
+    "delete_confirm": "Goge wannan asusun da bayanan da ke tattare da shi?",
+    "select": "Zaɓa",
+    "selected": "Asusun da ke aiki",
+    "current": "Na yanzu",
+    "empty": "Babu asusu",
+    "empty_hint": "Ƙirƙiri asusunku na farko don farawa.",
+    "name": "Sunan asusu",
+    "type": "Nau'in asusu",
+    "currency": "Kudi",
+    "initial_balance": "Ma'aunin farko",
+    "initial_balance_locked_hint": "Ba za a iya canza ma'aunin farko bayan an fara amfani da asusun ba. Yi amfani da ma'amala ta gyara.",
+    "available": "Ma'aunin da ake da shi",
+    "locked_savings": "Ajiyar da aka kulle",
+    "total_wealth": "Dukiyar gaba daya",
+    "active": "Mai aiki",
+    "inactive": "Ba ya aiki",
+    "cannot_delete_last": "Ba za a iya goge asusun karshe ba.",
+    "manage": "Sarrafa asusu",
+    "type_bank": "Banki",
+    "type_card": "Kati",
+    "type_cash": "Tsabar kuɗi",
+    "type_crypto": "Crypto",
+    "type_investment": "Zuba jari",
+    "type_mobile_money": "Mobile Money",
+    "type_savings": "Ajiya"
+  },
+  "stats": {
+    "title": "Ƙididdiga",
+    "subtitle": "Cikakken hangen kuɗin ku",
+    "all_accounts": "Duk asusu",
+    "account": "Asusu",
+    "period_7d": "Kwana 7",
+    "period_30d": "Kwana 30",
+    "period_90d": "Kwana 90",
+    "period_6m": "Watanni 6",
+    "period_year": "Shekara",
+    "period_custom": "Na musamman",
+    "period_all": "Duka",
+    "income": "Kudin shiga",
+    "expense": "Kashe kudi",
+    "net": "Sauran ma'auni",
+    "count": "Ma'amaloli",
+    "avg_expense": "Matsakaicin kashewa",
+    "vs_previous": "vs lokacin baya",
+    "evolution": "Ci gaban kudi",
+    "breakdown": "Rarraba kashewa",
+    "income_vs_expense": "Kudin shiga vs kashewa",
+    "activity": "Ayyuka a lokuta",
+    "top_categories": "Manyan rukuni",
+    "recent": "Ma'amalolin kwanan nan",
+    "transfers_separate": "Canja wuri & ajiya (ba a kirga ba)",
+    "empty": "Babu bayanan a wannan lokacin",
+    "custom_start": "Fara",
+    "custom_end": "Kari",
+    "apply": "Aiwatar",
+    "no_currency_mix": "Ba a hada kudade daban ba."
+  },
+  "wallet": {
+    "swipe_hint": "Gungura a tsaye don sauya asusu",
+    "manage": "Sarrafa"
+  },
+  "categories_manage": {
+    "title": "Rukuni",
+    "subtitle": "Sarrafa rukunan kudin shiga da kashewa",
+    "all": "Duka",
+    "system": "Tsarin",
+    "user_shared": "Raba",
+    "account_local": "Asusu",
+    "expense": "Kashewa",
+    "income": "Kudin shiga",
+    "create": "Sabon rukuni",
+    "edit": "Gyara",
+    "name": "Suna",
+    "icon": "Alama",
+    "color": "Launi",
+    "scope": "Yanki",
+    "scope_user": "Raba (duk asusuna)",
+    "scope_account": "Wannan asusu kawai",
+    "scope_user_hint": "Ba ya samuwa a duk asusunku.",
+    "scope_account_hint": "Yana bayyana a asusun da aka zaɓa kawai.",
+    "system_protected": "Rukunin tsarin da aka kare",
+    "inactive": "An kashe",
+    "activate": "Sake kunnawa",
+    "disable": "Kashe",
+    "delete": "Goge",
+    "delete_confirm": "Goge ko kashe?",
+    "delete_reassign_hint": "Ana amfani da wannan rukunin. Zaɓi madadin ko kashe shi don adana tarihi.",
+    "reassign_to": "Sauya zuwa",
+    "keep_history_disable": "Kashe (adana tarihi)",
+    "total": "jimla",
+    "account_filter": "Asusu",
+    "type": "Nau'i",
+    "empty": "Babu rukuni"
+  },
+  "transfers": {
+    "short": "Canja wuri",
+    "title": "Canja kuɗi tsakanin asusu",
+    "history_title": "Tarihi",
+    "need_two_accounts": "Ƙirƙiri aƙalla asusu biyu masu aiki don yin canja wuri.",
+    "source_account": "Asusun tushe",
+    "dest_account": "Asusun karɓa",
+    "amount": "Adadin canja wuri",
+    "exchange_rate": "Farashin musaya",
+    "enter_rate": "Shigar da farashi",
+    "rate_unavailable": "Ba a samu farashi ba offline: shigar da farashi da hannu don ci gaba.",
+    "rate_cached": "Farashi daga ajiyar offline.",
+    "fee_mode": "Kuɗin hidima",
+    "fee_none": "Babu",
+    "fee_amount": "Adadin kuɗin hidima",
+    "note_placeholder": "Bayani na zaɓi",
+    "preview": "Taƙaitawa",
+    "total_debit": "Jimillar cirewa",
+    "net_received": "Abinda aka karɓa",
+    "review": "Duba kuma tabbatar",
+    "confirm_title": "Tabbatar da canja wuri",
+    "confirm_btn": "Tabbatar da canja wuri",
+    "success_title": "An yi canja wuri",
+    "view_history": "Duba tarihi",
+    "cancel_title": "Soke wannan canja wuri?",
+    "cancel_desc": "Za a mayar da kuɗin asusu biyun.",
+    "cancel_action": "Soke canja wuri",
+    "status_completed": "An kammala",
+    "status_cancelled": "An soke",
+    "empty": "Babu tarihin canja wuri",
+    "new": "Sabon canja wuri"
   }
 }

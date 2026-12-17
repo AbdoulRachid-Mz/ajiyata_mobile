@@ -1,17 +1,17 @@
 // src/components/finance/saving-goal-card.tsx
 
-import React, { useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Swipeable, GestureHandlerRootView } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
+import React, { useRef } from "react";
+import { View, StyleSheet, TouchableOpacity, Animated } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Swipeable, GestureHandlerRootView } from "react-native-gesture-handler";
+import * as Haptics from "expo-haptics";
 
-import Card from '@/components/ui/card';
-import ThemedText from '@/components/ui/text';
-import { useTheme } from '@/contexts/theme-context';
-import { formatCurrency } from '@/lib/formatters/currency';
-import { SavingGoal, SavingGoalWithRelations } from '@/types';
-import { useTranslation } from 'react-i18next';
+import Card from "@/components/ui/card";
+import ThemedText from "@/components/ui/text";
+import { useTheme } from "@/contexts/theme-context";
+import { formatCurrency } from "@/lib/formatters/currency";
+import { SavingGoal, SavingGoalWithRelations } from "@/types";
+import { useTranslation } from "react-i18next";
 
 interface SavingGoalCardProps {
   goal: SavingGoalWithRelations;
@@ -37,8 +37,8 @@ export const SavingGoalCard = ({
   const swipeableRef = useRef<Swipeable>(null);
 
   const progress = Math.min(goal.currentAmount / goal.targetAmount, 1);
-  const isCompleted = goal.status === 'completed';
-  const isPaused = goal.status === 'paused';
+  const isCompleted = goal.status === "completed";
+  const isPaused = goal.status === "paused";
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -55,12 +55,7 @@ export const SavingGoalCard = ({
     });
 
     return (
-      <Animated.View
-        style={[
-          styles.swipeActionsContainer,
-          { transform: [{ translateX }] },
-        ]}
-      >
+      <Animated.View style={[styles.swipeActionsContainer, { transform: [{ translateX }] }]}>
         <TouchableOpacity
           style={[styles.swipeAction, styles.addFundsAction]}
           onPress={() => {
@@ -120,11 +115,7 @@ export const SavingGoalCard = ({
         rightThreshold={40}
         friction={2}
       >
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handlePress}
-          disabled={!onPress}
-        >
+        <TouchableOpacity activeOpacity={0.7} onPress={handlePress} disabled={!onPress}>
           <Card style={StyleSheet.flatten([styles.container, { marginBottom: 12 }])}>
             {/* En-tête */}
             <View style={styles.header}>
@@ -134,28 +125,24 @@ export const SavingGoalCard = ({
                     styles.iconContainer,
                     {
                       backgroundColor: isCompleted
-                        ? theme.financialColors.saving + '20'
+                        ? theme.financialColors.saving + "20"
                         : isPaused
-                        ? theme.colors.muted
-                        : theme.financialColors.saving + '20',
+                          ? theme.colors.muted
+                          : theme.financialColors.saving + "20",
                     },
                   ]}
                 >
                   <Ionicons
                     name={
-                      isCompleted
-                        ? 'checkmark-circle'
-                        : isPaused
-                        ? 'pause-circle'
-                        : 'trending-up'
+                      isCompleted ? "checkmark-circle" : isPaused ? "pause-circle" : "trending-up"
                     }
                     size={24}
                     color={
                       isCompleted
                         ? theme.financialColors.saving
                         : isPaused
-                        ? theme.colors.mutedForeground
-                        : theme.financialColors.saving
+                          ? theme.colors.mutedForeground
+                          : theme.financialColors.saving
                     }
                   />
                 </View>
@@ -165,7 +152,8 @@ export const SavingGoalCard = ({
                   </ThemedText>
                   {goal.deadline && (
                     <ThemedText variant="xs" color="mutedForeground">
-                      {t('saving_goal_card.deadline')} : {new Date(goal.deadline).toLocaleDateString()}
+                      {t("saving_goal_card.deadline")} :{" "}
+                      {new Date(goal.deadline).toLocaleDateString()}
                     </ThemedText>
                   )}
                 </View>
@@ -177,8 +165,8 @@ export const SavingGoalCard = ({
                     backgroundColor: isCompleted
                       ? theme.financialColors.saving
                       : isPaused
-                      ? theme.colors.muted
-                      : theme.financialColors.budget,
+                        ? theme.colors.muted
+                        : theme.financialColors.budget,
                   },
                 ]}
               >
@@ -186,18 +174,14 @@ export const SavingGoalCard = ({
                   variant="xs"
                   weight="medium"
                   style={{
-                    color: isCompleted
-                      ? '#fff'
-                      : isPaused
-                      ? theme.colors.mutedForeground
-                      : '#fff',
+                    color: isCompleted ? "#fff" : isPaused ? theme.colors.mutedForeground : "#fff",
                   }}
                 >
                   {isCompleted
-                    ? t('saving_goal_card.completed')
+                    ? t("saving_goal_card.completed")
                     : isPaused
-                    ? t('saving_goal_card.paused')
-                    : t('saving_goal_card.active')}
+                      ? t("saving_goal_card.paused")
+                      : t("saving_goal_card.active")}
                 </ThemedText>
               </View>
             </View>
@@ -212,8 +196,8 @@ export const SavingGoalCard = ({
                     backgroundColor: isCompleted
                       ? theme.financialColors.saving
                       : isPaused
-                      ? theme.colors.muted
-                      : theme.financialColors.saving,
+                        ? theme.colors.muted
+                        : theme.financialColors.saving,
                   },
                 ]}
               />
@@ -223,25 +207,25 @@ export const SavingGoalCard = ({
             <View style={styles.details}>
               <View>
                 <ThemedText variant="sm" color="mutedForeground">
-                  {t('saving_goal_card.saved')}
+                  {t("saving_goal_card.saved")}
                 </ThemedText>
                 <ThemedText weight="semibold" style={{ fontSize: 18 }}>
-                  {formatCurrency(goal.currentAmount, goal.account.currency || 'XOF')}
+                  {formatCurrency(goal.currentAmount, goal.account.currency || "XOF")}
                 </ThemedText>
               </View>
 
               <View style={styles.detailCenter}>
                 <ThemedText variant="sm" color="mutedForeground">
-                  {t('saving_goal_card.goal')}
+                  {t("saving_goal_card.goal")}
                 </ThemedText>
                 <ThemedText weight="semibold" style={{ fontSize: 18 }}>
-                  {formatCurrency(goal.targetAmount, goal.account.currency || 'XOF')}
+                  {formatCurrency(goal.targetAmount, goal.account.currency || "XOF")}
                 </ThemedText>
               </View>
 
               <View style={styles.detailRight}>
                 <ThemedText variant="sm" color="mutedForeground">
-                  {t('saving_goal_card.progress')}
+                  {t("saving_goal_card.progress")}
                 </ThemedText>
                 <ThemedText
                   weight="bold"
@@ -250,8 +234,8 @@ export const SavingGoalCard = ({
                     color: isCompleted
                       ? theme.financialColors.saving
                       : isPaused
-                      ? theme.colors.mutedForeground
-                      : theme.financialColors.saving,
+                        ? theme.colors.mutedForeground
+                        : theme.financialColors.saving,
                   }}
                 >
                   {Math.round(progress * 100)}%
@@ -266,8 +250,8 @@ export const SavingGoalCard = ({
                   style={[
                     styles.quickAction,
                     {
-                      backgroundColor: theme.financialColors.saving + '15',
-                      borderColor: theme.financialColors.saving + '30',
+                      backgroundColor: theme.financialColors.saving + "15",
+                      borderColor: theme.financialColors.saving + "30",
                     },
                   ]}
                   onPress={() => {
@@ -277,13 +261,9 @@ export const SavingGoalCard = ({
                     }
                   }}
                 >
-                  <Ionicons
-                    name="add"
-                    size={20}
-                    color={theme.financialColors.saving}
-                  />
+                  <Ionicons name="add" size={20} color={theme.financialColors.saving} />
                   <ThemedText variant="sm" style={{ color: theme.financialColors.saving }}>
-                    {t('saving_goal_card.add_funds')}
+                    {t("saving_goal_card.add_funds")}
                   </ThemedText>
                 </TouchableOpacity>
 
@@ -292,8 +272,8 @@ export const SavingGoalCard = ({
                     style={[
                       styles.quickAction,
                       {
-                        backgroundColor: theme.colors.destructive + '15',
-                        borderColor: theme.colors.destructive + '30',
+                        backgroundColor: theme.colors.destructive + "15",
+                        borderColor: theme.colors.destructive + "30",
                       },
                     ]}
                     onPress={() => {
@@ -303,13 +283,9 @@ export const SavingGoalCard = ({
                       }
                     }}
                   >
-                    <Ionicons
-                      name="remove"
-                      size={20}
-                      color={theme.colors.destructive}
-                    />
+                    <Ionicons name="remove" size={20} color={theme.colors.destructive} />
                     <ThemedText variant="sm" style={{ color: theme.colors.destructive }}>
-                      {t('saving_goal_card.withdraw')}
+                      {t("saving_goal_card.withdraw")}
                     </ThemedText>
                   </TouchableOpacity>
                 )}
@@ -327,14 +303,14 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 12,
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     flex: 1,
   },
@@ -342,8 +318,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -352,36 +328,36 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     height: 8,
-    backgroundColor: '#e5e7eb',
+    backgroundColor: "#e5e7eb",
     borderRadius: 4,
-    overflow: 'hidden',
+    overflow: "hidden",
     marginBottom: 12,
   },
   progressBar: {
-    height: '100%',
+    height: "100%",
     borderRadius: 4,
   },
   details: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     marginBottom: 12,
   },
   detailCenter: {
-    alignItems: 'center',
+    alignItems: "center",
   },
   detailRight: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
   },
   quickActions: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
     marginTop: 4,
   },
   quickAction: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -389,28 +365,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   swipeActionsContainer: {
-    flexDirection: 'row',
-    height: '100%',
+    flexDirection: "row",
+    height: "100%",
   },
   swipeAction: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 16,
     minWidth: 80,
   },
   editAction: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: "#3b82f6",
   },
   deleteAction: {
-    backgroundColor: '#ef4444',
+    backgroundColor: "#ef4444",
   },
   addFundsAction: {
-    backgroundColor: '#22c55e',
+    backgroundColor: "#22c55e",
   },
   swipeActionText: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 10,
     marginTop: 2,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

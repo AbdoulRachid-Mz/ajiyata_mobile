@@ -1,6 +1,6 @@
 // src/components/finance/TransactionFilters.tsx
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef } from "react";
 import {
   View,
   TouchableOpacity,
@@ -9,20 +9,26 @@ import {
   TextInput as RNTextInput,
   StyleSheet,
   Platform,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useTheme } from '@/contexts/theme-context';
-import ThemedText from '@/components/ui/text';
-import Card from '@/components/ui/card';
-import Button from '@/components/ui/button';
-import Spacer from '@/components/ui/spacer';
-import { Badge } from '@/components/ui/badge';
-import { useCategories } from '@/features/categories/hooks';
-import { useBudgets } from '@/features/budgets/hooks';
-import { useAppStore } from '@/stores/app-store';
-import { useTranslation } from 'react-i18next';
-import { DatePreset, SortField, TransactionFilters, TransactionType } from '@/features/transactions/types/filters';
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { useTheme } from "@/contexts/theme-context";
+import ThemedText from "@/components/ui/text";
+import Card from "@/components/ui/card";
+import Button from "@/components/ui/button";
+import Spacer from "@/components/ui/spacer";
+import { Badge } from "@/components/ui/badge";
+import { useCategories } from "@/features/categories/hooks";
+import { useBudgets } from "@/features/budgets/hooks";
+import { useAppStore } from "@/stores/app-store";
+import { useTranslation } from "react-i18next";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
+import {
+  DatePreset,
+  SortField,
+  TransactionFilters,
+  TransactionType,
+} from "@/features/transactions/types/filters";
 
 interface TransactionFiltersProps {
   filters: TransactionFilters;
@@ -40,10 +46,13 @@ export const TransactionFiltersModal = ({
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { currentAccount } = useAppStore();
-  const accountId = currentAccount?.id || '';
+  const accountId = currentAccount?.id || "";
   const { data: categories } = useCategories(accountId);
   const { data: budgetResult } = useBudgets(accountId);
-  const budgets = React.useMemo(() => budgetResult?.data || (Array.isArray(budgetResult) ? budgetResult : []), [budgetResult]);
+  const budgets = React.useMemo(
+    () => budgetResult?.data || (Array.isArray(budgetResult) ? budgetResult : []),
+    [budgetResult]
+  );
   const searchInputRef = useRef<RNTextInput>(null);
 
   const [localFilters, setLocalFilters] = useState<TransactionFilters>({ ...filters });
@@ -53,33 +62,33 @@ export const TransactionFiltersModal = ({
   const activeBudgetId = React.useMemo(() => {
     if (!budgets || !localFilters.categoryIds || localFilters.categoryIds.length !== 1) return null;
     const catId = localFilters.categoryIds[0];
-    const budget = budgets.find(b => b.categoryId === catId && b.status === 'active');
+    const budget = budgets.find((b) => b.categoryId === catId && b.status === "active");
     return budget ? budget.id : null;
   }, [budgets, localFilters.categoryIds]);
 
   const handleBudgetSelect = (budgetId: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const budget = budgets?.find(b => b.id === budgetId);
+    const budget = budgets?.find((b) => b.id === budgetId);
     if (!budget) return;
-    
+
     if (activeBudgetId === budgetId) {
-       setLocalFilters(prev => ({ ...prev, categoryIds: [] }));
+      setLocalFilters((prev) => ({ ...prev, categoryIds: [] }));
     } else {
-       setLocalFilters(prev => ({ ...prev, categoryIds: [budget.categoryId] }));
+      setLocalFilters((prev) => ({ ...prev, categoryIds: [budget.categoryId] }));
     }
   };
 
   const handleTypePress = (type: TransactionType) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setLocalFilters(prev => ({ ...prev, type }));
+    setLocalFilters((prev) => ({ ...prev, type }));
   };
 
   const handleCategoryToggle = (categoryId: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setLocalFilters(prev => {
+    setLocalFilters((prev) => {
       const current = prev.categoryIds || [];
       const newCategories = current.includes(categoryId)
-        ? current.filter(id => id !== categoryId)
+        ? current.filter((id) => id !== categoryId)
         : [...current, categoryId];
       return { ...prev, categoryIds: newCategories };
     });
@@ -87,20 +96,20 @@ export const TransactionFiltersModal = ({
 
   const handleSortPress = (field: SortField) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setLocalFilters(prev => {
+    setLocalFilters((prev) => {
       if (prev.sortField === field) {
         return {
           ...prev,
-          sortDirection: prev.sortDirection === 'asc' ? 'desc' : 'asc',
+          sortDirection: prev.sortDirection === "asc" ? "desc" : "asc",
         };
       }
-      return { ...prev, sortField: field, sortDirection: 'desc' };
+      return { ...prev, sortField: field, sortDirection: "desc" };
     });
   };
 
   const handleDatePreset = (preset: DatePreset) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setLocalFilters(prev => ({ ...prev, presetDate: preset }));
+    setLocalFilters((prev) => ({ ...prev, presetDate: preset }));
   };
 
   const handleApply = () => {
@@ -112,43 +121,43 @@ export const TransactionFiltersModal = ({
   const handleReset = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const resetFilters: TransactionFilters = {
-      type: 'all',
-      sortField: 'date',
-      sortDirection: 'desc',
-      search: '',
+      type: "all",
+      sortField: "date",
+      sortDirection: "desc",
+      search: "",
       categoryIds: [],
-      presetDate: 'month',
+      presetDate: "month",
     };
     setLocalFilters(resetFilters);
   };
 
   const getSortIcon = (field: SortField) => {
-    if (localFilters.sortField !== field) return 'swap-vertical-outline';
-    return localFilters.sortDirection === 'asc' ? 'arrow-up' : 'arrow-down';
+    if (localFilters.sortField !== field) return "swap-vertical-outline";
+    return localFilters.sortDirection === "asc" ? "arrow-up" : "arrow-down";
   };
 
   const getSortLabel = (field: SortField): string => {
     const labels = {
-      date: t('finance.date'),
-      amount: t('finance.amount'),
-      type: t('transactions.type'),
-      title: t('common.title'),
+      date: t("finance.date"),
+      amount: t("finance.amount"),
+      type: t("transactions.type"),
+      title: t("common.title"),
     };
     return labels[field];
   };
 
   const typeOptions: { label: string; value: TransactionType; icon: string }[] = [
-    { label: t('common.all'), value: 'all', icon: 'apps-outline' },
-    { label: t('finance.income'), value: 'income', icon: 'arrow-up' },
-    { label: t('finance.expense'), value: 'expense', icon: 'arrow-down' },
-    { label: t('finance.transfer'), value: 'transfer', icon: 'swap-horizontal' },
+    { label: t("common.all"), value: "all", icon: "apps-outline" },
+    { label: t("finance.income"), value: "income", icon: "arrow-up" },
+    { label: t("finance.expense"), value: "expense", icon: "arrow-down" },
+    { label: t("finance.transfer"), value: "transfer", icon: "swap-horizontal" },
   ];
 
   const datePresets: { label: string; value: DatePreset; icon: string }[] = [
-    { label: t('periods.today'), value: 'today', icon: 'today-outline' },
-    { label: t('periods.this_week'), value: 'week', icon: 'calendar-outline' },
-    { label: t('periods.this_month'), value: 'month', icon: 'calendar-outline' },
-    { label: t('periods.this_year'), value: 'year', icon: 'calendar-outline' },
+    { label: t("periods.today"), value: "today", icon: "today-outline" },
+    { label: t("periods.this_week"), value: "week", icon: "calendar-outline" },
+    { label: t("periods.this_month"), value: "month", icon: "calendar-outline" },
+    { label: t("periods.this_year"), value: "year", icon: "calendar-outline" },
   ];
 
   return (
@@ -164,9 +173,13 @@ export const TransactionFiltersModal = ({
           <TouchableOpacity onPress={onClose} style={styles.headerButton}>
             <Ionicons name="close" size={24} color={theme.colors.foreground} />
           </TouchableOpacity>
-          <ThemedText variant="xl" weight="bold">{t('common.filters')}</ThemedText>
+          <ThemedText variant="xl" weight="bold">
+            {t("common.filters")}
+          </ThemedText>
           <TouchableOpacity onPress={handleReset} style={styles.headerButton}>
-            <ThemedText variant="sm" color="mutedForeground">{t('common.reset')}</ThemedText>
+            <ThemedText variant="sm" color="mutedForeground">
+              {t("common.reset")}
+            </ThemedText>
           </TouchableOpacity>
         </View>
 
@@ -178,21 +191,21 @@ export const TransactionFiltersModal = ({
           {/* Recherche */}
           <View style={styles.section}>
             <ThemedText variant="sm" weight="semibold" style={styles.sectionTitle}>
-              {t('common.search')}
+              {t("common.search")}
             </ThemedText>
             <View style={[styles.searchContainer, { borderColor: theme.colors.border }]}>
               <Ionicons name="search" size={20} color={theme.colors.mutedForeground} />
               <RNTextInput
                 ref={searchInputRef}
                 style={[styles.searchInput, { color: theme.colors.foreground }]}
-                placeholder={t('transactions.search_placeholder')}
+                placeholder={t("transactions.search_placeholder")}
                 placeholderTextColor={theme.colors.mutedForeground}
                 value={localFilters.search}
-                onChangeText={(text) => setLocalFilters(prev => ({ ...prev, search: text }))}
+                onChangeText={(text) => setLocalFilters((prev) => ({ ...prev, search: text }))}
               />
               {localFilters.search && (
                 <TouchableOpacity
-                  onPress={() => setLocalFilters(prev => ({ ...prev, search: '' }))}
+                  onPress={() => setLocalFilters((prev) => ({ ...prev, search: "" }))}
                 >
                   <Ionicons name="close-circle" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
@@ -203,21 +216,23 @@ export const TransactionFiltersModal = ({
           {/* Type */}
           <View style={styles.section}>
             <ThemedText variant="sm" weight="semibold" style={styles.sectionTitle}>
-              {t('transactions.type')}
+              {t("transactions.type")}
             </ThemedText>
             <View style={styles.typeContainer}>
-              {typeOptions.map(option => (
+              {typeOptions.map((option) => (
                 <TouchableOpacity
                   key={option.value}
                   style={[
                     styles.typeButton,
                     {
-                      borderColor: localFilters.type === option.value
-                        ? theme.colors.primary
-                        : theme.colors.border,
-                      backgroundColor: localFilters.type === option.value
-                        ? theme.colors.primary + '10'
-                        : 'transparent',
+                      borderColor:
+                        localFilters.type === option.value
+                          ? theme.colors.primary
+                          : theme.colors.border,
+                      backgroundColor:
+                        localFilters.type === option.value
+                          ? theme.colors.primary + "10"
+                          : "transparent",
                     },
                   ]}
                   onPress={() => handleTypePress(option.value)}
@@ -225,16 +240,19 @@ export const TransactionFiltersModal = ({
                   <Ionicons
                     name={option.icon as any}
                     size={18}
-                    color={localFilters.type === option.value
-                      ? theme.colors.primary
-                      : theme.colors.mutedForeground}
+                    color={
+                      localFilters.type === option.value
+                        ? theme.colors.primary
+                        : theme.colors.mutedForeground
+                    }
                   />
                   <ThemedText
                     variant="sm"
                     style={{
-                      color: localFilters.type === option.value
-                        ? theme.colors.primary
-                        : theme.colors.mutedForeground,
+                      color:
+                        localFilters.type === option.value
+                          ? theme.colors.primary
+                          : theme.colors.mutedForeground,
                     }}
                   >
                     {option.label}
@@ -247,18 +265,19 @@ export const TransactionFiltersModal = ({
           {/* Période */}
           <View style={styles.section}>
             <ThemedText variant="sm" weight="semibold" style={styles.sectionTitle}>
-              {t('finance.period')}
+              {t("finance.period")}
             </ThemedText>
             <View style={styles.dateContainer}>
-              {datePresets.map(preset => (
+              {datePresets.map((preset) => (
                 <TouchableOpacity
                   key={preset.value}
                   style={[
                     styles.dateButton,
                     {
-                      borderColor: localFilters.presetDate === preset.value
-                        ? theme.colors.primary
-                        : theme.colors.border,
+                      borderColor:
+                        localFilters.presetDate === preset.value
+                          ? theme.colors.primary
+                          : theme.colors.border,
                     },
                   ]}
                   onPress={() => handleDatePreset(preset.value)}
@@ -266,9 +285,10 @@ export const TransactionFiltersModal = ({
                   <ThemedText
                     variant="sm"
                     style={{
-                      color: localFilters.presetDate === preset.value
-                        ? theme.colors.primary
-                        : theme.colors.mutedForeground,
+                      color:
+                        localFilters.presetDate === preset.value
+                          ? theme.colors.primary
+                          : theme.colors.mutedForeground,
                     }}
                   >
                     {preset.label}
@@ -279,40 +299,42 @@ export const TransactionFiltersModal = ({
           </View>
 
           {/* Budgets (filtre par catégorie du budget) */}
-          {budgets && budgets.filter(b => b.status === 'active').length > 0 && (
+          {budgets && budgets.filter((b) => b.status === "active").length > 0 && (
             <View style={styles.section}>
               <ThemedText variant="sm" weight="semibold" style={styles.sectionTitle}>
-                {t('budgets.title')}
+                {t("budgets.title")}
               </ThemedText>
               <View style={styles.categoriesContainer}>
-                {budgets.filter(b => b.status === 'active').map(budget => {
-                  const cat = categories?.find(c => c.id === budget.categoryId);
-                  if (!cat) return null;
-                  const isSelected = activeBudgetId === budget.id;
-                  return (
-                    <TouchableOpacity
-                      key={budget.id}
-                      style={[
-                        styles.categoryButton,
-                        {
-                          borderColor: isSelected ? cat.color : theme.colors.border,
-                          backgroundColor: isSelected ? cat.color + '15' : 'transparent',
-                        },
-                      ]}
-                      onPress={() => handleBudgetSelect(budget.id)}
-                    >
-                      <View style={[styles.categoryDot, { backgroundColor: cat.color }]} />
-                      <ThemedText
-                        variant="sm"
-                        style={{
-                          color: isSelected ? cat.color : theme.colors.foreground,
-                        }}
+                {budgets
+                  .filter((b) => b.status === "active")
+                  .map((budget) => {
+                    const cat = categories?.find((c) => c.id === budget.categoryId);
+                    if (!cat) return null;
+                    const isSelected = activeBudgetId === budget.id;
+                    return (
+                      <TouchableOpacity
+                        key={budget.id}
+                        style={[
+                          styles.categoryButton,
+                          {
+                            borderColor: isSelected ? cat.color : theme.colors.border,
+                            backgroundColor: isSelected ? cat.color + "15" : "transparent",
+                          },
+                        ]}
+                        onPress={() => handleBudgetSelect(budget.id)}
                       >
-                        {t('budgets.title')} {cat.name}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
+                        <View style={[styles.categoryDot, { backgroundColor: cat.color }]} />
+                        <ThemedText
+                          variant="sm"
+                          style={{
+                            color: isSelected ? cat.color : theme.colors.foreground,
+                          }}
+                        >
+                          {t("budgets.title")} {resolveCategoryLabel(cat, t)}
+                        </ThemedText>
+                      </TouchableOpacity>
+                    );
+                  })}
               </View>
             </View>
           )}
@@ -321,10 +343,10 @@ export const TransactionFiltersModal = ({
           {categories && categories.length > 0 && (
             <View style={styles.section}>
               <ThemedText variant="sm" weight="semibold" style={styles.sectionTitle}>
-                {t('finance.categories')}
+                {t("finance.categories")}
               </ThemedText>
               <View style={styles.categoriesContainer}>
-                {categories.map(category => {
+                {categories.map((category) => {
                   const isSelected = localFilters.categoryIds?.includes(category.id) || false;
                   return (
                     <TouchableOpacity
@@ -333,7 +355,7 @@ export const TransactionFiltersModal = ({
                         styles.categoryButton,
                         {
                           borderColor: isSelected ? category.color : theme.colors.border,
-                          backgroundColor: isSelected ? category.color + '15' : 'transparent',
+                          backgroundColor: isSelected ? category.color + "15" : "transparent",
                         },
                       ]}
                       onPress={() => handleCategoryToggle(category.id)}
@@ -345,7 +367,7 @@ export const TransactionFiltersModal = ({
                           color: isSelected ? category.color : theme.colors.foreground,
                         }}
                       >
-                        {category.name}
+                        {resolveCategoryLabel(category, t)}
                       </ThemedText>
                     </TouchableOpacity>
                   );
@@ -357,21 +379,23 @@ export const TransactionFiltersModal = ({
           {/* Tri */}
           <View style={styles.section}>
             <ThemedText variant="sm" weight="semibold" style={styles.sectionTitle}>
-              {t('common.sort_by')}
+              {t("common.sort_by")}
             </ThemedText>
             <View style={styles.sortContainer}>
-              {(['date', 'amount', 'type', 'title'] as SortField[]).map(field => (
+              {(["date", "amount", "type", "title"] as SortField[]).map((field) => (
                 <TouchableOpacity
                   key={field}
                   style={[
                     styles.sortButton,
                     {
-                      borderColor: localFilters.sortField === field
-                        ? theme.colors.primary
-                        : theme.colors.border,
-                      backgroundColor: localFilters.sortField === field
-                        ? theme.colors.primary + '10'
-                        : 'transparent',
+                      borderColor:
+                        localFilters.sortField === field
+                          ? theme.colors.primary
+                          : theme.colors.border,
+                      backgroundColor:
+                        localFilters.sortField === field
+                          ? theme.colors.primary + "10"
+                          : "transparent",
                     },
                   ]}
                   onPress={() => handleSortPress(field)}
@@ -379,9 +403,10 @@ export const TransactionFiltersModal = ({
                   <ThemedText
                     variant="sm"
                     style={{
-                      color: localFilters.sortField === field
-                        ? theme.colors.primary
-                        : theme.colors.mutedForeground,
+                      color:
+                        localFilters.sortField === field
+                          ? theme.colors.primary
+                          : theme.colors.mutedForeground,
                     }}
                   >
                     {getSortLabel(field)}
@@ -389,9 +414,11 @@ export const TransactionFiltersModal = ({
                   <Ionicons
                     name={getSortIcon(field) as any}
                     size={16}
-                    color={localFilters.sortField === field
-                      ? theme.colors.primary
-                      : theme.colors.mutedForeground}
+                    color={
+                      localFilters.sortField === field
+                        ? theme.colors.primary
+                        : theme.colors.mutedForeground
+                    }
                   />
                 </TouchableOpacity>
               ))}
@@ -402,7 +429,7 @@ export const TransactionFiltersModal = ({
           <View style={styles.section}>
             <Card style={styles.summaryCard}>
               <ThemedText variant="sm" weight="medium" style={styles.summaryTitle}>
-                {t('common.summary')}
+                {t("common.summary")}
               </ThemedText>
               <ThemedText variant="xs" color="mutedForeground" style={styles.summaryText}>
                 {getFilterSummary(localFilters)}
@@ -419,14 +446,10 @@ export const TransactionFiltersModal = ({
             style={styles.footerButton}
             onPress={onClose}
           >
-            {t('common.cancel')}
+            {t("common.cancel")}
           </Button>
-          <Button
-            isFullWidth={false}
-            style={styles.applyButton}
-            onPress={handleApply}
-          >
-            {t('common.apply')}
+          <Button isFullWidth={false} style={styles.applyButton} onPress={handleApply}>
+            {t("common.apply")}
           </Button>
         </View>
       </View>
@@ -438,8 +461,10 @@ export const TransactionFiltersModal = ({
 const getFilterSummary = (filters: TransactionFilters): string => {
   const parts: string[] = [];
 
-  if (filters.type && filters.type !== 'all') {
-    parts.push(filters.type === 'income' ? 'Revenus' : filters.type === 'expense' ? 'Dépenses' : 'Virements');
+  if (filters.type && filters.type !== "all") {
+    parts.push(
+      filters.type === "income" ? "Revenus" : filters.type === "expense" ? "Dépenses" : "Virements"
+    );
   }
 
   if (filters.search && filters.search.trim()) {
@@ -450,18 +475,18 @@ const getFilterSummary = (filters: TransactionFilters): string => {
     parts.push(`${filters.categoryIds.length} catégorie(s)`);
   }
 
-  if (filters.presetDate && filters.presetDate !== 'custom') {
+  if (filters.presetDate && filters.presetDate !== "custom") {
     const labels: Record<DatePreset, string> = {
       today: "Aujourd'hui",
-      week: 'Cette semaine',
-      month: 'Ce mois',
-      year: 'Cette année',
-      custom: 'Personnalisé',
+      week: "Cette semaine",
+      month: "Ce mois",
+      year: "Cette année",
+      custom: "Personnalisé",
     };
     parts.push(labels[filters.presetDate]);
   }
 
-  return parts.length > 0 ? `Filtres: ${parts.join(' • ')}` : 'Toutes les transactions';
+  return parts.length > 0 ? `Filtres: ${parts.join(" • ")}` : "Toutes les transactions";
 };
 
 const styles = StyleSheet.create({
@@ -469,18 +494,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    paddingTop: Platform.OS === 'ios' ? 48 : 16,
+    paddingTop: Platform.OS === "ios" ? 48 : 16,
   },
   headerButton: {
     padding: 4,
     minWidth: 60,
-    alignItems: 'center',
+    alignItems: "center",
   },
   content: {
     flex: 1,
@@ -493,8 +518,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 12,
@@ -507,13 +532,13 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   typeContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   typeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -521,9 +546,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   dateContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   dateButton: {
     paddingHorizontal: 14,
@@ -532,13 +557,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   categoriesContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   categoryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -551,13 +576,13 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   sortContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   sortButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -574,7 +599,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   footer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     paddingHorizontal: 20,
     paddingVertical: 16,
@@ -584,7 +609,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   applyButton: {
-    backgroundColor: '#16a34a',
+    backgroundColor: "#16a34a",
     flex: 1,
   },
 });

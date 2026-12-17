@@ -1,7 +1,7 @@
-import React, { useRef, useState, useEffect, Children } from "react";
+import React, { useRef, useState, useEffect } from "react";
+import { forwardIconName } from "@/lib/rtl";
 import {
   View,
-  ScrollView,
   Dimensions,
   StyleSheet,
   TouchableOpacity,
@@ -10,17 +10,8 @@ import {
   ViewStyle,
   FlatList,
 } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-  interpolate,
-  Extrapolate,
-} from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
-import ThemedText from "./text";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -62,8 +53,7 @@ export const Carousel: React.FC<CarouselProps> = ({
   const autoPlayTimer = useRef<number | null>(null);
 
   const calculatedItemWidth =
-    itemWidth ||
-    (SCREEN_WIDTH - 32 - (itemsPerView - 1) * spacing) / itemsPerView;
+    itemWidth || (SCREEN_WIDTH - 32 - (itemsPerView - 1) * spacing) / itemsPerView;
 
   const scrollToIndex = (index: number) => {
     const targetIndex = Math.max(0, Math.min(index, data.length - 1));
@@ -129,9 +119,7 @@ export const Carousel: React.FC<CarouselProps> = ({
               style={[
                 styles.indicator,
                 {
-                  backgroundColor: isActive
-                    ? theme.colors.primary
-                    : theme.colors.border,
+                  backgroundColor: isActive ? theme.colors.primary : theme.colors.border,
                   width: isActive ? 24 : 8,
                 },
               ]}
@@ -150,11 +138,7 @@ export const Carousel: React.FC<CarouselProps> = ({
       <>
         {currentIndex > 0 && (
           <TouchableOpacity
-            style={[
-              styles.arrow,
-              styles.arrowLeft,
-              { backgroundColor: "rgba(0,0,0,0.5)" },
-            ]}
+            style={[styles.arrow, styles.arrowLeft, { backgroundColor: "rgba(0,0,0,0.5)" }]}
             onPress={handlePrev}
           >
             <Ionicons name="chevron-back" size={24} color="#fff" />
@@ -162,14 +146,10 @@ export const Carousel: React.FC<CarouselProps> = ({
         )}
         {currentIndex < data.length - 1 && (
           <TouchableOpacity
-            style={[
-              styles.arrow,
-              styles.arrowRight,
-              { backgroundColor: "rgba(0,0,0,0.5)" },
-            ]}
+            style={[styles.arrow, styles.arrowRight, { backgroundColor: "rgba(0,0,0,0.5)" }]}
             onPress={handleNext}
           >
-            <Ionicons name="chevron-forward" size={24} color="#fff" />
+            <Ionicons name={forwardIconName()} size={24} color="#fff" />
           </TouchableOpacity>
         )}
       </>
@@ -185,10 +165,7 @@ export const Carousel: React.FC<CarouselProps> = ({
         showsHorizontalScrollIndicator={false}
         snapToInterval={calculatedItemWidth + spacing}
         decelerationRate="fast"
-        contentContainerStyle={[
-          { paddingHorizontal: 16 },
-          contentContainerStyle,
-        ]}
+        contentContainerStyle={[{ paddingHorizontal: 16 }, contentContainerStyle]}
         renderItem={({ item, index }) => (
           <TouchableOpacity
             key={index}

@@ -1,8 +1,8 @@
-import { FirebaseAuthService } from '@/services/firebase/auth.service';
-import { localAuthService } from './local-auth.service';
-import { sessionService } from './session.service';
-import { AuthSession } from '@/features/auth/repositories/session.repository';
-import { AuthUser, AuthCredentials, AuthRegisterData, AuthResponse } from '@/features/auth/types';
+import { FirebaseAuthService } from "@/services/firebase/auth.service";
+import { localAuthService } from "./local-auth.service";
+import { sessionService } from "./session.service";
+import { AuthSession } from "@/features/auth/repositories/session.repository";
+import { AuthUser, AuthCredentials, AuthRegisterData, AuthResponse } from "@/features/auth/types";
 
 export class AuthManager {
   private static instance: AuthManager;
@@ -33,7 +33,7 @@ export class AuthManager {
    */
   async initialize(): Promise<{ hasSession: boolean }> {
     this.firebaseAuth.initialize();
-    
+
     // 1. Restaurer la session SQLite / SecureStore
     this.currentSession = await sessionService.restoreSession();
 
@@ -44,7 +44,7 @@ export class AuthManager {
     // 2. S'il n'y a aucune session (1ère ouverture ou déconnexion)
     // On crée automatiquement une session locale pour permettre une utilisation Offline-first
     this.currentSession = await sessionService.createSession({
-      provider: 'local',
+      provider: "local",
       isLocal: true,
     });
 
@@ -56,7 +56,7 @@ export class AuthManager {
    */
   async unlockWithBiometrics(): Promise<boolean> {
     if (!this.currentSession?.biometricEnabled) return true; // Déjà déverrouillé ou non configuré
-    
+
     return await localAuthService.authenticate();
   }
 
@@ -65,7 +65,7 @@ export class AuthManager {
    */
   async loginWithEmail(credentials: AuthCredentials): Promise<AuthResponse> {
     const response = await this.firebaseAuth.login(credentials);
-    
+
     if (response.success && response.data) {
       // Nettoyer l'ancienne session locale si existante
       if (this.currentSession && this.currentSession.isLocal) {
@@ -75,7 +75,7 @@ export class AuthManager {
       // Créer la nouvelle session
       this.currentSession = await sessionService.createSession({
         firebaseUid: (response.data as AuthUser).uid,
-        provider: 'email',
+        provider: "email",
         isLocal: false,
       });
     }
@@ -87,7 +87,7 @@ export class AuthManager {
    */
   async registerWithEmail(data: AuthRegisterData): Promise<AuthResponse> {
     const response = await this.firebaseAuth.register(data);
-    
+
     if (response.success && response.data) {
       // Nettoyer l'ancienne session locale si existante
       if (this.currentSession && this.currentSession.isLocal) {
@@ -96,7 +96,7 @@ export class AuthManager {
 
       this.currentSession = await sessionService.createSession({
         firebaseUid: (response.data as AuthUser).uid,
-        provider: 'email',
+        provider: "email",
         isLocal: false,
       });
     }
@@ -108,7 +108,7 @@ export class AuthManager {
    */
   async loginWithGoogle(): Promise<AuthResponse> {
     const response = await this.firebaseAuth.loginWithGoogle();
-    
+
     if (response.success && response.data) {
       if (this.currentSession && this.currentSession.isLocal) {
         await sessionService.destroySession();
@@ -116,7 +116,7 @@ export class AuthManager {
 
       this.currentSession = await sessionService.createSession({
         firebaseUid: (response.data as AuthUser).uid,
-        provider: 'google',
+        provider: "google",
         isLocal: false,
       });
     }
@@ -129,14 +129,14 @@ export class AuthManager {
   async logout(): Promise<AuthResponse> {
     // 1. Déconnecter Firebase
     const response = await this.firebaseAuth.logout();
-    
+
     // 2. Détruire la session sécurisée
     await sessionService.destroySession();
     this.currentSession = null;
 
     // 3. Recréer une session locale vierge
     this.currentSession = await sessionService.createSession({
-      provider: 'local',
+      provider: "local",
       isLocal: true,
     });
 
@@ -152,7 +152,7 @@ export class AuthManager {
     if (enable) {
       const isAvailable = await localAuthService.isAvailable();
       if (!isAvailable) return false;
-      
+
       const success = await localAuthService.authenticate("Autoriser la biométrie pour Ajiya Ta");
       if (!success) return false;
     }

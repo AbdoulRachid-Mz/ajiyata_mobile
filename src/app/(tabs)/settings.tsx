@@ -1,6 +1,7 @@
 // src/app/(tabs)/settings.tsx
 
 import Button from "@/components/ui/button";
+import { forwardIconName } from "@/lib/rtl";
 import Card from "@/components/ui/card";
 import Drawer from "@/components/ui/drawer";
 import SafeAreaView from "@/components/ui/safe-area-view";
@@ -12,7 +13,7 @@ import ThemedView from "@/components/ui/view";
 import { useAuth } from "@/contexts/auth-context";
 import { useSync } from "@/contexts/sync-context";
 import { useTheme } from "@/contexts/theme-context";
-import { useUpdateAccount } from "@/features/accounts/hooks";
+import { useAccounts, useSwitchAccount } from "@/features/accounts/hooks";
 import { useUpdateUser } from "@/features/users/hooks";
 import type { Country } from "@/lib/countries";
 import { countries, getDefaultCountry } from "@/lib/countries";
@@ -33,6 +34,19 @@ import {
 } from "react-native";
 
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
+import {
+  accountTypeAccent,
+  accountTypeIcon,
+  accountTypeLabel,
+} from "@/features/accounts/components/AccountCard";
+import { formatCurrency } from "@/lib/formatters/currency";
+import {
+  getNotificationSoundConfig,
+  NOTIFICATION_SOUND_PRESETS,
+  pickCustomNotificationSound,
+  saveNotificationSoundConfig,
+  type NotificationSoundConfig,
+} from "@/features/notifications/notification-sound";
 
 const isExpoGo = Constants.appOwnership === "expo";
 let Notifications: any = null;
@@ -46,6 +60,63 @@ if (!isExpoGo) {
 }
 
 import { useTranslation } from "react-i18next";
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  const { theme } = useTheme();
+  return (
+    <ThemedText variant="lg" weight="semibold" style={{ paddingHorizontal: theme.spacing.xs }}>
+      {children}
+    </ThemedText>
+  );
+}
+
+function SettingRow({
+  icon,
+  label,
+  value,
+  onPress,
+  topBorder = false,
+}: {
+  icon: string;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  topBorder?: boolean;
+}) {
+  const { theme } = useTheme();
+  return (
+    <TouchableOpacity
+      accessibilityRole={onPress ? "button" : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: theme.spacing.sm,
+        paddingHorizontal: theme.spacing.xs,
+        minHeight: theme.touchTarget.comfortable,
+        borderTopWidth: topBorder ? 1 : 0,
+        borderTopColor: theme.colors.border,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, flex: 1 }}>
+        <Ionicons name={icon as any} size={20} color={theme.colors.foreground} />
+        <ThemedText numberOfLines={1}>{label}</ThemedText>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.xs }}>
+        {value ? (
+          <ThemedText color="mutedForeground" numberOfLines={1}>
+            {value}
+          </ThemedText>
+        ) : null}
+        {onPress ? (
+          <Ionicons name={forwardIconName()} size={16} color={theme.colors.mutedForeground} />
+        ) : null}
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -84,6 +155,10 @@ export default function SettingsScreen() {
     restoreFromCloud,
     deleteLocalData,
     deleteCloudData,
+    syncEnabled,
+    setSyncEnabled,
+    pendingCount,
+    failedCount,
   } = useSync();
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [isLockTimeoutPickerOpen, setIsLockTimeoutPickerOpen] = useState(false);
@@ -97,7 +172,10 @@ export default function SettingsScreen() {
   }, [isBiometricAvailable]);
 
   const updateUser = useUpdateUser();
-  const updateAccount = useUpdateAccount();
+  const switchAccount = useSwitchAccount();
+  const accountsQuery = useAccounts(currentUser?.id ?? "");
+  const userAccounts = accountsQuery.data?.data ?? [];
+  const accountsCount = userAccounts.length > 0 ? userAccounts.length : null;
   const { setTabBarVisible } = useUIStore();
   const lastScrollY = useRef(0);
 
@@ -136,9 +214,6 @@ export default function SettingsScreen() {
     getDefaultCountry(initialCountry)
   );
   const [selectedCurrency, setSelectedCurrency] = useState(initialCurrency);
-  const [selectedAccountType, setSelectedAccountType] = useState<
-    "personal" | "business" | "family"
-  >(currentAccount?.type || "personal");
 
   // Synchronisation sécurisée dès que currentUser ou Auth User change
   useEffect(() => {
@@ -152,12 +227,6 @@ export default function SettingsScreen() {
     if (countryToSet) setSelectedCountry(getDefaultCountry(countryToSet));
     if (currencyToSet) setSelectedCurrency(currencyToSet);
   }, [currentUser, user]);
-
-  useEffect(() => {
-    if (currentAccount) {
-      setSelectedAccountType(currentAccount.type || "personal");
-    }
-  }, [currentAccount]);
 
   const handleSaveProfile = async () => {
     const userId = currentUser?.id || user?.uid;
@@ -202,16 +271,19 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleSaveAccountType = async () => {
-    if (!currentAccount) return;
-    await updateAccount.mutateAsync({
-      accountId: currentAccount.id,
-      updates: {
-        type: selectedAccountType,
-      },
-    });
-    setIsAccountTypePickerOpen(false);
-    Alert.alert(t("common.success"), t("settings.account_type_updated"));
+  const handleSwitchAccountFromSettings = async (accountId: string) => {
+    if (!currentUser?.id) return;
+    if (accountId === currentAccount?.id) {
+      setIsAccountTypePickerOpen(false);
+      return;
+    }
+    try {
+      await switchAccount.mutateAsync({ accountId, userId: currentUser.id });
+      setIsAccountTypePickerOpen(false);
+    } catch (error) {
+      console.error("Erreur changement de compte:", error);
+      Alert.alert(t("common.error"), t("settings.account_switch_error", "Impossible de changer de compte."));
+    }
   };
 
   const handleLogout = async () => {
@@ -223,102 +295,80 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteData = async () => {
-    if (
-      !deleteOptions.local &&
-      !deleteOptions.cloud &&
-      !deleteOptions.account
-    ) {
+    if (!deleteOptions.local && !deleteOptions.cloud && !deleteOptions.account) {
       Alert.alert(t("common.error"), t("settings.delete_select_one"));
       return;
     }
 
-    Alert.alert(
-      t("settings.delete_confirm_title"),
-      t("settings.delete_confirm_message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.delete"),
-          style: "destructive",
-          onPress: async () => {
-            setIsDeleteModalOpen(false);
+    Alert.alert(t("settings.delete_confirm_title"), t("settings.delete_confirm_message"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: async () => {
+          setIsDeleteModalOpen(false);
 
-            try {
-              if (deleteOptions.local) {
-                await deleteLocalData();
-              }
-
-              if (deleteOptions.cloud && isAuthenticated) {
-                await deleteCloudData();
-              }
-
-              if (deleteOptions.account && isAuthenticated) {
-                await logout();
-                setCurrentUser(null);
-                setCurrentAccount(null);
-              }
-
-              setDeleteOptions({ local: false, cloud: false, account: false });
-              Alert.alert(t("common.success"), t("settings.delete_success"));
-            } catch (error) {
-              Alert.alert(t("common.error"), t("settings.delete_error"));
+          try {
+            if (deleteOptions.local) {
+              await deleteLocalData();
             }
-          },
+
+            if (deleteOptions.cloud && isAuthenticated) {
+              await deleteCloudData();
+            }
+
+            if (deleteOptions.account && isAuthenticated) {
+              await logout();
+              setCurrentUser(null);
+              setCurrentAccount(null);
+            }
+
+            setDeleteOptions({ local: false, cloud: false, account: false });
+            Alert.alert(t("common.success"), t("settings.delete_success"));
+          } catch (error) {
+            Alert.alert(t("common.error"), t("settings.delete_error"));
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const handleBackup = async () => {
-    Alert.alert(
-      t("settings.backup_title"),
-      t("settings.backup_message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("settings.backup_confirm"),
-          onPress: async () => {
-            const result = await backupToCloud();
-            if (result.success) {
-              Alert.alert(t("common.success"), result.message);
-            } else {
-              Alert.alert(t("common.error"), result.message);
-            }
-          },
+    Alert.alert(t("settings.backup_title"), t("settings.backup_message"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("settings.backup_confirm"),
+        onPress: async () => {
+          const result = await backupToCloud();
+          if (result.success) {
+            Alert.alert(t("common.success"), result.message);
+          } else {
+            Alert.alert(t("common.error"), result.message);
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const handleRestore = async () => {
-    Alert.alert(
-      t("settings.restore_title"),
-      t("settings.restore_message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("settings.restore_confirm"),
-          style: "destructive",
-          onPress: async () => {
-            const result = await restoreFromCloud();
-            if (result.success) {
-              Alert.alert(t("common.success"), result.message);
-            } else {
-              Alert.alert(t("common.error"), result.message);
-            }
-          },
+    Alert.alert(t("settings.restore_title"), t("settings.restore_message"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("settings.restore_confirm"),
+        style: "destructive",
+        onPress: async () => {
+          const result = await restoreFromCloud();
+          if (result.success) {
+            Alert.alert(t("common.success"), result.message);
+          } else {
+            Alert.alert(t("common.error"), result.message);
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
-  const currencies = ["XOF", "EUR", "USD", "GBP", "CAD"];
-
-  const accountTypes = [
-    { type: "personal" as const, label: t("settings.personal"), icon: "person-outline" },
-    { type: "business" as const, label: t("settings.business"), icon: "briefcase-outline" },
-    { type: "family" as const, label: t("settings.family"), icon: "home-outline" },
-  ];
+  const currencies = ["XOF", "XAF", "EUR", "USD", "NGN", "GHS", "MAD", "DZD"];
 
   const handleNotificationPermission = async (value: boolean) => {
     if (!value) {
@@ -327,31 +377,21 @@ export default function SettingsScreen() {
     }
 
     if (isExpoGo) {
-      Alert.alert(
-        t("common.not_available"),
-        t("notifications.expo_go_warning"),
-      );
+      Alert.alert(t("common.not_available"), t("notifications.expo_go_warning"));
       return;
     }
 
     try {
       if (!Notifications) {
-        Alert.alert(
-          t("common.not_available"),
-          t("common.not_available"),
-        );
+        Alert.alert(t("common.not_available"), t("common.not_available"));
         return;
       }
 
       const { status } = await Notifications.getPermissionsAsync();
       if (status !== "granted") {
-        const { status: newStatus } =
-          await Notifications.requestPermissionsAsync();
+        const { status: newStatus } = await Notifications.requestPermissionsAsync();
         if (newStatus !== "granted") {
-          Alert.alert(
-            t("common.error"),
-            t("settings.permission_denied"),
-          );
+          Alert.alert(t("common.error"), t("settings.permission_denied"));
           return;
         }
       }
@@ -362,6 +402,33 @@ export default function SettingsScreen() {
     }
   };
 
+  const switchTrack = {
+    false: theme.colors.border,
+    true: theme.colors.primary,
+  };
+  const avatarLabel = (editingName || currentUser?.name || user?.displayName || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+
+  const [soundConfig, setSoundConfig] = useState<NotificationSoundConfig>({ preset: "default" });
+
+  useEffect(() => {
+    void getNotificationSoundConfig().then(setSoundConfig);
+  }, []);
+
+  const handleSelectSound = async (presetId: NotificationSoundConfig["preset"]) => {
+    if (presetId === "custom") {
+      const picked = await pickCustomNotificationSound();
+      if (picked) setSoundConfig(picked);
+      return;
+    }
+    const saved = await saveNotificationSoundConfig({ preset: presetId });
+    setSoundConfig(saved);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScrollView
@@ -369,443 +436,316 @@ export default function SettingsScreen() {
         contentContainerStyle={{
           padding: theme.spacing.lg,
           paddingBottom: 120,
+          gap: theme.spacing.xl,
         }}
         onScroll={handleScroll}
         scrollEventThrottle={16}
       >
-        {/* Header */}
-        <ThemedView
-          style={{
-            marginBottom: theme.spacing.lg,
-          }}
-        >
-          <ThemedText variant="2xl" weight="bold">
-            {t("settings.title")}
-          </ThemedText>
-        </ThemedView>
+        <ThemedText variant="2xl" weight="bold">
+          {t("settings.title")}
+        </ThemedText>
 
-        {/* Sync Status Card */}
-        <Card
-          style={{ marginBottom: theme.spacing.lg, padding: theme.spacing.md }}
-        >
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.sm }}
-          >
-            {t("settings.sync")}
-          </ThemedText>
-
-          {isAuthenticated ? (
-            <View>
+        {/* A. Profil */}
+        <View style={{ gap: theme.spacing.md }}>
+          <SectionTitle>{t("settings.profile")}</SectionTitle>
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.md }}>
               <View
                 style={{
-                  flexDirection: "row",
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  backgroundColor: theme.colors.primary,
                   alignItems: "center",
-                  marginBottom: theme.spacing.sm,
+                  justifyContent: "center",
                 }}
               >
-                <Ionicons
-                  name="cloud-done"
-                  size={20}
-                  color={theme.financialColors.income}
-                  style={{ marginRight: 8 }}
-                />
-                <ThemedText>{t("settings.cloud_connected")}</ThemedText>
-              </View>
-
-              <ThemedText
-                variant="sm"
-                color="mutedForeground"
-                style={{ marginBottom: theme.spacing.sm }}
-              >
-                {user?.email}
-              </ThemedText>
-
-              {lastBackupDate && (
                 <ThemedText
-                  variant="sm"
-                  color="mutedForeground"
-                  style={{ marginBottom: theme.spacing.md }}
+                  variant="lg"
+                  weight="bold"
+                  style={{ color: theme.colors.primaryForeground }}
                 >
-                  {t("settings.last_backup")} :{" "}
-                  {new Date(lastBackupDate).toLocaleDateString("fr-FR")}
+                  {avatarLabel || "?"}
                 </ThemedText>
-              )}
-
-              {lastRestoreDate && (
-                <ThemedText
-                  variant="sm"
-                  color="mutedForeground"
-                  style={{ marginBottom: theme.spacing.md }}
-                >
-                  {t("settings.last_restore")} :{" "}
-                  {new Date(lastRestoreDate).toLocaleDateString("fr-FR")}
+              </View>
+              <View style={{ flex: 1 }}>
+                <ThemedText variant="lg" weight="bold" numberOfLines={1}>
+                  {editingName || t("settings.profile")}
                 </ThemedText>
-              )}
-
-              <View
-                style={{ gap: theme.spacing.sm, marginTop: theme.spacing.md }}
-              >
-                <Button
-                  variant="default"
-                  onPress={handleBackup}
-                  isFullWidth={true}
-                  disabled={isSyncing}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {isSyncing ? (
-                    <>
-                      <ActivityIndicator
-                        size="small"
-                        color="white"
-                        style={{ marginRight: 8 }}
-                      />
-                      <ThemedText style={{ color: "white" }}>
-                        {t("common.loading")}
-                      </ThemedText>
-                    </>
-                  ) : (
-                    <>
-                      <Ionicons
-                        name="cloud-upload-outline"
-                        size={20}
-                        color="white"
-                        style={{ marginRight: 8 }}
-                      />
-                      <ThemedText style={{ color: "white" }}>
-                        {t("settings.sync_now")}
-                      </ThemedText>
-                    </>
-                  )}
-                </Button>
-
-                {hasCloudData && (
-                  <Button
-                    variant="secondary"
-                    onPress={handleRestore}
-                    isFullWidth={true}
-                    disabled={isSyncing}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Ionicons
-                      name="cloud-download-outline"
-                      size={20}
-                      style={{ marginRight: 8 }}
-                    />
-                    <ThemedText style={{ color: "white" }}>
-                      {t("settings.restore")}
-                    </ThemedText>
-                  </Button>
-                )}
+                <ThemedText variant="sm" color="mutedForeground" numberOfLines={1}>
+                  {user?.email || editingPhone || currentUser?.phoneNumber || ""}
+                </ThemedText>
               </View>
             </View>
-          ) : (
-            <View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: theme.spacing.sm,
-                }}
-              >
-                <Ionicons
-                  name="cloud-offline"
-                  size={20}
-                  color={theme.financialColors.expense}
-                  style={{ marginRight: 8 }}
-                />
-                <ThemedText>{t("settings.offline_mode")}</ThemedText>
-              </View>
-              <ThemedText
-                variant="sm"
-                color="mutedForeground"
-                style={{ marginBottom: theme.spacing.md }}
-              >
-                {t("settings.offline_description")}
-              </ThemedText>
-              <Button
-                variant="default"
-                isFullWidth
-                onPress={() => router.push("/auth/login")}
-              >
-                {t("auth.login")}
-              </Button>
-            </View>
-          )}
-        </Card>
 
-        {/* Profile Edit Card */}
-        <Card
-          style={{ marginBottom: theme.spacing.lg, padding: theme.spacing.md }}
-        >
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
-            {t("settings.profile")}
-          </ThemedText>
-
-          <TextInput
-            label={t("settings.name")}
-            value={editingName}
-            onChangeText={setEditingName}
-            style={{ marginBottom: theme.spacing.sm }}
-            leftIcon={
-              <Ionicons
-                name="person-outline"
-                size={20}
-                color={theme.colors.mutedForeground}
-              />
-            }
-          />
-
-          <TextInput
-            label={t("settings.phone")}
-            value={editingPhone}
-            onChangeText={setEditingPhone}
-            keyboardType="phone-pad"
-            style={{ marginBottom: theme.spacing.sm }}
-            leftIcon={
-              <Ionicons
-                name="call-outline"
-                size={20}
-                color={theme.colors.mutedForeground}
-              />
-            }
-          />
-
-          <TouchableOpacity
-            onPress={() => setIsCountryPickerOpen(true)}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingVertical: theme.spacing.sm,
-              marginBottom: theme.spacing.md,
-              borderBottomWidth: 1,
-              borderBottomColor: theme.colors.border,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <Ionicons
-                name="globe-outline"
-                size={20}
-                color={theme.colors.mutedForeground}
-              />
-              <ThemedText>{t("settings.country")}</ThemedText>
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <ThemedText>{selectedCountry.flag}</ThemedText>
-              <ThemedText color="mutedForeground">
-                {selectedCountry.name}
-              </ThemedText>
-              <Ionicons
-                name="chevron-forward-outline"
-                size={18}
-                color={theme.colors.mutedForeground}
-              />
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => setIsCurrencyPickerOpen(true)}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingVertical: theme.spacing.sm,
-              marginBottom: theme.spacing.lg,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <Ionicons
-                name="cash-outline"
-                size={20}
-                color={theme.colors.mutedForeground}
-              />
-              <ThemedText>{t("settings.currency")}</ThemedText>
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <ThemedText color="mutedForeground">
-                {selectedCurrency}
-              </ThemedText>
-              <Ionicons
-                name="chevron-forward-outline"
-                size={18}
-                color={theme.colors.mutedForeground}
-              />
-            </View>
-          </TouchableOpacity>
-
-          <Button onPress={handleSaveProfile} isFullWidth disabled={updateUser.isPending}>
-            {updateUser.isPending
-              ? t("common.loading")
-              : t("settings.save_profile")}
-          </Button>
-        </Card>
-
-        {/* Account Settings */}
-        <ThemedText
-          variant="lg"
-          weight="semibold"
-          style={{ marginBottom: theme.spacing.md }}
-        >
-          {t("settings.account_type")}
-        </ThemedText>
-        <Card
-          style={{ marginBottom: theme.spacing.lg, padding: theme.spacing.md }}
-        >
-          <TouchableOpacity
-            onPress={() => {
-              setSelectedAccountType(currentAccount?.type || "personal");
-              setIsAccountTypePickerOpen(true);
-            }}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingVertical: theme.spacing.sm,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <Ionicons
-                name="wallet-outline"
-                size={20}
-                color={theme.colors.mutedForeground}
-              />
-              <ThemedText>{t("settings.account_type")}</ThemedText>
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <ThemedText color="mutedForeground">
-                {currentAccount?.type === "personal"
-                  ? t("settings.personal")
-                  : currentAccount?.type === "business"
-                    ? t("settings.business")
-                    : t("settings.family")}
-              </ThemedText>
-              <Ionicons
-                name="chevron-forward-outline"
-                size={18}
-                color={theme.colors.mutedForeground}
-              />
-            </View>
-          </TouchableOpacity>
-        </Card>
-
-        {/* Preferences */}
-        <ThemedText
-          variant="lg"
-          weight="semibold"
-          style={{ marginBottom: theme.spacing.md }}
-        >
-          {t("settings.preferences") || "Préférences"}
-        </ThemedText>
-        <Card
-          style={{ marginBottom: theme.spacing.lg, padding: theme.spacing.md }}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: theme.spacing.md,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <Ionicons
-                name="moon-outline"
-                size={20}
-                color={theme.colors.foreground}
-              />
-              <ThemedText>{t("settings.dark_mode")}</ThemedText>
-            </View>
-            <Switch
-              value={isDark}
-              onValueChange={toggleTheme}
-              trackColor={{
-                false: theme.colors.border,
-                true: theme.colors.primary,
-              }}
+            <TextInput
+              label={t("settings.name")}
+              value={editingName}
+              onChangeText={setEditingName}
+              leftIcon={
+                <Ionicons name="person-outline" size={20} color={theme.colors.mutedForeground} />
+              }
             />
-          </View>
+            <TextInput
+              label={t("settings.phone")}
+              value={editingPhone}
+              onChangeText={setEditingPhone}
+              keyboardType="phone-pad"
+              leftIcon={
+                <Ionicons name="call-outline" size={20} color={theme.colors.mutedForeground} />
+              }
+            />
+            <SettingRow
+              icon="globe-outline"
+              label={t("settings.country")}
+              value={`${selectedCountry.flag} ${selectedCountry.name}`}
+              onPress={() => setIsCountryPickerOpen(true)}
+            />
+            <Button onPress={handleSaveProfile} isFullWidth disabled={updateUser.isPending}>
+              {updateUser.isPending ? t("common.loading") : t("settings.save_profile")}
+            </Button>
+          </Card>
+        </View>
 
-          {/* Language Selector */}
-          <LanguageSelector />
+        {/* B. Comptes financiers */}
+        <View style={{ gap: theme.spacing.md }}>
+          <SectionTitle>{t("settings.financial_accounts")}</SectionTitle>
+          <Card style={{ padding: theme.spacing.md }}>
+            <SettingRow
+              icon="wallet-outline"
+              label={t("accounts.manage")}
+              value={accountsCount != null ? `${accountsCount}` : undefined}
+              onPress={() => router.push("/accounts" as any)}
+            />
+            <ThemedText
+              variant="xs"
+              color="mutedForeground"
+              style={{ paddingHorizontal: theme.spacing.xs, paddingBottom: theme.spacing.sm }}
+            >
+              {t("accounts.subtitle")}
+            </ThemedText>
+            <SettingRow
+              icon={currentAccount ? accountTypeIcon(currentAccount.type) : "business-outline"}
+              label={t("settings.active_account", "Compte actif")}
+              value={
+                currentAccount
+                  ? `${currentAccount.name} · ${accountTypeLabel(currentAccount.type, t)}`
+                  : t("accounts.empty", "Aucun compte")
+              }
+              topBorder
+              onPress={() => setIsAccountTypePickerOpen(true)}
+            />
+          </Card>
+        </View>
 
-          {biometricAvailable && (
-            <>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginTop: theme.spacing.md,
-                }}
-              >
+        {/* C. Préférences d'affichage */}
+        <View style={{ gap: theme.spacing.md }}>
+          <SectionTitle>{t("settings.display_preferences")}</SectionTitle>
+          <Card style={{ padding: theme.spacing.md }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingVertical: theme.spacing.sm,
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+                <Ionicons name="moon-outline" size={20} color={theme.colors.foreground} />
+                <ThemedText>{t("settings.dark_mode")}</ThemedText>
+              </View>
+              <Switch value={isDark} onValueChange={toggleTheme} trackColor={switchTrack} />
+            </View>
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: theme.colors.border,
+                paddingTop: theme.spacing.sm,
+              }}
+            >
+              <LanguageSelector />
+            </View>
+            <SettingRow
+              icon="cash-outline"
+              label={t("settings.currency")}
+              value={selectedCurrency}
+              topBorder
+              onPress={() => setIsCurrencyPickerOpen(true)}
+            />
+          </Card>
+        </View>
+
+        {/* D. Application : notifications, synchro, sécurité */}
+        <View style={{ gap: theme.spacing.md }}>
+          <SectionTitle>{t("settings.application")}</SectionTitle>
+
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingVertical: theme.spacing.sm,
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+                <Ionicons name="notifications-outline" size={20} color={theme.colors.foreground} />
+                <ThemedText>{t("settings.reminders")}</ThemedText>
+              </View>
+              <Switch
+                value={reminderEnabled}
+                onValueChange={handleNotificationPermission}
+                trackColor={switchTrack}
+              />
+            </View>
+            {reminderEnabled ? (
+              <SettingRow
+                icon="time-outline"
+                label={t("settings.reminder_time")}
+                value={reminderTime}
+                topBorder
+                onPress={() => setIsTimePickerOpen(true)}
+              />
+            ) : null}
+            <TimePicker
+              visible={isTimePickerOpen}
+              value={reminderTime || "09:00"}
+              onConfirm={(time) => {
+                setReminderTime(time);
+                setIsTimePickerOpen(false);
+              }}
+              onClose={() => setIsTimePickerOpen(false)}
+            />
+
+            <View
+              style={{
+                paddingTop: theme.spacing.sm,
+                borderTopWidth: 1,
+                borderTopColor: theme.colors.border,
+                gap: theme.spacing.xs,
+              }}
+            >
+              <ThemedText variant="sm" weight="semibold">
+                {t("notifications.sound_title", "Son des notifications")}
+              </ThemedText>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {NOTIFICATION_SOUND_PRESETS.map((p) => {
+                  const active = soundConfig.preset === p.id;
+                  return (
+                    <TouchableOpacity
+                      key={p.id}
+                      onPress={() => void handleSelectSound(p.id)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: theme.borderRadius.full,
+                        borderWidth: 1,
+                        borderColor: active ? theme.colors.primary : theme.colors.border,
+                        backgroundColor: active ? theme.colors.primary + "18" : "transparent",
+                      }}
+                    >
+                      <ThemedText
+                        variant="xs"
+                        weight={active ? "bold" : "medium"}
+                        style={{ color: active ? theme.colors.primary : theme.colors.foreground }}
+                      >
+                        {p.id === "custom" && soundConfig.customName
+                          ? soundConfig.customName
+                          : t(p.labelKey, p.fallback)}
+                      </ThemedText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </Card>
+
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
+            <ThemedText variant="base" weight="bold">
+              {t("settings.sync")}
+            </ThemedText>
+            {isAuthenticated ? (
+              <>
+                <ThemedText variant="sm" color="mutedForeground">
+                  {t("settings.cloud_connected")} · {user?.email ?? ""}
+                </ThemedText>
+                {lastBackupDate ? (
+                  <ThemedText variant="sm" color="mutedForeground">
+                    {t("settings.last_backup")} : {new Date(lastBackupDate).toLocaleDateString()}
+                  </ThemedText>
+                ) : null}
+                {lastRestoreDate ? (
+                  <ThemedText variant="sm" color="mutedForeground">
+                    {t("settings.last_restore")} : {new Date(lastRestoreDate).toLocaleDateString()}
+                  </ThemedText>
+                ) : null}
                 <View
                   style={{
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: theme.spacing.sm,
+                    justifyContent: "space-between",
+                    paddingVertical: theme.spacing.sm,
                   }}
                 >
-                  <Ionicons
-                    name="finger-print-outline"
-                    size={20}
-                    color={theme.colors.foreground}
+                  <ThemedText>{t("settings.sync_enabled")}</ThemedText>
+                  <Switch
+                    value={syncEnabled}
+                    onValueChange={(value) => {
+                      void setSyncEnabled(value);
+                    }}
+                    trackColor={switchTrack}
                   />
+                </View>
+                {pendingCount > 0 || failedCount > 0 ? (
+                  <ThemedText variant="sm" color="mutedForeground">
+                    {pendingCount} {t("settings.sync_pending")}
+                    {failedCount > 0 ? ` · ${failedCount} ${t("settings.sync_failed")}` : ""}
+                  </ThemedText>
+                ) : null}
+                <Button
+                  variant="default"
+                  onPress={handleBackup}
+                  isFullWidth
+                  disabled={isSyncing}
+                  loading={isSyncing}
+                >
+                  {t("settings.sync_now")}
+                </Button>
+                {hasCloudData ? (
+                  <Button
+                    variant="secondary"
+                    onPress={handleRestore}
+                    isFullWidth
+                    disabled={isSyncing}
+                  >
+                    {t("settings.restore")}
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <ThemedText variant="sm" color="mutedForeground">
+                  {t("settings.offline_description")}
+                </ThemedText>
+                <Button variant="default" isFullWidth onPress={() => router.push("/auth/login")}>
+                  {t("auth.login")}
+                </Button>
+              </>
+            )}
+          </Card>
+
+          {biometricAvailable ? (
+            <Card style={{ padding: theme.spacing.md }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  paddingVertical: theme.spacing.sm,
+                }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+                  <Ionicons name="finger-print-outline" size={20} color={theme.colors.foreground} />
                   <ThemedText>{t("settings.biometric")}</ThemedText>
                 </View>
                 <Switch
@@ -813,40 +753,29 @@ export default function SettingsScreen() {
                   onValueChange={async (value) => {
                     if (value) {
                       const success = await enableBiometric();
-                      if (!success) {
-                        Alert.alert(
-                          t("common.error"),
-                          t("auth.biometric_failed"),
-                        );
-                      }
+                      if (!success) Alert.alert(t("common.error"), t("auth.biometric_failed"));
                     } else {
                       await disableBiometric();
                       setAppLockEnabled(false);
                     }
                   }}
-                  trackColor={{
-                    false: theme.colors.border,
-                    true: theme.colors.primary,
-                  }}
+                  trackColor={switchTrack}
                 />
               </View>
-
-              {isBiometricEnabled && (
+              {isBiometricEnabled ? (
                 <>
                   <View
                     style={{
                       flexDirection: "row",
-                      justifyContent: "space-between",
                       alignItems: "center",
-                      marginTop: theme.spacing.md,
+                      justifyContent: "space-between",
+                      paddingVertical: theme.spacing.sm,
+                      borderTopWidth: 1,
+                      borderTopColor: theme.colors.border,
                     }}
                   >
                     <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: theme.spacing.sm,
-                      }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}
                     >
                       <Ionicons
                         name="lock-open-outline"
@@ -857,310 +786,109 @@ export default function SettingsScreen() {
                     </View>
                     <Switch
                       value={isAppLockEnabled}
-                      onValueChange={(value) => {
-                        setAppLockEnabled(value);
-                      }}
-                      trackColor={{
-                        false: theme.colors.border,
-                        true: theme.colors.primary,
-                      }}
+                      onValueChange={setAppLockEnabled}
+                      trackColor={switchTrack}
                     />
                   </View>
-
-                  {isAppLockEnabled && (
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginTop: theme.spacing.md,
-                      }}
-                    >
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: theme.spacing.sm,
-                        }}
-                      >
-                        <Ionicons
-                          name="lock-closed-outline"
-                          size={20}
-                          color={theme.colors.foreground}
-                        />
-                        <ThemedText>{t("settings.lock_timeout")}</ThemedText>
-                      </View>
-                      <TouchableOpacity
-                        onPress={() => setIsLockTimeoutPickerOpen(true)}
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: theme.spacing.sm,
-                          paddingVertical: 4,
-                          paddingHorizontal: 12,
-                          borderRadius: 8,
-                          backgroundColor: theme.colors.muted,
-                        }}
-                      >
-                        <ThemedText
-                          weight="bold"
-                          style={{ color: theme.colors.primary, fontSize: 16 }}
-                        >
-                          {lockTimeoutMinutes} {t("settings.minutes")}
-                        </ThemedText>
-                        <Ionicons
-                          name="chevron-down"
-                          size={16}
-                          color={theme.colors.mutedForeground}
-                        />
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  <TimePicker
-                    visible={isLockTimeoutPickerOpen}
-                    value={`${String(lockTimeoutMinutes).padStart(2, "0")}:00`}
-                    onConfirm={(time) => {
-                      const minutes = parseInt(time.split(":")[0], 10);
-                      if (!isNaN(minutes) && minutes > 0) {
-                        setLockTimeoutMinutes(minutes);
-                      }
-                      setIsLockTimeoutPickerOpen(false);
-                    }}
-                    onClose={() => setIsLockTimeoutPickerOpen(false)}
-                  />
+                  {isAppLockEnabled ? (
+                    <SettingRow
+                      icon="lock-closed-outline"
+                      label={t("settings.lock_timeout")}
+                      value={`${lockTimeoutMinutes} ${t("settings.minutes")}`}
+                      topBorder
+                      onPress={() => setIsLockTimeoutPickerOpen(true)}
+                    />
+                  ) : null}
                 </>
-              )}
-            </>
-          )}
-        </Card>
-
-        {/* Reminders */}
-        <ThemedText
-          variant="lg"
-          weight="semibold"
-          style={{ marginBottom: theme.spacing.md }}
-        >
-          {t("settings.reminders")}
-        </ThemedText>
-        <Card
-          style={{ marginBottom: theme.spacing.lg, padding: theme.spacing.md }}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: reminderEnabled ? theme.spacing.md : 0,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <Ionicons
-                name="notifications-outline"
-                size={20}
-                color={theme.colors.foreground}
+              ) : null}
+              <TimePicker
+                visible={isLockTimeoutPickerOpen}
+                value={`${String(lockTimeoutMinutes).padStart(2, "0")}:00`}
+                onConfirm={(time) => {
+                  const minutes = parseInt(time.split(":")[0], 10);
+                  if (!isNaN(minutes) && minutes > 0) setLockTimeoutMinutes(minutes);
+                  setIsLockTimeoutPickerOpen(false);
+                }}
+                onClose={() => setIsLockTimeoutPickerOpen(false)}
               />
-              <ThemedText>{t("settings.reminders")}</ThemedText>
-            </View>
-            <Switch
-              value={reminderEnabled}
-              onValueChange={handleNotificationPermission}
-              trackColor={{
-                false: theme.colors.border,
-                true: theme.colors.primary,
-              }}
+            </Card>
+          ) : null}
+        </View>
+
+        {/* E. Données et outils */}
+        <View style={{ gap: theme.spacing.md }}>
+          <SectionTitle>{t("settings.data_tools")}</SectionTitle>
+          <Card style={{ padding: theme.spacing.md }}>
+            <SettingRow
+              icon="download-outline"
+              label={t("settings.export")}
+              onPress={() => router.push("/export")}
             />
-          </View>
-          {reminderEnabled && (
-            <TouchableOpacity
-              onPress={() => setIsTimePickerOpen(true)}
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-                paddingVertical: theme.spacing.sm,
-                paddingHorizontal: theme.spacing.md,
-                borderRadius: theme.spacing.sm,
-                backgroundColor: theme.colors.muted,
-                marginTop: theme.spacing.xs,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: theme.spacing.sm,
-                }}
-              >
-                <Ionicons
-                  name="time-outline"
-                  size={20}
-                  color={theme.colors.foreground}
-                />
-                <ThemedText>{t("settings.reminder_time")}</ThemedText>
-              </View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: theme.spacing.sm,
-                }}
-              >
-                <ThemedText
-                  weight="bold"
-                  style={{ color: theme.colors.primary, fontSize: 17 }}
-                >
-                  {reminderTime}
-                </ThemedText>
-                <Ionicons
-                  name="chevron-forward"
-                  size={16}
-                  color={theme.colors.mutedForeground}
-                />
-              </View>
-            </TouchableOpacity>
-          )}
+            <SettingRow
+              icon="pricetag-outline"
+              label={t("settings.categories")}
+              topBorder
+              onPress={() => router.push("/categories" as any)}
+            />
+            <SettingRow
+              icon="stats-chart-outline"
+              label={t("stats.title")}
+              topBorder
+              onPress={() => router.push("/stats" as any)}
+            />
+          </Card>
+        </View>
 
-          <TimePicker
-            visible={isTimePickerOpen}
-            value={reminderTime || "09:00"}
-            onConfirm={(time) => {
-              setReminderTime(time);
-              setIsTimePickerOpen(false);
-            }}
-            onClose={() => setIsTimePickerOpen(false)}
-          />
+        {/* F. Informations */}
+        <View style={{ gap: theme.spacing.md }}>
+          <SectionTitle>{t("settings.information")}</SectionTitle>
+          <Card style={{ padding: theme.spacing.md }}>
+            <SettingRow
+              icon="information-circle-outline"
+              label={t("tabs.about")}
+              onPress={() => router.push("/about")}
+            />
+            <SettingRow
+              icon="keypad-outline"
+              label={t("settings.version")}
+              value={Constants.expoConfig?.version ?? "2.0.0"}
+              topBorder
+            />
+            <SettingRow
+              icon="document-text-outline"
+              label={t("settings.terms_of_use")}
+              topBorder
+              onPress={() => router.push("/terms")}
+            />
+            <SettingRow
+              icon="lock-closed-outline"
+              label={t("settings.privacy_policy")}
+              topBorder
+              onPress={() => router.push("/privacy")}
+            />
+          </Card>
+        </View>
 
-          {reminderEnabled && (
-            <Button
-              variant="outline"
-              size="sm"
-              isFullWidth
-              onPress={async () => {
-                const { notificationService, isExpoGo } =
-                  await import("@/configs/notifications");
-                if (isExpoGo) {
-                  Alert.alert(
-                    t("common.not_available"),
-                    t("notifications.expo_go_warning"),
-                  );
-                  return;
-                }
-                await notificationService.sendNotification({
-                  title: t("notifications.test.title"),
-                  body: t("notifications.test.body"),
-                  data: { type: "test" },
-                });
-              }}
-              style={{ marginTop: theme.spacing.sm }}
-            >
-              {t("settings.test_notification")}
+        {/* G. Compte utilisateur */}
+        <View style={{ gap: theme.spacing.md }}>
+          <SectionTitle>{t("settings.user_account")}</SectionTitle>
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
+            <Button variant="destructive" isFullWidth onPress={() => setIsDeleteModalOpen(true)}>
+              {t("settings.delete_data")}
             </Button>
-          )}
-        </Card>
-
-        {/* export data */}
-        <Card
-          style={{ marginBottom: theme.spacing.lg, padding: theme.spacing.md }}
-        >
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
-            {t("settings.export")}
-          </ThemedText>
-          <ThemedText
-            variant="sm"
-            color="mutedForeground"
-            style={{ marginBottom: theme.spacing.md }}
-          >
-            {t("settings.export_description") || "Exporter vos données et votre compte"}
-          </ThemedText>
-          <Button
-            isFullWidth
-            style={{
-              marginBottom: theme.spacing.md,
-              borderRadius: theme.borderRadius.xl,
-              paddingVertical: theme.spacing.md,
-              backgroundColor: theme.colors.primary,
-            }}
-            onPress={() => router.push("/export")}
-          >
-            <Ionicons
-              name="download-outline"
-              size={20}
-              color={theme.colors.primaryForeground}
-            />
-            <ThemedText
-              style={{
-                marginLeft: theme.spacing.sm,
-                fontWeight: "600",
-                color: theme.colors.primaryForeground,
-              }}
-            >
-              {t("settings.export")}
-            </ThemedText>
-          </Button>
-        </Card>
-
-        {/* Delete Data */}
-        <Card
-          style={{ marginBottom: theme.spacing.lg, padding: theme.spacing.md }}
-        >
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
-            {t("settings.delete_data")}
-          </ThemedText>
-          <ThemedText
-            variant="sm"
-            color="mutedForeground"
-            style={{ marginBottom: theme.spacing.md }}
-          >
-            {t("settings.delete_description") || "Gérer vos données et votre compte"}
-          </ThemedText>
-          <Button
-            variant="destructive"
-            isFullWidth
-            onPress={() => setIsDeleteModalOpen(true)}
-          >
-            <Ionicons
-              name="trash-outline"
-              size={20}
-              style={{ marginRight: 8 }}
-            />
-            {t("settings.delete_data")}
-          </Button>
-        </Card>
-
-        {/* Logout */}
-        {isAuthenticated && (
-          <Button variant="destructive" isFullWidth onPress={handleLogout}>
-            {t("auth.logout")}
-          </Button>
-        )}
+            {isAuthenticated ? (
+              <Button variant="outline" isFullWidth onPress={handleLogout}>
+                {t("auth.logout")}
+              </Button>
+            ) : null}
+          </Card>
+        </View>
       </ScrollView>
 
       {/* Country Picker Drawer */}
-      <Drawer
-        visible={isCountryPickerOpen}
-        onClose={() => setIsCountryPickerOpen(false)}
-      >
+      <Drawer visible={isCountryPickerOpen} onClose={() => setIsCountryPickerOpen(false)}>
         <ThemedView style={{ padding: theme.spacing.lg }}>
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
+          <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
             {t("settings.country")}
           </ThemedText>
           <ScrollView style={{ maxHeight: 400 }}>
@@ -1179,9 +907,7 @@ export default function SettingsScreen() {
                   borderBottomColor: theme.colors.border,
                 }}
               >
-                <ThemedText
-                  style={{ fontSize: 24, marginRight: theme.spacing.sm }}
-                >
+                <ThemedText style={{ fontSize: 24, marginRight: theme.spacing.sm }}>
                   {country.flag}
                 </ThemedText>
                 <ThemedText>{country.name}</ThemedText>
@@ -1192,16 +918,9 @@ export default function SettingsScreen() {
       </Drawer>
 
       {/* Currency Picker Drawer */}
-      <Drawer
-        visible={isCurrencyPickerOpen}
-        onClose={() => setIsCurrencyPickerOpen(false)}
-      >
+      <Drawer visible={isCurrencyPickerOpen} onClose={() => setIsCurrencyPickerOpen(false)}>
         <ThemedView style={{ padding: theme.spacing.lg }}>
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
+          <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
             {t("settings.currency")}
           </ThemedText>
           {currencies.map((currency) => (
@@ -1225,47 +944,89 @@ export default function SettingsScreen() {
         </ThemedView>
       </Drawer>
 
-      {/* Account Type Picker Drawer */}
-      <Drawer
-        visible={isAccountTypePickerOpen}
-        onClose={() => setIsAccountTypePickerOpen(false)}
-      >
-        <ThemedView style={{ padding: theme.spacing.md }}>
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
-            {t("settings.account_type")}
+      {/* User Accounts Switcher Drawer */}
+      <Drawer visible={isAccountTypePickerOpen} onClose={() => setIsAccountTypePickerOpen(false)}>
+        <ThemedView style={{ padding: theme.spacing.md, gap: theme.spacing.xs }}>
+          <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.sm }}>
+            {t("settings.switch_account", "Changer de compte")}
           </ThemedText>
-          {accountTypes.map(({ type, label, icon }) => (
-            <TouchableOpacity
-              key={type}
-              onPress={() => setSelectedAccountType(type)}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingVertical: theme.spacing.sm,
-                borderBottomWidth: 1,
-                borderBottomColor: theme.colors.border,
-              }}
-            >
-              <Ionicons
-                name={icon as any}
-                size={20}
-                color={theme.colors.mutedForeground}
-                style={{ marginRight: theme.spacing.sm }}
-              />
-              <ThemedText>{label}</ThemedText>
-            </TouchableOpacity>
-          ))}
+          {accountsQuery.isLoading ? (
+            <View style={{ paddingVertical: theme.spacing.lg, alignItems: "center" }}>
+              <ActivityIndicator color={theme.colors.primary} />
+            </View>
+          ) : userAccounts.length === 0 ? (
+            <ThemedText variant="sm" color="mutedForeground" style={{ paddingVertical: theme.spacing.md }}>
+              {t("accounts.empty", "Aucun compte disponible")}
+            </ThemedText>
+          ) : (
+            userAccounts.map((acc) => {
+              const isSelected = acc.id === currentAccount?.id;
+              const accent = accountTypeAccent(theme, acc.type);
+              return (
+                <TouchableOpacity
+                  key={acc.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  disabled={switchAccount.isPending || acc.isActive === false}
+                  onPress={() => void handleSwitchAccountFromSettings(acc.id)}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    paddingVertical: theme.spacing.sm,
+                    paddingHorizontal: theme.spacing.sm,
+                    borderRadius: theme.borderRadius.md,
+                    borderWidth: isSelected ? 1.5 : 1,
+                    borderColor: isSelected ? accent : theme.colors.border,
+                    backgroundColor: isSelected ? `${accent}12` : theme.colors.card,
+                    opacity: acc.isActive === false ? 0.5 : 1,
+                    gap: theme.spacing.sm,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 18,
+                      backgroundColor: `${accent}20`,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Ionicons
+                      name={accountTypeIcon(acc.type) as any}
+                      size={18}
+                      color={accent}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <ThemedText weight={isSelected ? "bold" : "semibold"} numberOfLines={1}>
+                      {acc.name}
+                    </ThemedText>
+                    <ThemedText variant="xs" color="mutedForeground" numberOfLines={1}>
+                      {accountTypeLabel(acc.type, t)} ·{" "}
+                      {formatCurrency(Number(acc.balance) || 0, acc.currency)}
+                      {acc.isActive === false ? ` · ${t("categories_manage.inactive", "Inactif")}` : ""}
+                    </ThemedText>
+                  </View>
+                  {switchAccount.isPending && isSelected ? (
+                    <ActivityIndicator size="small" color={accent} />
+                  ) : isSelected ? (
+                    <Ionicons name="checkmark-circle" size={20} color={accent} />
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })
+          )}
           <Button
-            style={{ marginTop: theme.spacing.lg }}
-            onPress={handleSaveAccountType}
-            disabled={updateAccount.isPending}
+            variant="outline"
+            style={{ marginTop: theme.spacing.md }}
+            onPress={() => {
+              setIsAccountTypePickerOpen(false);
+              router.push("/accounts" as any);
+            }}
             isFullWidth
           >
-            {updateAccount.isPending ? t("common.loading") : t("common.save")}
+            {t("accounts.manage")}
           </Button>
         </ThemedView>
       </Drawer>
@@ -1279,18 +1040,12 @@ export default function SettingsScreen() {
         }}
       >
         <ThemedView style={{ padding: theme.spacing.lg }}>
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: theme.spacing.lg }}
-          >
+          <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.lg }}>
             {t("settings.delete_data")}
           </ThemedText>
 
           <TouchableOpacity
-            onPress={() =>
-              setDeleteOptions((prev) => ({ ...prev, local: !prev.local }))
-            }
+            onPress={() => setDeleteOptions((prev) => ({ ...prev, local: !prev.local }))}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -1307,15 +1062,12 @@ export default function SettingsScreen() {
                 gap: theme.spacing.sm,
               }}
             >
-              <Ionicons
-                name="phone-portrait-outline"
-                size={20}
-                color={theme.colors.foreground}
-              />
+              <Ionicons name="phone-portrait-outline" size={20} color={theme.colors.foreground} />
               <View>
                 <ThemedText>{t("settings.delete_local")}</ThemedText>
                 <ThemedText variant="sm" color="mutedForeground">
-                  {t("settings.delete_local_desc") || "Supprime les données stockées sur cet appareil"}
+                  {t("settings.delete_local_desc") ||
+                    "Supprime les données stockées sur cet appareil"}
                 </ThemedText>
               </View>
             </View>
@@ -1325,27 +1077,19 @@ export default function SettingsScreen() {
                 height: 24,
                 borderRadius: 4,
                 borderWidth: 2,
-                borderColor: deleteOptions.local
-                  ? theme.colors.primary
-                  : theme.colors.border,
-                backgroundColor: deleteOptions.local
-                  ? theme.colors.primary
-                  : "transparent",
+                borderColor: deleteOptions.local ? theme.colors.primary : theme.colors.border,
+                backgroundColor: deleteOptions.local ? theme.colors.primary : "transparent",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              {deleteOptions.local && (
-                <Ionicons name="checkmark" size={16} color="white" />
-              )}
+              {deleteOptions.local && <Ionicons name="checkmark" size={16} color="white" />}
             </View>
           </TouchableOpacity>
 
           {isAuthenticated && (
             <TouchableOpacity
-              onPress={() =>
-                setDeleteOptions((prev) => ({ ...prev, cloud: !prev.cloud }))
-              }
+              onPress={() => setDeleteOptions((prev) => ({ ...prev, cloud: !prev.cloud }))}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
@@ -1362,15 +1106,12 @@ export default function SettingsScreen() {
                   gap: theme.spacing.sm,
                 }}
               >
-                <Ionicons
-                  name="cloud-outline"
-                  size={20}
-                  color={theme.colors.foreground}
-                />
+                <Ionicons name="cloud-outline" size={20} color={theme.colors.foreground} />
                 <View>
                   <ThemedText>{t("settings.delete_cloud")}</ThemedText>
                   <ThemedText variant="sm" color="mutedForeground">
-                    {t("settings.delete_cloud_desc") || "Supprime les données sauvegardées en ligne"}
+                    {t("settings.delete_cloud_desc") ||
+                      "Supprime les données sauvegardées en ligne"}
                   </ThemedText>
                 </View>
               </View>
@@ -1380,19 +1121,13 @@ export default function SettingsScreen() {
                   height: 24,
                   borderRadius: 4,
                   borderWidth: 2,
-                  borderColor: deleteOptions.cloud
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                  backgroundColor: deleteOptions.cloud
-                    ? theme.colors.primary
-                    : "transparent",
+                  borderColor: deleteOptions.cloud ? theme.colors.primary : theme.colors.border,
+                  backgroundColor: deleteOptions.cloud ? theme.colors.primary : "transparent",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                {deleteOptions.cloud && (
-                  <Ionicons name="checkmark" size={16} color="white" />
-                )}
+                {deleteOptions.cloud && <Ionicons name="checkmark" size={16} color="white" />}
               </View>
             </TouchableOpacity>
           )}
@@ -1419,11 +1154,7 @@ export default function SettingsScreen() {
                   gap: theme.spacing.sm,
                 }}
               >
-                <Ionicons
-                  name="person-remove-outline"
-                  size={20}
-                  color={theme.colors.foreground}
-                />
+                <Ionicons name="person-remove-outline" size={20} color={theme.colors.foreground} />
                 <View>
                   <ThemedText>{t("settings.delete_account")}</ThemedText>
                   <ThemedText variant="sm" color="mutedForeground">
@@ -1437,19 +1168,13 @@ export default function SettingsScreen() {
                   height: 24,
                   borderRadius: 4,
                   borderWidth: 2,
-                  borderColor: deleteOptions.account
-                    ? theme.colors.primary
-                    : theme.colors.border,
-                  backgroundColor: deleteOptions.account
-                    ? theme.colors.primary
-                    : "transparent",
+                  borderColor: deleteOptions.account ? theme.colors.primary : theme.colors.border,
+                  backgroundColor: deleteOptions.account ? theme.colors.primary : "transparent",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                {deleteOptions.account && (
-                  <Ionicons name="checkmark" size={16} color="white" />
-                )}
+                {deleteOptions.account && <Ionicons name="checkmark" size={16} color="white" />}
               </View>
             </TouchableOpacity>
           )}

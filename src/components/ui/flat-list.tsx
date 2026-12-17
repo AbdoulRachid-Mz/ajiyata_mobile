@@ -1,10 +1,5 @@
-
 // @/components/ui/flat-list.tsx
-import {
-  FlatList as RNFlatList,
-  FlatListProps,
-  RefreshControl,
-} from "react-native";
+import { FlatList as RNFlatList, FlatListProps, RefreshControl } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
 import { forwardRef } from "react";
 
@@ -15,11 +10,7 @@ interface ThemedFlatListProps<T> extends FlatListProps<T> {
 }
 
 function ThemedFlatListComponent<T>(
-  {
-    refreshing,
-    onRefresh,
-    ...props
-  }: ThemedFlatListProps<T>,
+  { refreshing, onRefresh, ...props }: ThemedFlatListProps<T>,
   ref: React.ForwardedRef<RNFlatList<T>>
 ) {
   const { theme, isDark } = useTheme();
@@ -53,4 +44,3 @@ const ThemedFlatList = forwardRef(ThemedFlatListComponent) as <T>(
 (ThemedFlatList as any).displayName = "FlatList";
 
 export default ThemedFlatList;
-

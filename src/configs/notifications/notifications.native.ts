@@ -9,12 +9,15 @@ import {
   INotificationService,
   NotificationData,
   ScheduledNotification,
+  ScheduledNotificationInfo,
+  LastNotificationRoute,
 } from "./index";
 import {
   setupNotificationHandler,
   setupNotificationCategories,
   setupAndroidChannels,
 } from "./handler";
+import { resolveNotificationSoundOption } from "@/features/notifications/notification-sound";
 
 // Configuration du handler
 setupNotificationHandler();
@@ -45,8 +48,7 @@ export class NativeNotificationService implements INotificationService {
       await setupAndroidChannels();
       await setupNotificationCategories();
 
-      const { status: existingStatus } =
-        await Notifications.getPermissionsAsync();
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
 
       if (existingStatus !== "granted") {
@@ -65,10 +67,7 @@ export class NativeNotificationService implements INotificationService {
       this.isInitialized = true;
       console.log("✅ Notifications initialisées avec succès");
     } catch (error) {
-      console.error(
-        "❌ Erreur lors de l'initialisation des notifications:",
-        error,
-      );
+      console.error("❌ Erreur lors de l'initialisation des notifications:", error);
     }
   }
 
@@ -77,23 +76,29 @@ export class NativeNotificationService implements INotificationService {
    */
   private async registerForPushNotifications(): Promise<void> {
     if (!Device.isDevice) {
-      console.log(
-        "⚠️ Les notifications push ne sont pas supportées sur l'émulateur",
-      );
+      console.log("⚠️ Les notifications push ne sont pas supportées sur l'émulateur");
       return;
     }
 
     try {
-      const token = await Notifications.getExpoPushTokenAsync({
-        projectId: Constants.expoConfig?.extra?.eas?.projectId,
-      });
+      const projectId =
+        (Constants.expoConfig?.extra as any)?.eas?.projectId ??
+        (Constants as any).easConfig?.projectId;
+      if (!projectId) {
+        console.warn(
+          "⚠️ Push token: no EAS projectId configured, skipping remote push registration"
+        );
+        return;
+      }
+      const token = await Notifications.getExpoPushTokenAsync({ projectId });
 
       console.log("📱 Expo Push Token:", token.data);
       await this.savePushToken(token.data);
       await this.sendTokenToServer(token.data);
       this.isRegistered = true;
     } catch (error) {
-      console.error("❌ Erreur lors de l'enregistrement du token:", error);
+      // Non-fatal: remote push registration can fail offline / on restricted networks.
+      console.warn("⚠️ Push token registration skipped:", error);
     }
   }
 
@@ -115,8 +120,7 @@ export class NativeNotificationService implements INotificationService {
   private async sendTokenToServer(token: string): Promise<void> {
     try {
       const { firestore } = await import("@/configs/firebase/config");
-      const { doc, setDoc, serverTimestamp } =
-        await import("firebase/firestore");
+      const { doc, setDoc, serverTimestamp } = await import("firebase/firestore");
       const userId = await this.getUserId();
 
       if (!userId) {
@@ -156,26 +160,21 @@ export class NativeNotificationService implements INotificationService {
    * Ajoute les listeners de notifications
    */
   private addListeners(): void {
-    this.notificationListener = Notifications.addNotificationReceivedListener(
-      (notification) => {
-        console.log("📬 Notification reçue:", notification);
-        this.handleNotificationReceived(notification);
-      },
-    );
+    this.notificationListener = Notifications.addNotificationReceivedListener((notification) => {
+      console.log("📬 Notification reçue:", notification);
+      this.handleNotificationReceived(notification);
+    });
 
-    this.responseListener =
-      Notifications.addNotificationResponseReceivedListener((response) => {
-        console.log("👆 Notification cliquée:", response);
-        this.handleNotificationResponse(response);
-      });
+    this.responseListener = Notifications.addNotificationResponseReceivedListener((response) => {
+      console.log("👆 Notification cliquée:", response);
+      this.handleNotificationResponse(response);
+    });
   }
 
   /**
    * Gère les notifications reçues
    */
-  private handleNotificationReceived(
-    notification: Notifications.Notification,
-  ): void {
+  private handleNotificationReceived(notification: Notifications.Notification): void {
     const data = notification.request.content.data;
     const type = data?.type;
 
@@ -200,9 +199,7 @@ export class NativeNotificationService implements INotificationService {
   /**
    * Gère les réponses aux notifications (clic) - AVEC TRADUCTIONS
    */
-  private handleNotificationResponse(
-    response: Notifications.NotificationResponse,
-  ): void {
+  private handleNotificationResponse(response: Notifications.NotificationResponse): void {
     const data = response.notification.request.content.data;
     const actionId = response.actionIdentifier;
     const type = data?.type;
@@ -252,7 +249,9 @@ export class NativeNotificationService implements INotificationService {
   }
 
   /**
-   * Navigue vers un écran
+   * Navigue vers un écran — chemin unique via l'événement consommé par le
+   * NotificationProvider (Phase L). L'ancien push direct via require()
+   * doublait la navigation avec le handler du provider.
    */
   private navigateTo(route: string, params?: any): void {
     const event = new CustomEvent("notification-navigation", {
@@ -260,16 +259,6 @@ export class NativeNotificationService implements INotificationService {
     });
     // @ts-ignore - CustomEvent support
     global.dispatchEvent?.(event);
-    try {
-      const { router } = require("expo-router");
-      if (params) {
-        router.push({ pathname: route, params });
-      } else {
-        router.push(route);
-      }
-    } catch (error) {
-      console.error("Erreur de navigation:", error);
-    }
   }
 
   /**
@@ -278,7 +267,7 @@ export class NativeNotificationService implements INotificationService {
   private translateNotification(
     title: string,
     body: string,
-    data?: any,
+    data?: any
   ): { title: string; body: string } {
     let translatedTitle = title;
     let translatedBody = body;
@@ -304,19 +293,25 @@ export class NativeNotificationService implements INotificationService {
       const { title, body } = this.translateNotification(
         notification.title,
         notification.body,
-        notification.data,
+        notification.data
       );
 
+      const soundOpt = await resolveNotificationSoundOption();
+
       await Notifications.scheduleNotificationAsync({
+        ...(notification.identifier ? { identifier: notification.identifier } : {}),
         content: {
           title,
           body,
           data: notification.data || {},
-          sound: notification.sound || "default",
+          sound: notification.sound !== undefined ? notification.sound : soundOpt.sound,
           badge: notification.badge || 1,
           categoryIdentifier: notification.categoryIdentifier,
         },
-        trigger: null,
+        trigger:
+          Platform.OS === "android"
+            ? ({ channelId: soundOpt.channelId } as any)
+            : null,
       });
 
       console.log("📨 Notification envoyée:", title);
@@ -328,14 +323,12 @@ export class NativeNotificationService implements INotificationService {
   /**
    * Planifie une notification - AVEC TRADUCTIONS
    */
-  async scheduleNotification(
-    notification: ScheduledNotification,
-  ): Promise<string> {
+  async scheduleNotification(notification: ScheduledNotification): Promise<string> {
     try {
       const { title, body } = this.translateNotification(
         notification.title,
         notification.body,
-        notification.data,
+        notification.data
       );
 
       let trigger: any = null;
@@ -361,25 +354,29 @@ export class NativeNotificationService implements INotificationService {
         }
       }
 
+      const soundOpt = await resolveNotificationSoundOption();
+      const resolvedTrigger =
+        Platform.OS === "android" && trigger && typeof trigger === "object"
+          ? { ...trigger, channelId: soundOpt.channelId }
+          : trigger;
+
       const identifier = await Notifications.scheduleNotificationAsync({
+        ...(notification.identifier ? { identifier: notification.identifier } : {}),
         content: {
           title,
           body,
           data: notification.data || {},
-          sound: notification.sound || "default",
+          sound: notification.sound !== undefined ? notification.sound : soundOpt.sound,
           badge: notification.badge || 1,
           categoryIdentifier: notification.categoryIdentifier,
         },
-        trigger: trigger,
+        trigger: resolvedTrigger,
       });
 
       console.log("📅 Notification planifiée:", identifier);
       return identifier;
     } catch (error) {
-      console.error(
-        "❌ Erreur lors de la planification de la notification:",
-        error,
-      );
+      console.error("❌ Erreur lors de la planification de la notification:", error);
       return "";
     }
   }
@@ -392,10 +389,44 @@ export class NativeNotificationService implements INotificationService {
       await Notifications.cancelScheduledNotificationAsync(identifier);
       console.log("❌ Notification annulée:", identifier);
     } catch (error) {
-      console.error(
-        "❌ Erreur lors de l'annulation de la notification:",
-        error,
-      );
+      console.error("❌ Erreur lors de l'annulation de la notification:", error);
+    }
+  }
+
+  /**
+   * Liste les notifications planifiées (réconciliation Phase G)
+   */
+  async getAllScheduledNotifications(): Promise<ScheduledNotificationInfo[]> {
+    try {
+      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+      return scheduled.map((n) => ({
+        identifier: n.identifier,
+        data: (n.content?.data as Record<string, unknown> | undefined) ?? undefined,
+      }));
+    } catch (error) {
+      console.error("❌ Erreur lors de la liste des notifications planifiées:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Notification qui a lancé l'application (cold start), le cas échéant.
+   */
+  async getLastNotificationRoute(): Promise<LastNotificationRoute | null> {
+    try {
+      const response = await Notifications.getLastNotificationResponseAsync();
+      const data = response?.notification?.request?.content?.data as
+        | Record<string, unknown>
+        | undefined;
+      const route = typeof data?.route === "string" ? data.route : null;
+      if (!route) return null;
+      const params =
+        data?.params && typeof data.params === "object"
+          ? (data.params as Record<string, string>)
+          : undefined;
+      return params ? { route, params } : { route };
+    } catch {
+      return null;
     }
   }
 

@@ -1,13 +1,7 @@
 // @/components/ui/tabs.tsx
 import { lightTheme } from "@/constants/theme";
 import { useTheme } from "@/contexts/theme-context";
-import {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 // import { useTheme } from '@/constants/theme';
 
@@ -67,9 +61,7 @@ export const Tabs = ({
   };
 
   return (
-    <TabsContext.Provider
-      value={{ activeTab, setActiveTab, tabs, registerTab }}
-    >
+    <TabsContext.Provider value={{ activeTab, setActiveTab, tabs, registerTab }}>
       <View style={{ flex: 1 }} className={className}>
         {children}
       </View>
@@ -168,10 +160,7 @@ export const TabsTrigger = ({
           {
             color: anim.interpolate({
               inputRange: [0, 1],
-              outputRange: [
-                theme.colors.mutedForeground,
-                theme.colors.primaryForeground,
-              ],
+              outputRange: [theme.colors.mutedForeground, theme.colors.primaryForeground],
             }),
             fontWeight: isActive ? "600" : "400",
           },
@@ -190,11 +179,7 @@ interface TabsContentProps {
   className?: string;
 }
 
-export const TabsContent = ({
-  value,
-  children,
-  className = "",
-}: TabsContentProps) => {
+export const TabsContent = ({ value, children, className = "" }: TabsContentProps) => {
   const { activeTab } = useTabs()!;
   const isActive = activeTab === value;
   const { theme } = useTheme();

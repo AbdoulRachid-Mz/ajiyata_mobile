@@ -1,6 +1,7 @@
 // src/app/budget-edit.tsx
 
 import Button from "@/components/ui/button";
+import { backIconName } from "@/lib/rtl";
 import KeyboardAvoidingView from "@/components/ui/keyboard-avoiding-view";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import Spacer from "@/components/ui/spacer";
@@ -10,11 +11,7 @@ import ThemedView from "@/components/ui/view";
 import { useTheme } from "@/contexts/theme-context";
 import { useUpdateBudget, useBudgets } from "@/features/budgets/hooks";
 import { CategoryPicker } from "@/features/categories/components/category-picker";
-import {
-  BudgetFormData,
-  BudgetFormInput,
-  budgetFormSchema,
-} from "@/lib/validation";
+import { BudgetFormData, BudgetFormInput, budgetFormSchema } from "@/lib/validation";
 import { useAppStore } from "@/stores/app-store";
 import { getCurrentTimestamp } from "@/utils/uuid";
 import { Ionicons } from "@expo/vector-icons";
@@ -46,7 +43,10 @@ export default function BudgetEdit() {
 
   const accountId = currentAccount?.id || "";
   const { data: bgResult } = useBudgets(accountId);
-  const bgList = useMemo(() => bgResult?.data || (Array.isArray(bgResult) ? bgResult : []), [bgResult]);
+  const bgList = useMemo(
+    () => bgResult?.data || (Array.isArray(bgResult) ? bgResult : []),
+    [bgResult]
+  );
   const budget = useMemo(() => {
     return bgList.find((b: Budget) => b.id === budgetId);
   }, [bgList, budgetId]);
@@ -192,14 +192,10 @@ export default function BudgetEdit() {
     };
 
     if (hasDuplicate) {
-      Alert.alert(
-        t("budgets.duplicate_title"),
-        t("budgets.duplicate_edit_message"),
-        [
-          { text: t("common.cancel"), style: "cancel" },
-          { text: t("budgets.update_anyway"), onPress: performUpdate },
-        ],
-      );
+      Alert.alert(t("budgets.duplicate_title"), t("budgets.duplicate_edit_message"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("budgets.update_anyway"), onPress: performUpdate },
+      ]);
     } else {
       await performUpdate();
     }
@@ -208,45 +204,43 @@ export default function BudgetEdit() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }}>
+        {/* Fixed Header */}
+        <ThemedView
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.sm,
+            borderBottomWidth: theme.borders.hairline,
+            borderBottomColor: theme.colors.border,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: theme.colors.primary + "1A",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
+          </TouchableOpacity>
+          <ThemedText variant="lg" weight="bold">
+            {t("budgets.edit")}
+          </ThemedText>
+          <View style={{ width: 44 }} />
+        </ThemedView>
+
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: theme.spacing.md }}
+          keyboardShouldPersistTaps="handled"
         >
-          <ThemedView
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: theme.spacing.lg,
-            }}
-          >
-            <TouchableOpacity
-              onPress={() => router.back()}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: theme.colors.primary + "20",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Ionicons
-                name="arrow-back"
-                size={24}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-            <ThemedText variant="2xl" weight="bold">
-              {t("budgets.edit")}
-            </ThemedText>
-          </ThemedView>
-
-          <ThemedText
-            variant="sm"
-            weight="medium"
-            style={{ marginBottom: theme.spacing.xs }}
-          >
+          <ThemedText variant="sm" weight="medium" style={{ marginBottom: theme.spacing.xs }}>
             {t("finance.category")}
           </ThemedText>
           <Controller
@@ -290,21 +284,14 @@ export default function BudgetEdit() {
             )}
           />
           {errors.limit && (
-            <ThemedText
-              variant="xs"
-              style={{ color: theme.colors.destructive }}
-            >
+            <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
               {errors.limit.message}
             </ThemedText>
           )}
 
           <Spacer height={theme.spacing.lg} />
 
-          <ThemedText
-            variant="sm"
-            weight="medium"
-            style={{ marginBottom: theme.spacing.xs }}
-          >
+          <ThemedText variant="sm" weight="medium" style={{ marginBottom: theme.spacing.xs }}>
             {t("budgets.period_type")}
           </ThemedText>
           <Controller
@@ -335,12 +322,7 @@ export default function BudgetEdit() {
             borderTopColor: theme.colors.border,
           }}
         >
-          <Button
-            size="lg"
-            disabled={isSubmitting}
-            isFullWidth
-            onPress={handleSubmit(onSubmit)}
-          >
+          <Button size="lg" disabled={isSubmitting} isFullWidth onPress={handleSubmit(onSubmit)}>
             {isSubmitting ? t("common.loading") : t("common.save")}
           </Button>
         </ThemedView>

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { localAuthService } from '@/services/auth/local-auth.service';
-import { useSession } from '@/features/auth/hooks/use-session';
+import { useState, useEffect } from "react";
+import { localAuthService } from "@/services/auth/local-auth.service";
+import { useSession } from "@/features/auth/hooks/use-session";
 
 export function useBiometricAuth() {
   const { isBiometricEnabled, toggleBiometric } = useSession();

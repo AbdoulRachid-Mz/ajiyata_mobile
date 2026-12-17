@@ -1,13 +1,8 @@
 // src/app/auth/forgot-password.tsx
 
 import React, { useState } from "react";
-import {
-  View,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-} from "react-native";
+import { backIconName } from "@/lib/rtl";
+import { View, TouchableOpacity, KeyboardAvoidingView, Platform, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -53,7 +48,7 @@ export default function ForgotPasswordScreen() {
     if (response.success) {
       setIsSent(true);
     } else {
-      Alert.alert(t('common.error'), response.error || t('auth.login_failed'));
+      Alert.alert(t("common.error"), response.error || t("auth.login_failed"));
     }
   };
 
@@ -65,14 +60,20 @@ export default function ForgotPasswordScreen() {
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
       >
         <View style={{ flex: 1, padding: theme.spacing.lg }}>
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: theme.spacing.lg, backgroundColor: theme.colors.primary + "20",
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={{
+              marginBottom: theme.spacing.lg,
+              backgroundColor: theme.colors.primary + "20",
               width: 50,
               height: 50,
               borderRadius: 25,
               padding: 8,
               justifyContent: "center",
-              alignItems: "center", }}>
-            <Ionicons name="arrow-back" size={24} color={theme.colors.foreground} />
+              alignItems: "center",
+            }}
+          >
+            <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
           </TouchableOpacity>
 
           <View style={{ marginBottom: theme.spacing.xl }}>
@@ -91,37 +92,53 @@ export default function ForgotPasswordScreen() {
               <Ionicons name="key-outline" size={50} color={theme.colors.primary} />
             </LinearGradient>
             <ThemedText variant="3xl" weight="bold" style={{ textAlign: "center" }}>
-              {t('auth.forgot_password_title')}
+              {t("auth.forgot_password_title")}
             </ThemedText>
-            <ThemedText variant="base" color="mutedForeground" style={{ textAlign: "center", marginTop: 8 }}>
-              {t('auth.forgot_password_subtitle')}
+            <ThemedText
+              variant="base"
+              color="mutedForeground"
+              style={{ textAlign: "center", marginTop: 8 }}
+            >
+              {t("auth.forgot_password_subtitle")}
             </ThemedText>
           </View>
 
           {isSent ? (
-            <Card style={{ padding: theme.spacing.xl, borderRadius: theme.borderRadius.xl, alignItems: "center" }}>
-              <View style={{
-                width: 100,
-                height: 100,
-                borderRadius: 50,
-                backgroundColor: theme.financialColors.income + "20",
-                justifyContent: "center",
+            <Card
+              style={{
+                padding: theme.spacing.xl,
+                borderRadius: theme.borderRadius.xl,
                 alignItems: "center",
-                marginBottom: theme.spacing.lg,
-              }}>
+              }}
+            >
+              <View
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: 50,
+                  backgroundColor: theme.financialColors.income + "20",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  marginBottom: theme.spacing.lg,
+                }}
+              >
                 <Ionicons name="checkmark-circle" size={60} color={theme.financialColors.income} />
               </View>
               <ThemedText variant="2xl" weight="bold" style={{ textAlign: "center" }}>
-                {t('auth.email_sent')}
+                {t("auth.email_sent")}
               </ThemedText>
-              <ThemedText variant="sm" color="mutedForeground" style={{ textAlign: "center", marginTop: theme.spacing.sm }}>
-                {t('auth.check_email')}
+              <ThemedText
+                variant="sm"
+                color="mutedForeground"
+                style={{ textAlign: "center", marginTop: theme.spacing.sm }}
+              >
+                {t("auth.check_email")}
               </ThemedText>
               <Button
                 style={{ marginTop: theme.spacing.xl, borderRadius: theme.borderRadius.xl }}
                 onPress={() => router.push("/auth/login")}
               >
-                {t('auth.back_to_login')}
+                {t("auth.back_to_login")}
               </Button>
             </Card>
           ) : (
@@ -131,8 +148,8 @@ export default function ForgotPasswordScreen() {
                 name="email"
                 render={({ field: { onChange, value } }) => (
                   <TextInput
-                    label={t('auth.email')}
-                    placeholder={t('auth.email_placeholder')}
+                    label={t("auth.email")}
+                    placeholder={t("auth.email_placeholder")}
                     value={value}
                     onChangeText={onChange}
                     keyboardType="email-address"
@@ -162,7 +179,7 @@ export default function ForgotPasswordScreen() {
               )}
               {/* spacer */}
               <Spacer height={theme.spacing.lg} />
-              
+
               {/* button */}
               <Button
                 size="lg"
@@ -171,7 +188,7 @@ export default function ForgotPasswordScreen() {
                 isFullWidth
                 style={{ borderRadius: theme.borderRadius.xl, flex: 1 }}
               >
-                {isLoading ? t('common.loading') : t('auth.send_reset_link')}
+                {isLoading ? t("common.loading") : t("auth.send_reset_link")}
               </Button>
             </Card>
           )}

@@ -1,12 +1,6 @@
 // src/app/(tabs)/goals.tsx
 
-import React, {
-  useRef,
-  useState,
-  useMemo,
-  useCallback,
-  useEffect,
-} from "react";
+import React, { useRef, useState, useMemo, useCallback, useEffect } from "react";
 import {
   View,
   Alert,
@@ -20,13 +14,7 @@ import {
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import {
-  format,
-  isToday,
-  isYesterday,
-  parseISO,
-  differenceInDays,
-} from "date-fns";
+import { format, isToday, isYesterday, parseISO, differenceInDays } from "date-fns";
 import { fr } from "date-fns/locale";
 
 import SafeAreaView from "@/components/ui/safe-area-view";
@@ -40,7 +28,8 @@ import { useAppStore } from "@/stores/app-store";
 import { useUIStore } from "@/stores/ui-store";
 import {
   useSavingGoals,
-  useUpdateSavingGoal,
+  useContributeToSavingGoal,
+  useWithdrawFromSavingGoal,
   useDeleteSavingGoal,
   useCreateSavingGoal,
 } from "@/features/saving-goals/hooks";
@@ -49,10 +38,7 @@ import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
 import { SavingGoalWithRelations } from "@/types";
 import { ScrollView, TextInput } from "@/components/ui";
 import Toast from "react-native-toast-message";
-import {
-  goalIntelligence,
-  GoalSuggestion,
-} from "@/services/goal-intelligence.service";
+import { goalIntelligence, GoalSuggestion } from "@/services/goal-intelligence.service";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
 import { Storage } from "@/lib/storage";
 import { useTranslation } from "react-i18next";
@@ -87,8 +73,9 @@ export default function GoalsScreen() {
 
   // Données
   const { data: goalsResult, isLoading, refetch } = useSavingGoals(accountId);
-  const updateGoal = useUpdateSavingGoal();
-  const deleteGoal = useDeleteSavingGoal();
+  const contributeToGoal = useContributeToSavingGoal();
+  const withdrawFromGoal = useWithdrawFromSavingGoal();
+  const deleteGoal = useDeleteSavingGoal(accountId);
   const createGoal = useCreateSavingGoal();
 
   // Modal
@@ -96,6 +83,7 @@ export default function GoalsScreen() {
   const [modalType, setModalType] = useState<"add" | "withdraw">("add");
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
   const [amountInput, setAmountInput] = useState("");
+  const [fundsIdempotencyKey, setFundsIdempotencyKey] = useState("");
 
   // Suggestions
   const [suggestions, setSuggestions] = useState<GoalSuggestion[]>([]);
@@ -174,9 +162,7 @@ export default function GoalsScreen() {
         Toast.show({ type: "success", text1: t("goals.create_success") });
 
         // Retirer la suggestion
-        setSuggestions((prev) =>
-          prev.filter((s) => s.title !== suggestion.title),
-        );
+        setSuggestions((prev) => prev.filter((s) => s.title !== suggestion.title));
         if (suggestions.length <= 1) {
           setShowSuggestions(false);
         }
@@ -187,7 +173,7 @@ export default function GoalsScreen() {
         Toast.show({ type: "error", text1: t("errors.create_failed") });
       }
     },
-    [currentAccount, createGoal, refetch, t, suggestions.length],
+    [currentAccount, createGoal, refetch, t, suggestions.length]
   );
 
   // Gestion du scroll
@@ -204,7 +190,7 @@ export default function GoalsScreen() {
       }
       lastScrollY.current = currentScrollY;
     },
-    [setTabBarVisible],
+    [setTabBarVisible]
   );
 
   // Transform goals with relations et tri
@@ -226,19 +212,14 @@ export default function GoalsScreen() {
               currency: currentAccount.currency,
             }
           : null,
-        priorityScore:
-          g.status === "active" ? 0 : g.status === "paused" ? 1 : 2,
-        daysUntilDeadline: g.deadline
-          ? differenceInDays(new Date(g.deadline), now)
-          : null,
+        priorityScore: g.status === "active" ? 0 : g.status === "paused" ? 1 : 2,
+        daysUntilDeadline: g.deadline ? differenceInDays(new Date(g.deadline), now) : null,
       }))
       .sort((a, b) => {
         if (a.priorityScore !== b.priorityScore) {
           return a.priorityScore - b.priorityScore;
         }
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }) as SavingGoalWithRelations[];
   }, [goalsResult, currentAccount]);
 
@@ -264,9 +245,7 @@ export default function GoalsScreen() {
 
     filteredGoals.forEach((goal) => {
       const dateObj =
-        typeof goal.createdAt === "string"
-          ? parseISO(goal.createdAt)
-          : new Date(goal.createdAt);
+        typeof goal.createdAt === "string" ? parseISO(goal.createdAt) : new Date(goal.createdAt);
 
       let dateKey = "";
 
@@ -304,24 +283,12 @@ export default function GoalsScreen() {
   // Statistiques
   const stats = useMemo(() => {
     const total = goalsWithRelations.length;
-    const active = goalsWithRelations.filter(
-      (g) => g.status === "active",
-    ).length;
-    const completed = goalsWithRelations.filter(
-      (g) => g.status === "completed",
-    ).length;
-    const paused = goalsWithRelations.filter(
-      (g) => g.status === "paused",
-    ).length;
+    const active = goalsWithRelations.filter((g) => g.status === "active").length;
+    const completed = goalsWithRelations.filter((g) => g.status === "completed").length;
+    const paused = goalsWithRelations.filter((g) => g.status === "paused").length;
 
-    const totalTarget = goalsWithRelations.reduce(
-      (sum, g) => sum + Number(g.targetAmount || 0),
-      0,
-    );
-    const totalSaved = goalsWithRelations.reduce(
-      (sum, g) => sum + Number(g.currentAmount || 0),
-      0,
-    );
+    const totalTarget = goalsWithRelations.reduce((sum, g) => sum + Number(g.targetAmount || 0), 0);
+    const totalSaved = goalsWithRelations.reduce((sum, g) => sum + Number(g.currentAmount || 0), 0);
 
     return { total, active, completed, paused, totalTarget, totalSaved };
   }, [goalsWithRelations]);
@@ -332,34 +299,33 @@ export default function GoalsScreen() {
   };
 
   const handleDelete = (id: string) => {
-    Alert.alert(
-      t("goals.delete_title"),
-      t("goals.delete_confirm"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.delete"),
-          style: "destructive",
-          onPress: () => {
-            deleteGoal.mutate(id);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            refetch();
-          },
+    Alert.alert(t("goals.delete_title"), t("goals.delete_confirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: () => {
+          deleteGoal.mutate(id);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          refetch();
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const openFundsModal = (id: string, type: "add" | "withdraw") => {
     setSelectedGoalId(id);
     setModalType(type);
     setAmountInput("");
+    // One idempotency key per modal session: a double-tap/retry of the
+    // same operation cannot double-apply (Phase F ledger).
+    setFundsIdempotencyKey(generateUUID());
     setIsModalOpen(true);
   };
 
-  const handleConfirmFunds = () => {
+  const handleConfirmFunds = async () => {
     if (!selectedGoalId || !amountInput) return;
-    const amount = parseFloat(amountInput);
+    const amount = Number(amountInput.replace(",", "."));
     if (isNaN(amount) || amount <= 0) {
       Alert.alert(t("common.error"), t("errors.invalid_amount"));
       return;
@@ -368,21 +334,29 @@ export default function GoalsScreen() {
     const goal = goalsWithRelations?.find((g: SavingGoalWithRelations) => g.id === selectedGoalId);
     if (!goal) return;
 
-    let newAmount = goal.currentAmount;
-    if (modalType === "add") {
-      newAmount += amount;
-    } else {
-      newAmount = Math.max(0, newAmount - amount);
+    try {
+      const variables = {
+        goalId: selectedGoalId,
+        amount,
+        idempotencyKey: fundsIdempotencyKey || undefined,
+        scopeAccountId: goal.accountId,
+      };
+      if (modalType === "add") {
+        await contributeToGoal.mutateAsync(variables);
+      } else {
+        await withdrawFromGoal.mutateAsync(variables);
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setIsModalOpen(false);
+      refetch();
+    } catch (error: any) {
+      console.error("Savings ledger operation failed:", error);
+      const message =
+        error?.message === "INSUFFICIENT_GOAL_BALANCE" || error?.message === "GOAL_COMPLETED"
+          ? t("errors.invalid_amount")
+          : t("common.error");
+      Alert.alert(t("common.error"), message);
     }
-
-    updateGoal.mutate({
-      goalId: selectedGoalId,
-      data: { currentAmount: newAmount },
-    });
-
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setIsModalOpen(false);
-    refetch();
   };
 
   const statusTabs: {
@@ -441,17 +415,13 @@ export default function GoalsScreen() {
                 borderRadius: 20,
                 justifyContent: "center",
                 alignItems: "center",
-                backgroundColor: showSearch
-                  ? theme.colors.primary + "20"
-                  : "transparent",
+                backgroundColor: showSearch ? theme.colors.primary + "20" : "transparent",
               }}
             >
               <Ionicons
                 name="search-outline"
                 size={22}
-                color={
-                  showSearch ? theme.colors.primary : theme.colors.foreground
-                }
+                color={showSearch ? theme.colors.primary : theme.colors.foreground}
               />
             </TouchableOpacity>
             <TouchableOpacity
@@ -490,11 +460,7 @@ export default function GoalsScreen() {
                 paddingVertical: theme.spacing.xs,
               }}
             >
-              <Ionicons
-                name="search"
-                size={20}
-                color={theme.colors.mutedForeground}
-              />
+              <Ionicons name="search" size={20} color={theme.colors.mutedForeground} />
               <NativeTextInput
                 style={{
                   flex: 1,
@@ -511,11 +477,7 @@ export default function GoalsScreen() {
               />
               {searchQuery.length > 0 && (
                 <TouchableOpacity onPress={() => setSearchQuery("")}>
-                  <Ionicons
-                    name="close-circle"
-                    size={20}
-                    color={theme.colors.mutedForeground}
-                  />
+                  <Ionicons name="close-circle" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               )}
             </View>
@@ -566,19 +528,12 @@ export default function GoalsScreen() {
               <Ionicons
                 name={tab.icon as any}
                 size={16}
-                color={
-                  statusFilter === tab.value
-                    ? "#fff"
-                    : theme.colors.mutedForeground
-                }
+                color={statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground}
               />
               <ThemedText
                 variant="sm"
                 style={{
-                  color:
-                    statusFilter === tab.value
-                      ? "#fff"
-                      : theme.colors.mutedForeground,
+                  color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
                   fontWeight: statusFilter === tab.value ? "600" : "400",
                 }}
               >
@@ -588,9 +543,7 @@ export default function GoalsScreen() {
                 <View
                   style={{
                     backgroundColor:
-                      statusFilter === tab.value
-                        ? "rgba(255,255,255,0.2)"
-                        : theme.colors.muted,
+                      statusFilter === tab.value ? "rgba(255,255,255,0.2)" : theme.colors.muted,
                     borderRadius: 10,
                     paddingHorizontal: 6,
                     paddingVertical: 1,
@@ -601,10 +554,7 @@ export default function GoalsScreen() {
                   <ThemedText
                     variant="xs"
                     style={{
-                      color:
-                        statusFilter === tab.value
-                          ? "#fff"
-                          : theme.colors.mutedForeground,
+                      color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
                     }}
                   >
                     {tab.count}
@@ -647,11 +597,7 @@ export default function GoalsScreen() {
                   💡 {t("goals.suggestions")}
                 </ThemedText>
                 <TouchableOpacity onPress={() => setShowSuggestions(false)}>
-                  <Ionicons
-                    name="close"
-                    size={20}
-                    color={theme.colors.mutedForeground}
-                  />
+                  <Ionicons name="close" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
 
@@ -691,10 +637,7 @@ export default function GoalsScreen() {
                       borderRadius: theme.borderRadius.sm,
                     }}
                   >
-                    <ThemedText
-                      variant="xs"
-                      style={{ color: "#fff", fontWeight: "600" }}
-                    >
+                    <ThemedText variant="xs" style={{ color: "#fff", fontWeight: "600" }}>
                       {t("common.create")}
                     </ThemedText>
                   </TouchableOpacity>
@@ -706,11 +649,7 @@ export default function GoalsScreen() {
                   onPress={() => setShowSuggestions(false)}
                   style={{ marginTop: theme.spacing.sm }}
                 >
-                  <ThemedText
-                    variant="xs"
-                    color="mutedForeground"
-                    style={{ textAlign: "center" }}
-                  >
+                  <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>
                     {t("common.see_all")} ({suggestions.length})
                   </ThemedText>
                 </TouchableOpacity>
@@ -772,20 +711,10 @@ export default function GoalsScreen() {
                 marginBottom: theme.spacing.lg,
               }}
             >
-              <Ionicons
-                name="trophy-outline"
-                size={40}
-                color={theme.colors.primary}
-              />
+              <Ionicons name="trophy-outline" size={40} color={theme.colors.primary} />
             </View>
-            <ThemedText
-              variant="xl"
-              weight="bold"
-              style={{ marginBottom: 8, textAlign: "center" }}
-            >
-              {searchQuery
-                ? t("goals.no_results")
-                : t("goals.no_goals")}
+            <ThemedText variant="xl" weight="bold" style={{ marginBottom: 8, textAlign: "center" }}>
+              {searchQuery ? t("goals.no_results") : t("goals.no_goals")}
             </ThemedText>
             <ThemedText
               color="mutedForeground"
@@ -834,7 +763,8 @@ export default function GoalsScreen() {
                   {title}
                 </ThemedText>
                 <ThemedText variant="xs" color="mutedForeground">
-                  {count} {t("goals.goal")}{count > 1 ? "s" : ""}
+                  {count} {t("goals.goal")}
+                  {count > 1 ? "s" : ""}
                 </ThemedText>
               </View>
             )}
@@ -890,14 +820,8 @@ export default function GoalsScreen() {
         {/* Modal Add/Withdraw Funds */}
         <Modal visible={isModalOpen} onClose={() => setIsModalOpen(false)}>
           <ThemedView style={{ padding: theme.spacing.lg }}>
-            <ThemedText
-              variant="lg"
-              weight="bold"
-              style={{ marginBottom: theme.spacing.md }}
-            >
-              {modalType === "add"
-                ? t("goals.add_funds_title")
-                : t("goals.withdraw_title")}
+            <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
+              {modalType === "add" ? t("goals.add_funds_title") : t("goals.withdraw_title")}
             </ThemedText>
             <TextInput
               label={t("finance.amount")}
@@ -907,12 +831,8 @@ export default function GoalsScreen() {
               onChangeText={setAmountInput}
               style={{ marginBottom: theme.spacing.lg }}
             />
-            <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
-              <Button
-                variant="outline"
-                style={{ flex: 1 }}
-                onPress={() => setIsModalOpen(false)}
-              >
+            <View style={{ flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
+              <Button variant="outline" style={{ flex: 1 }} onPress={() => setIsModalOpen(false)}>
                 {t("common.cancel")}
               </Button>
               <Button style={{ flex: 1 }} onPress={handleConfirmFunds}>

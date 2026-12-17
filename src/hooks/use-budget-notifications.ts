@@ -1,81 +1,78 @@
-import { useEffect } from 'react';
-import { useNotifications } from '@/contexts/notification-context';
-import { useBudgets } from '@/features/budgets/hooks';
-import { useAppStore } from '@/stores/app-store';
-import { formatCurrency } from '@/lib/formatters/currency';
-import { useSavingGoals } from '@/features/saving-goals/hooks';
-import { isExpoGo } from '@/configs/notifications';
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { useBudgets } from "@/features/budgets/hooks";
+import { useAppStore } from "@/stores/app-store";
+import { formatCurrency } from "@/lib/formatters/currency";
+import { useSavingGoals } from "@/features/saving-goals/hooks";
+import { isExpoGo } from "@/configs/notifications";
+import { notificationScheduler } from "@/services/notification-scheduler.service";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
 
+/**
+ * Budget alerts (Phase G): emits warning/exceeded notifications through
+ * the scheduler, deduplicated per budget+level+period via persisted
+ * fired keys — re-renders and restarts never re-alert.
+ */
 export const useBudgetNotifications = () => {
-  const { currentAccount } = useAppStore();
-  const { data: budgetResult } = useBudgets(currentAccount?.id || '');
+  const { t } = useTranslation();
+  const currentAccount = useAppStore((s) => s.currentAccount);
+  const { data: budgetResult } = useBudgets(currentAccount?.id || "");
   const budgets = budgetResult?.data || (Array.isArray(budgetResult) ? budgetResult : []);
-  const { sendNotification, isExpoGo: isExpoGoContext } = useNotifications();
 
   useEffect(() => {
-    if (isExpoGo || isExpoGoContext) return;
+    if (isExpoGo) return;
     if (!budgets || budgets.length === 0) return;
 
-    budgets.forEach(budget => {
-      const spent = budget.spent || 0;
-      const limit = budget.limit || 0;
-      
-      if (spent > limit) {
-        const percentage = ((spent / limit) * 100).toFixed(0);
-        sendNotification({
-          title: '⚠️ Budget dépassé !',
-          body: `Le budget a été dépassé de ${percentage}%`,
-          data: {
-            type: 'budget_alert',
-            budgetId: budget.id,
-            categoryId: budget.categoryId,
-          },
-          categoryIdentifier: 'budget_alert',
-        });
-      } else if (spent > limit * 0.8) {
-        const percentage = ((spent / limit) * 100).toFixed(0);
-        sendNotification({
-          title: '⚡ Budget presque atteint',
-          body: `Vous avez utilisé ${percentage}% de votre budget`,
-          data: {
-            type: 'budget_warning',
-            budgetId: budget.id,
-            categoryId: budget.categoryId,
-          },
-          categoryIdentifier: 'budget_warning',
-        });
-      }
-    });
-  }, [budgets, sendNotification, isExpoGoContext]);
+    void notificationScheduler
+      .emitBudgetAlerts(
+        budgets.map((budget: any) => ({
+          id: budget.id,
+          categoryName: budget.category
+            ? resolveCategoryLabel(budget.category, t)
+            : budget.categoryId,
+          spent: Number(budget.spent) || 0,
+          limit: Number(budget.limit) || 0,
+          periodStart: budget.startDate,
+        }))
+      )
+      .catch((error) => console.error("Budget alerts failed:", error));
+  }, [budgets, t]);
 };
 
+/**
+ * Savings notifications (Phase G): goal-achieved alerts are emitted once
+ * per goal+target (persisted dedupe), and the savings reminder is a
+ * single reconciled daily notification instead of one per goal.
+ */
 export const useSavingsNotifications = () => {
-  const { currentAccount } = useAppStore();
-  const { data: goalsResult } = useSavingGoals(currentAccount?.id || '');
+  const currentAccount = useAppStore((s) => s.currentAccount);
+  const reminderEnabled = useAppStore((s) => s.reminderEnabled);
+  const userId = useAppStore((s) => s.currentUser?.id ?? null);
+  const { data: goalsResult } = useSavingGoals(currentAccount?.id || "");
   const goals = goalsResult?.data || (Array.isArray(goalsResult) ? goalsResult : []);
-  const { scheduleNotification, isExpoGo: isExpoGoContext } = useNotifications();
 
   useEffect(() => {
-    if (isExpoGo || isExpoGoContext) return;
+    if (isExpoGo) return;
+
+    void notificationScheduler
+      .reconcileSavingsReminder({ enabled: reminderEnabled, userId })
+      .catch((error) => console.error("Savings reminder reconciliation failed:", error));
+
     if (!goals || goals.length === 0) return;
-
-    goals.forEach(goal => {
-      if (goal.status === 'active') {
-        scheduleNotification({
-          title: '💾 Rappel épargne',
-          body: `N'oubliez pas d'épargner pour "${goal.title}" (${formatCurrency(goal.currentAmount)}/${formatCurrency(goal.targetAmount)})`,
-          data: {
-            type: 'savings_reminder',
-            goalId: goal.id,
-          },
-          trigger: {
-            hour: 20,
-            minute: 0,
-            repeats: true,
-          },
-        });
+    for (const goal of goals as any[]) {
+      if (goal.status === "completed") {
+        void notificationScheduler
+          .emitGoalAchieved({
+            id: goal.id,
+            title: goal.title,
+            targetAmount: Number(goal.targetAmount) || 0,
+            amountLabel: formatCurrency(
+              Number(goal.currentAmount) || 0,
+              goal.account?.currency || "XOF"
+            ),
+          })
+          .catch((error) => console.error("Goal achieved alert failed:", error));
       }
-    });
-
-  }, [goals, scheduleNotification, isExpoGoContext]);
+    }
+  }, [goals, reminderEnabled, userId]);
 };

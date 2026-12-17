@@ -1,6 +1,7 @@
 // src/app/auth/register.tsx
 
 import Button from "@/components/ui/button";
+import { backIconName } from "@/lib/rtl";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
 import TextInput from "@/components/ui/text-input";
@@ -22,6 +23,8 @@ import {
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
 import { Image } from "@/components/ui";
+import Toast from "react-native-toast-message";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const registerSchema = z
   .object({
@@ -50,6 +53,7 @@ export default function RegisterScreen() {
   const {
     control,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -61,15 +65,19 @@ export default function RegisterScreen() {
     },
   });
 
+  const handleSkipAuth = async () => {
+    await AsyncStorage.setItem("hasCompletedOnboarding", "true");
+    router.replace("/(tabs)/dashboard");
+  };
+
   const handleGoogleLogin = async () => {
     const response = await loginWithGoogle();
     if (response.success) {
+      await AsyncStorage.setItem("hasCompletedOnboarding", "true");
       router.replace("/(tabs)/dashboard");
     } else {
-      Alert.alert(
-        t("common.error"),
-        response.error || t("auth.google_login_failed"),
-      );
+      const msg = response.error || t("auth.google_login_failed");
+      Toast.show({ type: "error", text1: t("common.error"), text2: msg });
     }
   };
 
@@ -81,9 +89,12 @@ export default function RegisterScreen() {
     });
 
     if (response.success) {
+      await AsyncStorage.setItem("hasCompletedOnboarding", "true");
       router.replace("/(tabs)/dashboard");
     } else {
-      Alert.alert(t("common.error"), response.error || t("common.error"));
+      const msg = response.error || t("common.error");
+      setError("email", { type: "manual", message: msg });
+      Toast.show({ type: "error", text1: t("common.error"), text2: msg });
     }
   };
 
@@ -98,25 +109,26 @@ export default function RegisterScreen() {
           contentContainerStyle={{ flexGrow: 1, padding: theme.spacing.lg }}
           showsVerticalScrollIndicator={false}
         >
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{
-              marginBottom: theme.spacing.lg,
-              backgroundColor: theme.colors.primary + "20",
-              width: 50,
-              height: 50,
-              borderRadius: 25,
-              padding: 8,
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Ionicons
-              name="arrow-back"
-              size={24}
-              color={theme.colors.foreground}
-            />
-          </TouchableOpacity>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: theme.spacing.lg }}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={{
+                backgroundColor: theme.colors.primary + "20",
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleSkipAuth} style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+              <ThemedText variant="sm" weight="semibold" style={{ color: theme.colors.primary }}>
+                {t("auth.skip", "Passer")}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
 
           <View
             style={{
@@ -124,19 +136,13 @@ export default function RegisterScreen() {
               marginTop: theme.spacing.md,
             }}
           >
-            <View
-              style={{ alignItems: "center", marginBottom: theme.spacing.md }}
-            >
+            <View style={{ alignItems: "center", marginBottom: theme.spacing.md }}>
               <Image
                 source={require("@/assets/primary.png")}
                 style={{ width: "90%", height: 180, borderRadius: 12 }}
               />
             </View>
-            <ThemedText
-              variant="3xl"
-              weight="bold"
-              style={{ textAlign: "center" }}
-            >
+            <ThemedText variant="3xl" weight="bold" style={{ textAlign: "center" }}>
               {t("auth.register_title")}
             </ThemedText>
             <ThemedText
@@ -159,15 +165,11 @@ export default function RegisterScreen() {
               }}
               isFullWidth={true}
             >
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
-              >
-                <Ionicons
-                  name="logo-google"
-                  size={30}
-                  color={theme.colors.foreground}
-                />
-                <ThemedText style={{ fontSize: theme.typography["xl"] }} weight="semibold">{t("auth.google")}</ThemedText>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Ionicons name="logo-google" size={30} color={theme.colors.foreground} />
+                <ThemedText style={{ fontSize: theme.typography["xl"] }} weight="semibold">
+                  {t("auth.google")}
+                </ThemedText>
               </View>
             </Button>
 
@@ -249,11 +251,7 @@ export default function RegisterScreen() {
                   error={!!errors.email}
                   style={{ marginBottom: theme.spacing.sm }}
                   leftIcon={
-                    <Ionicons
-                      name="mail-outline"
-                      size={20}
-                      color={theme.colors.mutedForeground}
-                    />
+                    <Ionicons name="mail-outline" size={20} color={theme.colors.mutedForeground} />
                   }
                 />
               )}
@@ -290,9 +288,7 @@ export default function RegisterScreen() {
                     />
                   }
                   rightIcon={
-                    <TouchableOpacity
-                      onPress={() => setShowPassword(!showPassword)}
-                    >
+                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                       <Ionicons
                         name={showPassword ? "eye-outline" : "eye-off-outline"}
                         size={20}
@@ -335,17 +331,9 @@ export default function RegisterScreen() {
                     />
                   }
                   rightIcon={
-                    <TouchableOpacity
-                      onPress={() =>
-                        setShowConfirmPassword(!showConfirmPassword)
-                      }
-                    >
+                    <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
                       <Ionicons
-                        name={
-                          showConfirmPassword
-                            ? "eye-outline"
-                            : "eye-off-outline"
-                        }
+                        name={showConfirmPassword ? "eye-outline" : "eye-off-outline"}
                         size={20}
                         color={theme.colors.mutedForeground}
                       />
@@ -388,9 +376,7 @@ export default function RegisterScreen() {
               marginTop: theme.spacing.xl,
             }}
           >
-            <ThemedText color="mutedForeground">
-              {t("auth.has_account")}{" "}
-            </ThemedText>
+            <ThemedText color="mutedForeground">{t("auth.has_account")} </ThemedText>
             <TouchableOpacity onPress={() => router.push("/auth/login")}>
               <ThemedText color="primary" weight="bold">
                 {t("auth.sign_in")}

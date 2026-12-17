@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import type { NewUser, User } from "@/types";
 import { eq } from "drizzle-orm";
+import { enqueueSyncEvent } from "@/features/sync/enqueue";
 
 export const userRepository = {
   async create(newUser: NewUser): Promise<User> {
@@ -9,14 +10,13 @@ export const userRepository = {
       .insert(users)
       .values(newUser as any)
       .returning();
-    return created as User;
+    const result = created as User;
+    await enqueueSyncEvent("users", result.id, "create", result as any);
+    return result;
   },
 
   async getById(userId: string): Promise<User | null> {
-    const [user] = (await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))) as User[];
+    const [user] = (await db.select().from(users).where(eq(users.id, userId))) as User[];
     return user || null;
   },
 
@@ -26,6 +26,10 @@ export const userRepository = {
       .set({ ...updates, updatedAt: new Date(), syncStatus: "pending" } as any)
       .where(eq(users.id, userId))
       .returning();
-    return updated as User | null;
+    const result = updated as User | null;
+    if (result) {
+      await enqueueSyncEvent("users", result.id, "update", result as any);
+    }
+    return result;
   },
 };

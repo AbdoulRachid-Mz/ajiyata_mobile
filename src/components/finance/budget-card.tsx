@@ -3,10 +3,7 @@
 import React, { useRef } from "react";
 import { View, StyleSheet, TouchableOpacity, Animated } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  Swipeable,
-  GestureHandlerRootView,
-} from "react-native-gesture-handler";
+import { Swipeable, GestureHandlerRootView } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
 
 import Card from "@/components/ui/card";
@@ -14,6 +11,7 @@ import ThemedText from "@/components/ui/text";
 import { useTheme } from "@/contexts/theme-context";
 import { formatCurrency } from "@/lib/formatters/currency";
 import { Budget, BudgetWithRelations, Category } from "@/types";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
 import { useTranslation } from "react-i18next";
 
 interface BudgetCardProps {
@@ -51,18 +49,14 @@ export const BudgetCard = ({
   };
 
   // Render des actions de swipe
-  const renderRightActions = (
-    progress: Animated.AnimatedInterpolation<number>,
-  ) => {
+  const renderRightActions = (progress: Animated.AnimatedInterpolation<number>) => {
     const translateX = progress.interpolate({
       inputRange: [0, 1],
       outputRange: [120, 0],
     });
 
     return (
-      <Animated.View
-        style={[styles.swipeActionsContainer, { transform: [{ translateX }] }]}
-      >
+      <Animated.View style={[styles.swipeActionsContainer, { transform: [{ translateX }] }]}>
         <TouchableOpacity
           style={[styles.swipeAction, styles.duplicateAction]}
           onPress={() => {
@@ -117,23 +111,9 @@ export const BudgetCard = ({
   const renderStatus = () => {
     if (budget.status === "completed") {
       return (
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: theme.colors.muted },
-          ]}
-        >
-          <Ionicons
-            name="flag-outline"
-            size={14}
-            color={theme.colors.mutedForeground}
-          />
-          <ThemedText
-            style={[
-              styles.statusText,
-              { color: theme.colors.mutedForeground },
-            ]}
-          >
+        <View style={[styles.statusBadge, { backgroundColor: theme.colors.muted }]}>
+          <Ionicons name="flag-outline" size={14} color={theme.colors.mutedForeground} />
+          <ThemedText style={[styles.statusText, { color: theme.colors.mutedForeground }]}>
             {t("budgets.completed")}
           </ThemedText>
         </View>
@@ -142,17 +122,9 @@ export const BudgetCard = ({
 
     if (isExceeded) {
       return (
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: theme.colors.destructive },
-          ]}
-        >
+        <View style={[styles.statusBadge, { backgroundColor: theme.colors.destructive }]}>
           <Ionicons name="alert-circle" size={14} color="#fff" />
-          <ThemedText
-            style={styles.statusText}
-            color="destructiveForeground"
-          >
+          <ThemedText style={styles.statusText} color="destructiveForeground">
             {t("budgets.exceeded")}
           </ThemedText>
         </View>
@@ -161,17 +133,9 @@ export const BudgetCard = ({
 
     if (isNearLimit) {
       return (
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: theme.financialColors.budget },
-          ]}
-        >
+        <View style={[styles.statusBadge, { backgroundColor: theme.financialColors.budget }]}>
           <Ionicons name="warning" size={14} color="#fff" />
-          <ThemedText
-            style={styles.statusText}
-            color="primaryForeground"
-          >
+          <ThemedText style={styles.statusText} color="primaryForeground">
             {t("budgets.near_limit")}
           </ThemedText>
         </View>
@@ -179,17 +143,9 @@ export const BudgetCard = ({
     }
 
     return (
-      <View
-        style={[
-          styles.statusBadge,
-          { backgroundColor: theme.financialColors.saving },
-        ]}
-      >
+      <View style={[styles.statusBadge, { backgroundColor: theme.financialColors.saving }]}>
         <Ionicons name="checkmark-circle" size={14} color="#fff" />
-        <ThemedText
-          style={styles.statusText}
-          color="primaryForeground"
-        >
+        <ThemedText style={styles.statusText} color="primaryForeground">
           {t("budgets.on_track")}
         </ThemedText>
       </View>
@@ -205,11 +161,7 @@ export const BudgetCard = ({
         rightThreshold={40}
         friction={2}
       >
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handlePress}
-          disabled={!onPress}
-        >
+        <TouchableOpacity activeOpacity={0.7} onPress={handlePress} disabled={!onPress}>
           <Card style={{ ...styles.container, marginBottom: 12 }}>
             {/* En-tête */}
             <View style={styles.header}>
@@ -218,22 +170,16 @@ export const BudgetCard = ({
                   style={[
                     styles.categoryColor,
                     {
-                      backgroundColor:
-                        category?.color || theme.financialColors.budget,
+                      backgroundColor: category?.color || theme.financialColors.budget,
                     },
                   ]}
                 />
                 <ThemedText weight="semibold" style={{ fontSize: 16 }}>
-                  {category?.name || t("common.unknown")}
+                  {category ? resolveCategoryLabel(category, t) : t("common.unknown")}
                 </ThemedText>
               </View>
               <View style={styles.headerRight}>
-                <View
-                  style={[
-                    styles.periodBadge,
-                    { backgroundColor: theme.colors.muted },
-                  ]}
-                >
+                <View style={[styles.periodBadge, { backgroundColor: theme.colors.muted }]}>
                   <ThemedText variant="xs" color="mutedForeground">
                     {budget.period === "daily"
                       ? t("budgets.daily")
@@ -269,10 +215,7 @@ export const BudgetCard = ({
                   {t("budgets.spent")}
                 </ThemedText>
                 <ThemedText weight="semibold">
-                  {formatCurrency(
-                    budget.spent,
-                    budget?.account?.currency || "XOF",
-                  )}
+                  {formatCurrency(budget.spent, budget?.account?.currency || "XOF")}
                 </ThemedText>
               </View>
 
@@ -292,7 +235,7 @@ export const BudgetCard = ({
                 >
                   {formatCurrency(
                     Math.max(0, budget.limit - budget.spent),
-                    budget?.account?.currency || "XOF",
+                    budget?.account?.currency || "XOF"
                   )}
                 </ThemedText>
               </View>
@@ -302,10 +245,7 @@ export const BudgetCard = ({
                   {t("budgets.total")}
                 </ThemedText>
                 <ThemedText weight="semibold">
-                  {formatCurrency(
-                    budget.limit,
-                    budget?.account?.currency || "XOF",
-                  )}
+                  {formatCurrency(budget.limit, budget?.account?.currency || "XOF")}
                 </ThemedText>
               </View>
             </View>

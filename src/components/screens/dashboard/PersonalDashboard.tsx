@@ -6,8 +6,9 @@ import ThemedText from "@/components/ui/text";
 import ThemedView from "@/components/ui/view";
 import { useTheme } from "@/contexts/theme-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, useFocusEffect } from "expo-router";
-import { useMemo, useState, useCallback } from "react";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { useDoubleBackToExit } from "@/hooks/use-double-back-to-exit";
 import {
   ActivityIndicator,
   Alert,
@@ -16,17 +17,9 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   RefreshControl,
-  BackHandler,
 } from "react-native";
 import { useRef } from "react";
-import Toast from "react-native-toast-message";
-import {
-  startOfMonth,
-  endOfMonth,
-  startOfWeek,
-  endOfWeek,
-  isWithinInterval,
-} from "date-fns";
+import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, isWithinInterval } from "date-fns";
 
 // Hooks
 import { useCategories } from "@/features/categories/hooks";
@@ -37,6 +30,9 @@ import {
 } from "@/features/transactions/hooks";
 import { useAppStore } from "@/stores/app-store";
 import { useUIStore } from "@/stores/ui-store";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateFinancialCaches } from "@/lib/query-keys";
+import { refreshCurrentAccountInStore } from "@/features/accounts/hooks";
 
 // Composants
 import { BalanceCard } from "@/components/finance/balance-card";
@@ -45,56 +41,25 @@ import { TransactionItem } from "@/components/finance/transaction-item";
 // Utilitaires
 import { calculateFinancialSummary } from "@/lib/finance/calculations";
 import { Transaction } from "@/types";
-import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
 import { QuickActions } from "@/components/finance/QuickActions";
 import { formatCurrency } from "@/lib/formatters/currency";
 
-
 import { useTranslation } from "react-i18next";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
+import { DashboardHeader } from "./DashboardHeader";
 
 export function PersonalDashboard() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const router = useRouter();
-  const { currentAccount } = useAppStore();
+  const queryClient = useQueryClient();
+  const { currentAccount, currentUser } = useAppStore();
   const accountId = currentAccount?.id || "";
 
   // États
   const [refreshing, setRefreshing] = useState(false);
 
-  // Double back press to exit
-  const lastBackPressTime = useRef(0);
-
-  useFocusEffect(
-    useCallback(() => {
-      const onBackPress = () => {
-        const currentTime = new Date().getTime();
-
-        if (currentTime - lastBackPressTime.current < 2000) {
-          // Si l'utilisateur appuie deux fois en moins de 2 secondes, on quitte
-          BackHandler.exitApp();
-          return true;
-        }
-
-        lastBackPressTime.current = currentTime;
-        Toast.show({
-          type: 'success',
-          text1: t('dashboard.press_back_again'),
-          position: "bottom",
-          bottomOffset: 20,
-        });
-
-        return true; // Empêche le comportement par défaut
-      };
-
-      const subscription = BackHandler.addEventListener(
-        "hardwareBackPress",
-        onBackPress,
-      );
-
-      return () => subscription.remove();
-    }, []),
-  );
+  useDoubleBackToExit(t("dashboard.press_back_again"));
 
   // Données
   const {
@@ -131,8 +96,16 @@ export function PersonalDashboard() {
   // Rafraîchissement
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refetchAll(), refetchRecent()]);
-    setRefreshing(false);
+    try {
+      await Promise.all([
+        refetchAll(),
+        refetchRecent(),
+        invalidateFinancialCaches(queryClient, accountId, currentUser?.id),
+        refreshCurrentAccountInStore(accountId),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   // Calculs
@@ -146,10 +119,7 @@ export function PersonalDashboard() {
       };
     }
 
-    return calculateFinancialSummary(
-      allTransactions,
-      currentAccount?.initialBalance || 0,
-    );
+    return calculateFinancialSummary(allTransactions, currentAccount?.initialBalance || 0);
   }, [allTransactions, currentAccount?.initialBalance]);
 
   const currency = currentAccount?.currency || "XOF";
@@ -169,23 +139,15 @@ export function PersonalDashboard() {
     const monthExpenses = monthTxs.filter((tx) => tx.type === "expense");
     const monthIncomes = monthTxs.filter((tx) => tx.type === "income");
 
-    const totalMonthExpense = monthExpenses.reduce(
-      (s, tx) => s + Number(tx.amount),
-      0,
-    );
-    const totalMonthIncome = monthIncomes.reduce(
-      (s, tx) => s + Number(tx.amount),
-      0,
-    );
+    const totalMonthExpense = monthExpenses.reduce((s, tx) => s + Number(tx.amount), 0);
+    const totalMonthIncome = monthIncomes.reduce((s, tx) => s + Number(tx.amount), 0);
 
     const avgDailyExpense = dayOfMonth > 0 ? totalMonthExpense / dayOfMonth : 0;
     const avgDailyIncome = dayOfMonth > 0 ? totalMonthIncome / dayOfMonth : 0;
 
     const highestExpense =
       monthExpenses.length > 0
-        ? monthExpenses.reduce((max, tx) =>
-            Number(tx.amount) > Number(max.amount) ? tx : max,
-          )
+        ? monthExpenses.reduce((max, tx) => (Number(tx.amount) > Number(max.amount) ? tx : max))
         : null;
 
     const weekStart = startOfWeek(now, { weekStartsOn: 1 });
@@ -198,10 +160,7 @@ export function PersonalDashboard() {
     const thisWeekExpenses = txs
       .filter((tx) => {
         const d = new Date(tx.date);
-        return (
-          tx.type === "expense" &&
-          isWithinInterval(d, { start: weekStart, end: weekEnd })
-        );
+        return tx.type === "expense" && isWithinInterval(d, { start: weekStart, end: weekEnd });
       })
       .reduce((s, tx) => s + Number(tx.amount), 0);
 
@@ -213,15 +172,12 @@ export function PersonalDashboard() {
       .reduce((s, tx) => s + Number(tx.amount), 0);
 
     const weeklyTrend =
-      lastWeekExpenses > 0
-        ? ((thisWeekExpenses - lastWeekExpenses) / lastWeekExpenses) * 100
-        : 0;
+      lastWeekExpenses > 0 ? ((thisWeekExpenses - lastWeekExpenses) / lastWeekExpenses) * 100 : 0;
 
     const catSpending: Record<string, number> = {};
     monthExpenses.forEach((tx) => {
       if (tx.categoryId) {
-        catSpending[tx.categoryId] =
-          (catSpending[tx.categoryId] || 0) + Number(tx.amount);
+        catSpending[tx.categoryId] = (catSpending[tx.categoryId] || 0) + Number(tx.amount);
       }
     });
 
@@ -254,18 +210,18 @@ export function PersonalDashboard() {
   // Gestionnaires d'actions
   const handleDeleteTransaction = (transaction: Transaction) => {
     Alert.alert(
-      t('transactions.delete_title'),
-      t('transactions.delete_confirm', { title: transaction.title }),
+      t("transactions.delete_title"),
+      t("transactions.delete_confirm", { title: transaction.title }),
       [
-        { text: t('common.cancel'), style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: t('common.delete'),
+          text: t("common.delete"),
           style: "destructive",
           onPress: () => {
             deleteTransaction.mutate(transaction.id);
           },
         },
-      ],
+      ]
     );
   };
 
@@ -297,36 +253,53 @@ export function PersonalDashboard() {
         }
       >
         {/* Header */}
-        <ThemedView
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: theme.spacing.lg,
-          }}
-        >
-          <ThemedView>
-            <ThemedText variant="sm" color="mutedForeground">
-              {t('dashboard.hello')}
-            </ThemedText>
-            <ThemedText variant="2xl" weight="bold">
-              {currentAccount?.name || t('dashboard.title')}
-            </ThemedText>
-          </ThemedView>
-        </ThemedView>
+
+        <DashboardHeader />
 
         {/* Balance Card - Toujours visible même en chargement */}
-        <BalanceCard
+        {/* <BalanceCard
           balance={summary.totalBalance}
           income={summary.totalIncome}
           expense={summary.totalExpense}
           currency={currentAccount?.currency || "XOF"}
           transactionsCount={allTransactions?.length || 0}
-        />
+        /> */}
 
         {/* Indicateur de chargement superposé sur le reste du contenu */}
         {isLoading && (
-          <ScreenSkeleton type="dashboard" />
+          <View style={{ gap: theme.spacing.md, marginTop: theme.spacing.md }}>
+            {[0, 1, 2].map((i) => (
+              <View
+                key={i}
+                style={{
+                  height: 76,
+                  borderRadius: theme.borderRadius.xl,
+                  backgroundColor: theme.colors.card,
+                  borderWidth: theme.borders.thin,
+                  borderColor: theme.colors.border,
+                  padding: theme.spacing.md,
+                  gap: theme.spacing.sm,
+                }}
+              >
+                <View
+                  style={{
+                    width: "45%",
+                    height: 12,
+                    borderRadius: 6,
+                    backgroundColor: theme.colors.muted,
+                  }}
+                />
+                <View
+                  style={{
+                    width: "70%",
+                    height: 16,
+                    borderRadius: 8,
+                    backgroundColor: theme.colors.muted,
+                  }}
+                />
+              </View>
+            ))}
+          </View>
         )}
 
         {/* Le reste du contenu est toujours présent, mais peut être masqué si besoin */}
@@ -343,20 +316,11 @@ export function PersonalDashboard() {
             >
               Actions rapides
             </ThemedText> */}
-            <QuickActions
-              variant="premium"
-              layout="grid"
-              compact={false}
-              showAll={true}
-            />
+            <QuickActions variant="premium" layout="grid" compact={false} showAll={true} />
 
             {/* Statistiques */}
-            <ThemedText
-              variant="lg"
-              weight="semibold"
-              style={{ marginBottom: theme.spacing.md }}
-            >
-              {t('dashboard.monthly_stats')}
+            <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.md }}>
+              {t("dashboard.monthly_stats")}
             </ThemedText>
 
             {/* KPI Grid */}
@@ -369,7 +333,7 @@ export function PersonalDashboard() {
             >
               <Card style={{ flex: 1, padding: theme.spacing.md }}>
                 <ThemedText variant="xs" color="mutedForeground">
-                  {t('dashboard.avg_daily_expense')}
+                  {t("dashboard.avg_daily_expense")}
                 </ThemedText>
                 <ThemedText variant="xl" weight="bold">
                   {formatCurrency(kpiStats.avgDailyExpense, currency)}
@@ -377,7 +341,7 @@ export function PersonalDashboard() {
               </Card>
               <Card style={{ flex: 1, padding: theme.spacing.md }}>
                 <ThemedText variant="xs" color="mutedForeground">
-                  {t('dashboard.avg_daily_income')}
+                  {t("dashboard.avg_daily_income")}
                 </ThemedText>
                 <ThemedText
                   variant="xl"
@@ -405,23 +369,19 @@ export function PersonalDashboard() {
               >
                 <View>
                   <ThemedText variant="xs" color="mutedForeground">
-                    {t('dashboard.weekly_trend')}
+                    {t("dashboard.weekly_trend")}
                   </ThemedText>
                   <ThemedText variant="lg" weight="semibold">
                     {formatCurrency(kpiStats.thisWeekExpenses, currency)}
                   </ThemedText>
                   <ThemedText variant="xs" color="mutedForeground">
-                    {t('dashboard.previous_week')}{" "}
+                    {t("dashboard.previous_week")}{" "}
                     {formatCurrency(kpiStats.lastWeekExpenses, currency)}
                   </ThemedText>
                 </View>
                 <View style={{ alignItems: "center" }}>
                   <Ionicons
-                    name={
-                      kpiStats.weeklyTrend <= 0
-                        ? "trending-down"
-                        : "trending-up"
-                    }
+                    name={kpiStats.weeklyTrend <= 0 ? "trending-down" : "trending-up"}
                     size={28}
                     color={
                       kpiStats.weeklyTrend <= 0
@@ -455,7 +415,7 @@ export function PersonalDashboard() {
                 }}
               >
                 <ThemedText variant="xs" color="mutedForeground">
-                  {t('dashboard.biggest_expense')}
+                  {t("dashboard.biggest_expense")}
                 </ThemedText>
                 <View
                   style={{
@@ -497,7 +457,7 @@ export function PersonalDashboard() {
                   weight="semibold"
                   style={{ marginBottom: theme.spacing.sm }}
                 >
-                  {t('dashboard.top_categories')}
+                  {t("dashboard.top_categories")}
                 </ThemedText>
                 {kpiStats.topCategories.map((cat, i) => (
                   <View
@@ -524,7 +484,7 @@ export function PersonalDashboard() {
                           backgroundColor: cat.color,
                         }}
                       />
-                      <ThemedText variant="sm">{cat.name}</ThemedText>
+                      <ThemedText variant="sm">{resolveCategoryLabel(cat, t)}</ThemedText>
                     </View>
                     <ThemedText variant="sm" weight="semibold">
                       {formatCurrency(cat.total, currency)}
@@ -559,15 +519,11 @@ export function PersonalDashboard() {
           }}
         >
           <ThemedText variant="lg" weight="semibold">
-            {t('dashboard.recent_transactions')}
+            {t("dashboard.recent_transactions")}
           </ThemedText>
           {recentTransactions && recentTransactions.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={() => router.push("/transactions")}
-            >
-              {t('common.see_all')}
+            <Button variant="ghost" size="sm" onPress={() => router.push("/transactions")}>
+              {t("common.see_all")}
             </Button>
           )}
         </ThemedView>
@@ -593,9 +549,7 @@ export function PersonalDashboard() {
         ) : (
           <Card style={{ padding: theme.spacing.lg, alignItems: "center" }}>
             <ThemedText color="mutedForeground" style={{ textAlign: "center" }}>
-              {isLoading
-                ? t('common.loading')
-                : t('dashboard.no_transactions')}
+              {isLoading ? t("common.loading") : t("dashboard.no_transactions")}
             </ThemedText>
             {!isLoading && (
               <>
@@ -605,7 +559,7 @@ export function PersonalDashboard() {
                   variant="outline"
                   onPress={() => router.push("/transaction-create")}
                 >
-                  {t('dashboard.add_first_transaction')}
+                  {t("dashboard.add_first_transaction")}
                 </Button>
               </>
             )}

@@ -1,22 +1,15 @@
 // @/components/shared/toggle-theme-button.tsx
-import React, { useCallback } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  View,
-  Animated,
-  AccessibilityState,
-  Platform,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@/contexts/theme-context';
-import { ThemeMode } from '@/constants/theme';
+import React, { useCallback } from "react";
+import { Pressable, StyleSheet, View, Animated, AccessibilityState, Platform } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/contexts/theme-context";
+import { ThemeMode } from "@/constants/theme";
 
 interface ToggleThemeButtonProps {
   /**
    * Optional size override for the button (default: md)
    */
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   /**
    * Optional custom style for the container
    */
@@ -28,7 +21,7 @@ interface ToggleThemeButtonProps {
 }
 
 export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
-  size = 'md',
+  size = "md",
   style,
   onToggle,
 }) => {
@@ -39,9 +32,9 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
   // Get size dimensions based on size prop
   const getDimensions = useCallback(() => {
     switch (size) {
-      case 'sm':
+      case "sm":
         return { container: 36, icon: 18, padding: 8 };
-      case 'lg':
+      case "lg":
         return { container: 56, icon: 28, padding: 14 };
       default:
         return { container: 44, icon: 22, padding: 11 };
@@ -68,27 +61,27 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
 
     // Rotate icon animation
     Animated.timing(rotationAnim, {
-      toValue: rotationAnim as unknown as number + 180,
+      toValue: (rotationAnim as unknown as number) + 180,
       duration: 300,
       useNativeDriver: true,
     }).start();
 
     // Toggle theme
     toggleTheme();
-    
+
     // Call optional callback
     if (onToggle) {
-      onToggle(mode === 'light' ? 'dark' : 'light');
+      onToggle(mode === "light" ? "dark" : "light");
     }
   }, [scaleAnim, rotationAnim, toggleTheme, mode, onToggle]);
 
   // Handle long press to cycle through theme modes (light -> dark -> system)
   const handleLongPress = useCallback(() => {
-    const modes: ThemeMode[] = ['light', 'dark', 'system'];
+    const modes: ThemeMode[] = ["light", "dark", "system"];
     const currentIndex = modes.indexOf(mode);
     const nextMode = modes[(currentIndex + 1) % modes.length];
     setMode(nextMode);
-    
+
     if (onToggle) {
       onToggle(nextMode);
     }
@@ -96,7 +89,7 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
 
   // Accessibility label for screen readers
   const getAccessibilityLabel = useCallback(() => {
-    return `Toggle theme, currently using ${mode} mode. Tap to switch to ${mode === 'light' ? 'dark' : 'light'} mode, long press to cycle through all modes.`;
+    return `Toggle theme, currently using ${mode} mode. Tap to switch to ${mode === "light" ? "dark" : "light"} mode, long press to cycle through all modes.`;
   }, [mode]);
 
   const { theme } = useTheme();
@@ -145,7 +138,7 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
                 {
                   rotate: rotationAnim.interpolate({
                     inputRange: [0, 180],
-                    outputRange: ['0deg', '180deg'],
+                    outputRange: ["0deg", "180deg"],
                   }),
                 },
               ],
@@ -153,14 +146,14 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
           ]}
         >
           <Ionicons
-            name={isDark ? 'moon' : 'sunny'}
+            name={isDark ? "moon" : "sunny"}
             size={dimensions.icon}
             color={theme.colors.primary}
           />
         </Animated.View>
 
         {/* System mode indicator dot */}
-        {mode === 'system' && (
+        {mode === "system" && (
           <View
             style={[
               styles.systemIndicator,
@@ -182,11 +175,11 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 4,
@@ -197,16 +190,16 @@ const styles = StyleSheet.create({
     }),
   },
   pressable: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
   },
   iconContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   systemIndicator: {
-    position: 'absolute',
+    position: "absolute",
   },
 });
 

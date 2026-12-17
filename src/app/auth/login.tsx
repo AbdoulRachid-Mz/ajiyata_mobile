@@ -7,7 +7,6 @@ import TextInput from "@/components/ui/text-input";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { useBiometricAuth } from "@/hooks/use-biometric-auth";
-import { useAppStore } from "@/stores/app-store";
 import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
@@ -23,9 +22,9 @@ import {
   View,
 } from "react-native";
 import { z } from "zod";
-import { ActivityIndicator, Image } from "@/components/ui";
+import { Image } from "@/components/ui";
 import { useTranslation } from "react-i18next";
-import { User } from "@/types";
+import Toast from "react-native-toast-message";
 
 const loginSchema = z.object({
   email: z.string().email("auth.invalid_email"),
@@ -38,20 +37,14 @@ export default function LoginScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
-  const { login, loginWithGoogle, loginWithBiometric, isLoading } = useAuth();
-  const { setCurrentUser } = useAppStore();
+  const { login, loginWithGoogle, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const {
-    isBiometricAvailable,
-    isBiometricEnabled,
-    authenticate,
-    toggleBiometric,
-  } = useBiometricAuth();
-  const [isBiometricLoading, setIsBiometricLoading] = useState(false);
+  const { isBiometricAvailable, isBiometricEnabled, toggleBiometric } = useBiometricAuth();
 
   const {
     control,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -61,14 +54,15 @@ export default function LoginScreen() {
     },
   });
 
+  const handleSkipAuth = async () => {
+    await AsyncStorage.setItem("hasCompletedOnboarding", "true");
+    router.replace("/(tabs)/dashboard");
+  };
+
   const onSubmit = async (data: LoginFormData) => {
     const response = await login(data);
     if (response.success) {
       await AsyncStorage.setItem("hasCompletedOnboarding", "true");
-
-      if (response.data) {
-        setCurrentUser(response.data as User);
-      }
 
       if (isBiometricAvailable && !isBiometricEnabled) {
         Alert.alert(t("auth.secure_account"), t("auth.biometric_prompt"), [
@@ -78,7 +72,7 @@ export default function LoginScreen() {
             onPress: async () => {
               const success = await toggleBiometric(true);
               if (!success) {
-                Alert.alert(t("common.error"), t("common.error"));
+                Toast.show({ type: "error", text1: t("common.error") });
               }
             },
           },
@@ -87,67 +81,20 @@ export default function LoginScreen() {
 
       router.replace("/(tabs)/dashboard");
     } else {
-      Alert.alert(t("common.error"), response.error || t("auth.login_failed"));
+      const msg = response.error || t("auth.login_failed");
+      setError("password", { type: "manual", message: msg });
+      Toast.show({ type: "error", text1: t("common.error"), text2: msg });
     }
   };
 
   const handleGoogleLogin = async () => {
     const response = await loginWithGoogle();
     if (response.success) {
+      await AsyncStorage.setItem("hasCompletedOnboarding", "true");
       router.replace("/(tabs)/dashboard");
     } else {
-      Alert.alert(
-        t("common.error"),
-        response.error || t("auth.google_login_failed"),
-      );
-    }
-  };
-
-  const handleBiometricLogin = async () => {
-    if (isBiometricLoading) return;
-
-    setIsBiometricLoading(true);
-    try {
-      if (!isBiometricAvailable) {
-        Alert.alert(t("common.not_available"), t("common.not_available"));
-        return;
-      }
-
-      if (!isBiometricEnabled) {
-        Alert.alert(
-          t("auth.biometric_disabled"),
-          t("auth.enable_in_settings"),
-          [
-            { text: "OK", style: "cancel" },
-            {
-              text: t("tabs.settings"),
-              onPress: () => router.push("/(tabs)/settings"),
-            },
-          ],
-        );
-        return;
-      }
-
-      const success = await authenticate(t("auth.biometric_login"));
-
-      if (success) {
-        const response = await loginWithBiometric();
-        if (response.success) {
-          router.replace("/(tabs)/dashboard");
-        } else {
-          Alert.alert(
-            t("common.error"),
-            response.error || t("auth.login_failed"),
-          );
-        }
-      } else {
-        Alert.alert(t("common.canceled"), t("auth.biometric_canceled"));
-      }
-    } catch (error) {
-      console.error("Erreur biométrique:", error);
-      Alert.alert(t("common.error"), t("common.error"));
-    } finally {
-      setIsBiometricLoading(false);
+      const msg = response.error || t("auth.google_login_failed");
+      Toast.show({ type: "error", text1: t("common.error"), text2: msg });
     }
   };
 
@@ -161,26 +108,32 @@ export default function LoginScreen() {
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, padding: theme.spacing.lg }}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
+          <View style={{ alignItems: "flex-end" }}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={handleSkipAuth}
+              style={{ paddingHorizontal: 12, paddingVertical: 8 }}
+            >
+              <ThemedText variant="sm" weight="semibold" style={{ color: theme.colors.primary }}>
+                {t("auth.skip", "Passer")}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
           <View
             style={{
               marginBottom: theme.spacing.xl,
-              marginTop: theme.spacing.xl,
+              marginTop: theme.spacing.sm,
             }}
           >
-            <View
-              style={{ alignItems: "center", marginBottom: theme.spacing.lg }}
-            >
-               <Image
-              source={require("@/assets/primary.png")}
-              style={{ width: "100%", height: 215, borderRadius: 12 }}
-            />
+            <View style={{ alignItems: "center", marginBottom: theme.spacing.lg }}>
+              <Image
+                source={require("@/assets/primary.png")}
+                style={{ width: "100%", height: 215, borderRadius: 12 }}
+              />
             </View>
-            <ThemedText
-              variant="3xl"
-              weight="bold"
-              style={{ textAlign: "center" }}
-            >
+            <ThemedText variant="3xl" weight="bold" style={{ textAlign: "center" }}>
               {t("auth.login_title")}
             </ThemedText>
             <ThemedText
@@ -207,11 +160,7 @@ export default function LoginScreen() {
                   error={!!errors.email}
                   style={{ marginBottom: theme.spacing.sm }}
                   leftIcon={
-                    <Ionicons
-                      name="mail-outline"
-                      size={20}
-                      color={theme.colors.mutedForeground}
-                    />
+                    <Ionicons name="mail-outline" size={20} color={theme.colors.mutedForeground} />
                   }
                 />
               )}
@@ -248,9 +197,7 @@ export default function LoginScreen() {
                     />
                   }
                   rightIcon={
-                    <TouchableOpacity
-                      onPress={() => setShowPassword(!showPassword)}
-                    >
+                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                       <Ionicons
                         name={showPassword ? "eye-outline" : "eye-off-outline"}
                         size={20}
@@ -390,23 +337,34 @@ export default function LoginScreen() {
 
             <Button
               variant="outline"
+              size="lg"
               onPress={handleGoogleLogin}
               disabled={isLoading}
+              loading={isLoading}
               style={{
                 borderRadius: theme.borderRadius.xl,
-                height: 60,
+                height: 52,
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.border,
               }}
               isFullWidth={true}
             >
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
-              >
-                <Ionicons
-                  name="logo-google"
-                  size={30}
-                  color={theme.colors.foreground}
-                />
-                <ThemedText style={{ fontSize: theme.typography["xl"] }} weight="semibold">{t("auth.google")}</ThemedText>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 }}>
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    backgroundColor: "#EA433518",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="logo-google" size={18} color="#EA4335" />
+                </View>
+                <ThemedText variant="base" weight="semibold" color="foreground">
+                  {t("auth.google")}
+                </ThemedText>
               </View>
             </Button>
           </View>
@@ -418,9 +376,7 @@ export default function LoginScreen() {
               marginTop: theme.spacing.xl,
             }}
           >
-            <ThemedText color="mutedForeground">
-              {t("auth.no_account")}{" "}
-            </ThemedText>
+            <ThemedText color="mutedForeground">{t("auth.no_account")} </ThemedText>
             <TouchableOpacity onPress={() => router.push("/auth/register")}>
               <ThemedText color="primary" weight="bold">
                 {t("auth.create_account")}

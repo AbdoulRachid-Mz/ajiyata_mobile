@@ -1,6 +1,7 @@
 // src/app/saving-goal-create.tsx
 
 import Button from "@/components/ui/button";
+import { backIconName } from "@/lib/rtl";
 import KeyboardAvoidingView from "@/components/ui/keyboard-avoiding-view";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import Spacer from "@/components/ui/spacer";
@@ -10,11 +11,7 @@ import ThemedView from "@/components/ui/view";
 import { useTheme } from "@/contexts/theme-context";
 import { useCreateSavingGoal } from "@/features/saving-goals/hooks";
 import { useDevice } from "@/hooks/use-device";
-import {
-  SavingGoalFormData,
-  SavingGoalFormInput,
-  savingGoalFormSchema,
-} from "@/lib/validation";
+import { SavingGoalFormData, SavingGoalFormInput, savingGoalFormSchema } from "@/lib/validation";
 import { useAppStore } from "@/stores/app-store";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
 import { Ionicons } from "@expo/vector-icons";
@@ -78,41 +75,42 @@ export default function SavingGoalCreate() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }}>
+        {/* Fixed Header */}
+        <ThemedView
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.sm,
+            borderBottomWidth: theme.borders.hairline,
+            borderBottomColor: theme.colors.border,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: theme.colors.primary + "1A",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
+          </TouchableOpacity>
+          <ThemedText variant="lg" weight="bold">
+            {t("goals.create")}
+          </ThemedText>
+          <View style={{ width: 44 }} />
+        </ThemedView>
+
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: theme.spacing.lg }}
+          keyboardShouldPersistTaps="handled"
         >
-          <ThemedView
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: theme.spacing.lg,
-            }}
-          >
-            <TouchableOpacity
-              onPress={() => router.back()}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: theme.colors.primary + "20",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Ionicons
-                name="arrow-back"
-                size={24}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-            <ThemedText variant="base" weight="bold">
-              {t("goals.create")}
-            </ThemedText>
-            <View style={{ width: 44 }} />
-          </ThemedView>
-
           <Controller
             control={control}
             name="title"
@@ -127,10 +125,7 @@ export default function SavingGoalCreate() {
             )}
           />
           {errors.title && (
-            <ThemedText
-              variant="xs"
-              style={{ color: theme.colors.destructive }}
-            >
+            <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
               {errors.title.message}
             </ThemedText>
           )}
@@ -152,10 +147,7 @@ export default function SavingGoalCreate() {
             )}
           />
           {errors.targetAmount && (
-            <ThemedText
-              variant="xs"
-              style={{ color: theme.colors.destructive }}
-            >
+            <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
               {errors.targetAmount.message}
             </ThemedText>
           )}
@@ -170,11 +162,12 @@ export default function SavingGoalCreate() {
         >
           <Button
             size="lg"
-            disabled={isSubmitting}
+            disabled={isSubmitting || createGoal.isPending}
+            loading={isSubmitting || createGoal.isPending}
             isFullWidth
             onPress={handleSubmit(onSubmit)}
           >
-            {isSubmitting ? t("common.loading") : t("goals.create")}
+            {isSubmitting || createGoal.isPending ? t("common.loading") : t("goals.create")}
           </Button>
         </ThemedView>
       </KeyboardAvoidingView>

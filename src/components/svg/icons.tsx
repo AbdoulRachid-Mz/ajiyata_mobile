@@ -1,72 +1,72 @@
-import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import React from "react";
+import { View, StyleSheet, ViewStyle } from "react-native";
+import { SvgXml } from "react-native-svg";
 
 // Social Icons
 // @ts-ignore
-import FacebookSvg from '@/assets/icons/social/facebook.svg';
+import FacebookSvg from "@/assets/icons/social/facebook.svg";
 // @ts-ignore
-import TwitterSvg from '@/assets/icons/social/twitter.svg';
+import TwitterSvg from "@/assets/icons/social/twitter.svg";
 // @ts-ignore
-import InstagramSvg from '@/assets/icons/social/instagram.svg';
+import InstagramSvg from "@/assets/icons/social/instagram.svg";
 // @ts-ignore
-import LinkedInSvg from '@/assets/icons/social/linkedin.svg';
+import LinkedInSvg from "@/assets/icons/social/linkedin.svg";
 // @ts-ignore
-import YouTubeSvg from '@/assets/icons/social/youtube.svg';
+import YouTubeSvg from "@/assets/icons/social/youtube.svg";
 // @ts-ignore
-import GitHubSvg from '@/assets/icons/social/github.svg';
+import GitHubSvg from "@/assets/icons/social/github.svg";
 // @ts-ignore
-import DiscordSvg from '@/assets/icons/social/discord.svg';
+import DiscordSvg from "@/assets/icons/social/discord.svg";
 // @ts-ignore
-import GoogleSvg from '@/assets/icons/social/google.svg';
+import GoogleSvg from "@/assets/icons/social/google.svg";
 
 // Finance Icons
 // @ts-ignore
-import WalletSvg from '@/assets/icons/finance/wallet.svg';
+import WalletSvg from "@/assets/icons/finance/wallet.svg";
 // @ts-ignore
-import IncomeSvg from '@/assets/icons/finance/income.svg';
+import IncomeSvg from "@/assets/icons/finance/income.svg";
 // @ts-ignore
-import ExpenseSvg from '@/assets/icons/finance/expense.svg';
+import ExpenseSvg from "@/assets/icons/finance/expense.svg";
 // @ts-ignore
-import BudgetSvg from '@/assets/icons/finance/budget.svg';
+import BudgetSvg from "@/assets/icons/finance/budget.svg";
 // @ts-ignore
-import SavingSvg from '@/assets/icons/finance/saving.svg';
+import SavingSvg from "@/assets/icons/finance/saving.svg";
 // @ts-ignore
-import InvestmentSvg from '@/assets/icons/finance/investment.svg';
+import InvestmentSvg from "@/assets/icons/finance/investment.svg";
 
 // Navigation Icons
 // @ts-ignore
-import HomeSvg from '@/assets/icons/navigation/home.svg';
+import HomeSvg from "@/assets/icons/navigation/home.svg";
 // @ts-ignore
-import BackSvg from '@/assets/icons/navigation/back.svg';
+import BackSvg from "@/assets/icons/navigation/back.svg";
 // @ts-ignore
-import MenuSvg from '@/assets/icons/navigation/menu.svg';
+import MenuSvg from "@/assets/icons/navigation/menu.svg";
 // @ts-ignore
-import CloseSvg from '@/assets/icons/navigation/close.svg';
+import CloseSvg from "@/assets/icons/navigation/close.svg";
 // @ts-ignore
-import ArrowRightSvg from '@/assets/icons/navigation/arrow-right.svg';
+import ArrowRightSvg from "@/assets/icons/navigation/arrow-right.svg";
 
 // Action Icons
-// @ts-ignore 
-import SearchSvg from '@/assets/icons/action/search.svg';
-// @ts-ignore 
-import SettingsSvg from '@/assets/icons/action/settings.svg';
-// @ts-ignore 
-import ShareSvg from '@/assets/icons/action/share.svg';
-// @ts-ignore 
-import HeartSvg from '@/assets/icons/action/heart.svg';
-// @ts-ignore 
-import CheckSvg from '@/assets/icons/action/check.svg';
+// @ts-ignore
+import SearchSvg from "@/assets/icons/action/search.svg";
+// @ts-ignore
+import SettingsSvg from "@/assets/icons/action/settings.svg";
+// @ts-ignore
+import ShareSvg from "@/assets/icons/action/share.svg";
+// @ts-ignore
+import HeartSvg from "@/assets/icons/action/heart.svg";
+// @ts-ignore
+import CheckSvg from "@/assets/icons/action/check.svg";
 
 // Auth Icons
 // @ts-ignore
-import FingerprintSvg from '@/assets/icons/auth/fingerprint.svg';
+import FingerprintSvg from "@/assets/icons/auth/fingerprint.svg";
 // @ts-ignore
-import MailSvg from '@/assets/icons/auth/mail.svg';
+import MailSvg from "@/assets/icons/auth/mail.svg";
 // @ts-ignore
-import PhoneSvg from '@/assets/icons/auth/phone.svg';
+import PhoneSvg from "@/assets/icons/auth/phone.svg";
 // @ts-ignore
-import UserSvg from '@/assets/icons/auth/user.svg';
+import UserSvg from "@/assets/icons/auth/user.svg";
 
 // Base Icon Props
 export interface IconProps {
@@ -248,7 +248,7 @@ export default Icons;
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

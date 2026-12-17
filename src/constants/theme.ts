@@ -57,6 +57,7 @@ export const lightTheme = {
     info: "#0284C7",
     warning: "#F59E0B",
     success: "#16A34A",
+    categories: "#0284C7",
   },
 
   spacing: {
@@ -73,7 +74,22 @@ export const lightTheme = {
     md: 10,
     lg: 14,
     xl: 18,
+    "2xl": 24,
     full: 9999,
+  },
+
+  // Border widths (hairline adapts to pixel density)
+  borders: {
+    hairline: 0.5,
+    thin: 1,
+    strong: 2,
+  },
+
+  // Minimum touch targets (WCAG 2.5.8 AA = 24, comfortable = 44+)
+  touchTarget: {
+    min: 24,
+    comfortable: 44,
+    large: 52,
   },
 
   typography: {
@@ -87,10 +103,29 @@ export const lightTheme = {
     "4xl": 36,
   },
 
+  // React Native shadow objects (previous CSS strings were invalid in RN)
   shadows: {
-    sm: "0 1px 3px rgba(15,23,42,0.08)",
-    md: "0 6px 12px rgba(15,23,42,0.10)",
-    lg: "0 12px 24px rgba(15,23,42,0.12)",
+    sm: {
+      shadowColor: "#0F172A",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.08,
+      shadowRadius: 3,
+      elevation: 2,
+    },
+    md: {
+      shadowColor: "#0F172A",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    lg: {
+      shadowColor: "#0F172A",
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
+      elevation: 8,
+    },
   },
 };
 
@@ -147,21 +182,43 @@ export const darkTheme = {
     info: "#38BDF8",
     warning: "#FBBF24",
     success: "#4ADE80",
+    categories: "#38BDF8",
   },
 
   spacing: { ...lightTheme.spacing },
 
   borderRadius: { ...lightTheme.borderRadius },
 
+  borders: { ...lightTheme.borders },
+
+  touchTarget: { ...lightTheme.touchTarget },
+
   typography: { ...lightTheme.typography },
 
   shadows: {
-    sm: "0 1px 3px rgba(0,0,0,0.35)",
-    md: "0 6px 12px rgba(0,0,0,0.40)",
-    lg: "0 12px 24px rgba(0,0,0,0.45)",
+    sm: {
+      shadowColor: "#000000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.35,
+      shadowRadius: 3,
+      elevation: 2,
+    },
+    md: {
+      shadowColor: "#000000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.4,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    lg: {
+      shadowColor: "#000000",
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.45,
+      shadowRadius: 16,
+      elevation: 8,
+    },
   },
 };
 
 export type Theme = typeof lightTheme;
 export type ThemeMode = "light" | "dark" | "system";
-

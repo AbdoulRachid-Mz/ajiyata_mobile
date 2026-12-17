@@ -59,7 +59,9 @@
     "contact": "Ciyaŋ",
     "contact_us": "Ciya iri se",
     "contacts": "Boroey",
-    "contact_support": "Gaza ciyaŋ se"
+    "contact_support": "Gaza ciyaŋ se",
+    "today": "Hõ",
+    "total": "Kulu"
   },
   "notifications": {
     "title": "Alhabar-izey",
@@ -69,15 +71,19 @@
     },
     "budget_alert": {
       "title": "⚠️ Hay-ka-fay bisandi!",
-      "body": "Ni bissa ni hay-ka-fay 'dara da {{percentage}}% fu wo se."
+      "body": "Ni bissa ni hay-ka-fay '{{categoryName}}' dara da {{percentage}}% fu wo se."
     },
     "budget_warning": {
       "title": "⚡ Hay-ka-fay maan ka ban",
-      "body": "Ni goy da {{percentage}}% ni hay-ka-fay ra fu wo se."
+      "body": "Ni goy da {{percentage}}% ni hay-ka-fay wo se '{{categoryName}}' ra."
     },
     "savings_reminder": {
       "title": "💾 Ndaare Pongandi",
       "body": "Boro ma si din'a ndaare wo se: \"{{goalTitle}}\" ({{currentAmount}}/{{targetAmount}})"
+    },
+    "savings_daily": {
+      "title": "💾 Gaabandizo dammira",
+      "body": "Ma si cima fo dammira nafoo so."
     },
     "goal_achieved": {
       "title": "🎉 Ndaare anniya to!",
@@ -116,7 +122,8 @@
     "sync_desc": "Alhabar-izey ndaare daabandi boori ra",
     "tips_label": "Nooru saawa-izey",
     "tips_desc": "Saawa-izey ka nooru ganay alheri ra",
-    "test_button": "Shii alhabar-izey"
+    "test_button": "Shii alhabar-izey",
+    "sound_title": "Bayrandiyan jinde"
   },
   "onboarding": {
     "welcome": {
@@ -169,13 +176,18 @@
       "sports": "Biyo-goy",
       "renovations": "Tajandi-yan",
       "taxes": "Ganda-juwal nooru",
-      "other": "Fure tanaey"
+      "other": "Fure tanaey",
+      "utilities": "Nuura da Hari",
+      "telecom": "Internet da Talifon",
+      "clothing": "Bankawey",
+      "bank_fees": "Banki fari"
     },
     "business": {
       "income": {
         "sales": "Neeray-nooru",
         "services": "Faaba-goyey",
-        "other": "Duyan tanaey"
+        "other": "Duyan tanaey",
+        "commissions": "Lada"
       },
       "expense": {
         "purchases": "Kasuwa dey-yaney",
@@ -183,7 +195,10 @@
         "salaries": "Goy-koy albasaey",
         "marketing": "Neeray-fayandi",
         "taxes": "Ganda-juwal nooru",
-        "other": "Fure tanaey"
+        "other": "Fure tanaey",
+        "logistics": "Zayyan da Sambay",
+        "utilities": "Nuura da Internet",
+        "equipment": "Goy jinay"
       }
     },
     "family": {
@@ -227,7 +242,9 @@
     "choose_currency": "Mano nouru shenyey ni ga baa?",
     "currency_hint": "Ni ga hin ka barmay nooru shenyey wo banda ra seeti ra",
     "step_prefix": "Taraku",
-    "step_of": "i-ga"
+    "step_of": "i-ga",
+    "required_fields": "Taare, ni maa nda kontu maa daŋ.",
+    "setup_error": "Si hin ka kontu te sohõ."
   },
   "auth": {
     "login": "Hurutu",
@@ -277,7 +294,25 @@
     "local_user": "Ciraa boro",
     "offline_mode": "Interneti-jaŋay",
     "google_not_implemented": "Google hurutu mana saawandi jina",
-    "biometric_failed": "Kambe-kabe hurutu kay"
+    "biometric_failed": "Kambe-kabe hurutu kay",
+    "errors": {
+      "email_already_in_use": "Gmail foo ni beene siima.",
+      "invalid_email": "Gmail mansi bisa.",
+      "user_disabled": "Asusu foo gaabandizo.",
+      "user_not_found": "Asusu kulu si wi gmail foo ra.",
+      "wrong_password": "Hakura bisa.",
+      "too_many_requests": "Koyray foora. Iri gaabandi bɔɔ.",
+      "operation_not_allowed": "Goy foo turo siima si.",
+      "weak_password": "Hakura ga kaŋa harfa 6 tablagɔ.",
+      "network_error": "Sirdi bisa. Naandi ni ceme.",
+      "requires_recent_login": "Iri gaabandi fo dam goy foo.",
+      "google_signin_failed": "Google damma bisa.",
+      "unknown": "Bisa faru. Iri gaabandi bɔɔ.",
+      "not_connected": "Koyme si damma.",
+      "google_cancelled": "Google huruyan naŋandi",
+      "google_developer_error": "Google huruyan hansari firka"
+    },
+    "skip": "Daaru"
   },
   "app_lock": {
     "title": "Porogaram daabandi",
@@ -313,7 +348,8 @@
     "select_category": "Suuba fu-ize",
     "add_category": "Teda fu-ize tajefo",
     "category_name_placeholder": "Fu-ize maa",
-    "no_categories_found": "Fu-ize kulu mana duwandi"
+    "no_categories_found": "Fu-ize kulu mana duwandi",
+    "categories": "Kundey"
   },
   "tabs": {
     "home": "Cii",
@@ -321,7 +357,8 @@
     "budgets": "Hay-ka-fay",
     "goals": "Anniyey",
     "settings": "Seeti",
-    "about": "Ce"
+    "about": "Ce",
+    "stats": "Limay"
   },
   "about": {
     "title": "Ce",
@@ -432,7 +469,11 @@
     "create_from_suggestion": "Te za saawa-ize ra",
     "refresh_success": "Anniyey tajefandi da alheri",
     "search_placeholder": "Ceeci anniya...",
-    "goal": "anniya"
+    "goal": "anniya",
+    "edit_success": "Buru kɔ kaŋa siima",
+    "target_label": "Amar gaabandiyan",
+    "title_label": "Buru maaš",
+    "title_placeholder": "Duba: har moto"
   },
   "settings": {
     "title": "Seeti",
@@ -453,6 +494,9 @@
     "reminder_time": "Pongandi wakati",
     "sync": "Gaabandi da Hinkikoy",
     "sync_now": "Gaabandi sohõ",
+    "sync_enabled": "Gaabandi yeandi",
+    "sync_pending": "gaa nʼi",
+    "sync_failed": "sʼa",
     "restore": "Yeeti-fay",
     "last_backup": "Gaabandi koraa",
     "last_restore": "Yeeti-fay koraa",
@@ -474,6 +518,10 @@
     "preferences": "Baa-izey",
     "profile_updated": "Ni alhabarey tajefandi!",
     "account_type_updated": "Asusu dumi tajefandi!",
+    "accounts": "Ay asusu",
+    "delete_account_confirm": "Gaabandi asusu \"{{name}}\" nda a bay korka dabari? A si teeri haw.",
+    "account_deleted": "Asusu gaabandizo.",
+    "cannot_delete_last_account": "Si gaabandi ni asusu kayna fo.",
     "delete_select_one": "Suuba a-kuru a-afo.",
     "delete_confirm_title": "Kaagandi ka kaa",
     "delete_confirm_message": "Ni daaci ni ga baa ka koy jina? Goy wo si yeeti-fay.",
@@ -491,7 +539,20 @@
     "delete_local_desc": "Kaa alhabarey ka go jiin'a wo ra",
     "delete_cloud_desc": "Kaa alhabarey ka gaabandi interneti ra",
     "delete_account_desc": "Kattaw da kaa ni gonda-yan wo",
-    "permission_denied": "Noi fondo alhabar-izey se ni jiin'a seeti ra."
+    "permission_denied": "Noi fondo alhabar-izey se ni jiin'a seeti ra.",
+    "financial_accounts": "Nawfu ayyaŋay",
+    "display_preferences": "Ton",
+    "application": "Maalay",
+    "data_tools": "Baaru & jooray",
+    "information": "Laabari",
+    "user_account": "Bore ayyaŋ",
+    "version": "Dummi",
+    "terms_of_use": "Zaariyaŋ sariya",
+    "privacy_policy": "Sutu sariya",
+    "categories": "Tubey",
+    "account_switch_error": "Si hin ka kontu barmay.",
+    "active_account": "Kontu goykoy",
+    "switch_account": "Kontu barmay"
   },
   "transactions": {
     "delete_title": "Kaa goy-ize wo",
@@ -536,7 +597,12 @@
     "client_supplier_placeholder": "Cee-ko: Alhabar XYZ",
     "paid_by_placeholder": "Cee-ko: Musa",
     "not_found_description": "Goy-ize kaŋ ni go ga ceeci si no wala an kaandi.",
-    "created_at": "Teeyan zaari-tarihi"
+    "created_at": "Teeyan zaari-tarihi",
+    "amount": "Hinna",
+    "note": "Hantum",
+    "save_expense": "Nooru fatta jisi",
+    "save_income": "Nooru furo jisi",
+    "title_label": "Maa"
   },
   "receipt_scanner": {
     "title": "Gun rasiti",
@@ -567,7 +633,15 @@
     "image_selection_error": "Bi-motto suubayan kay.",
     "camera_permission_denied": "Noi fondo bi-karu-jinay se ka gun.",
     "gallery_permission_denied": "Noi fondo bi-motto jiin'a se ka gun.",
-    "data_extracted": "📄 Alhabarey ka fita"
+    "data_extracted": "📄 Alhabarey ka fita",
+    "enable_camera": "Noo kamera fondo",
+    "mode_qr": "QR Kodu",
+    "mode_receipt": "Risii OCR",
+    "native_camera_fallback": "Naagu ka kamera feeri",
+    "qr_detected": "QR Kodu dii",
+    "qr_detected_title": "QR Kodu dii",
+    "qr_hint": "QR kodoo daŋ kwaaroo ra kaŋ a m'a neesi.",
+    "qr_title": "QR Banayan / Risii"
   },
   "image_viewer": {
     "download": "Zumbu-nda",
@@ -621,7 +695,8 @@
     "applicable_law": "5. Asariya Kaŋ Ga Goy da Tana-fay",
     "law_text": "CGU woey go **Niger Kwara Asariya** ra.",
     "jurisdiction": "Tana-fay kulu kaŋ mana ban alheri ra ga koy **Niamey Ciya-fuey** do.",
-    "contact_desc": "Asariya hãyan wala falgandi se :"
+    "contact_desc": "Asariya hãyan wala falgandi se :",
+    "service_desc": "Ajiya Ta goy-di ni borey gaabandiyan har-am nda kar guusu. App ga ni damma har nda gaabandi, hay-ka-fay tubu, nda asusu jirbay."
   },
   "errors": {
     "generic": "Fato feti",
@@ -676,7 +751,8 @@
     "calculator": "Cew-jinay",
     "convert": "Musanya",
     "scan": "Gun-bi",
-    "export": "Fita-nda"
+    "export": "Fita-nda",
+    "categories": "Kundey"
   },
   "quick_stats": {
     "transactions": "Goy-izey"
@@ -725,6 +801,29 @@
     "type_goals": "Anniyey",
     "type_goals_desc": "Ndaare anniyey fita-nda",
     "format": "Fita-nda dumi",
+    "period": "Waati",
+    "period_all": "Waatiya fee",
+    "period_30d": "Jirbi 30 din-bɔɔ",
+    "period_90d": "Jirbi 90 din-bɔɔ",
+    "period_ytd": "Iruŋ jirbi",
+    "fields": "Goy nda hɔɔbore",
+    "include_summary": "Daa gaabaandi",
+    "account_label": "Asusu gaabandiyan",
+    "categories_label": "Kasuwa",
+    "generated_on": "Taŋaandi",
+    "total_income": "Gunde har-am",
+    "total_expense": "Gunde har-bani",
+    "balance_label": "Haŋ",
+    "type_income": "Har-am",
+    "type_expense": "Har-bani",
+    "type_transfer": "Jiribi",
+    "header_date": "Gaaro",
+    "header_title": "Maaš",
+    "header_type": "Dumi",
+    "header_category": "Dos",
+    "header_amount": "Amar",
+    "header_note": "Hɔɔbore",
+    "header_currency": "Kuɗi",
     "summary_title": "Fita-nda hakika",
     "savings_goals": "Ndaare anniyey",
     "exporting": "Go fita-nda...",
@@ -736,7 +835,11 @@
     "success": "Fita-nda ban da alheri!",
     "share_error": "Fato feti zama-nda ra.",
     "no_data_title": "Alhabar kulu si no",
-    "no_data_message": "Goy-izey hinne no ga hin ka fita-nda PDF/Excel ra sohõ."
+    "no_data_message": "Goy-izey hinne no ga hin ka fita-nda PDF/Excel ra sohõ.",
+    "destination": "Jisi doo",
+    "save_folder": "Jisi foolo ra",
+    "saved_success": "Tiraa jisi foolo suubanta ra.",
+    "share_action": "Žemna"
   },
   "calculator": {
     "title": "Cew-jinay"
@@ -747,6 +850,161 @@
     "updated": "An tajefandi",
     "popular": "Baa-izeeyey",
     "choose_currency": "Suuba nooru shenyey",
-    "search_placeholder": "Ceeci nooru shenyey..."
+    "search_placeholder": "Ceeci nooru shenyey...",
+    "rates_unavailable_title": "Nawfu si tiiri",
+    "rates_unavailable_body": "Nawfu si download hari, nawfu humburu si tiiri waati din.",
+    "rates_stale_warning": "Faada: nawfu dino dam si (labu banfan {{date}}).",
+    "rates_updated": "Labu banfan: {{date}}",
+    "retry": "Maji",
+    "offline_no_cache": "Si internet, nawfu si tun.",
+    "api_unavailable": "Nawfu maalay si tiiri."
+  },
+  "attachments": {
+    "pick_error": "Si hirr kɔ gaabandi.",
+    "process_error": "Si hirr ndaroo foo.",
+    "account_missing": "Asusu mana dii.",
+    "delete_title": "Gaabandi ndu",
+    "delete_confirm": "Ni ga kaŋa gaabandi ndu foo?",
+    "gallery": "Footo",
+    "camera": "Camera",
+    "document": "Takaada",
+    "permissions_title": "Dammo ga kaŋa",
+    "permissions_body": "App ga kaŋa camera nda footo dammo gaabandi ndu.",
+    "limit_title": "Ganaa baa",
+    "limit_body": "Ni si gaabandi ndu foora {{count}}.",
+    "pick_image_error": "Si hirr footo gaabandi.",
+    "title": "Tira margayey"
+  },
+  "accounts": {
+    "title": "Ayyaŋay",
+    "subtitle": "Fondow ay foonu mooray, booboori e kasuwa ayyaŋay",
+    "create": "Ayyaŋ foolo",
+    "edit": "Humburu ayyaŋ",
+    "delete": "Birey",
+    "delete_confirm": "Birey ayyaŋ din nda a baaru feeray?",
+    "select": "Tiiro",
+    "selected": "Ayyaŋ ga koy",
+    "current": "Waati",
+    "empty": "Ayyaŋ si",
+    "empty_hint": "Sane ay foolo ayyaŋ ma hari.",
+    "name": "Ayyaŋ maa",
+    "type": "Ayyaŋ dumi",
+    "currency": "Nawfu",
+    "initial_balance": "Haray naf",
+    "initial_balance_locked_hint": "Ayyaŋ naf si hin ga humburu kaŋ buguŋ ga te hari. Zaari humburandam maalay.",
+    "available": "Naf ga tiiri",
+    "locked_savings": "Kaŋ ga tun",
+    "total_wealth": "Arziki boobo",
+    "active": "Ga koy",
+    "inactive": "Si ga koy",
+    "cannot_delete_last": "Ayyaŋ ban nin si hin birey ndin.",
+    "manage": "Fondow ayyaŋay",
+    "type_bank": "Banki",
+    "type_card": "Karti",
+    "type_cash": "Nooru kwaaray",
+    "type_crypto": "Crypto",
+    "type_investment": "Nooru tontoni",
+    "type_mobile_money": "Mobile Money",
+    "type_savings": "Jisi"
+  },
+  "stats": {
+    "title": "Limay",
+    "subtitle": "Ay nawfu feeray ra koro",
+    "all_accounts": "Ayyaŋ boobo",
+    "account": "Ayyaŋ",
+    "period_7d": "Jirbi 7",
+    "period_30d": "Jirbi 30",
+    "period_90d": "Jirbi 90",
+    "period_6m": "Aari 6",
+    "period_year": "Zaari",
+    "period_custom": "Mooro",
+    "period_all": "Boobo",
+    "income": "Nawfu",
+    "expense": "Foolandam",
+    "net": "Ban naf",
+    "count": "Maaley",
+    "avg_expense": "Foolandam beene",
+    "vs_previous": "vs waati banda",
+    "evolution": "Nawfu labu",
+    "breakdown": "Foolandam raba",
+    "income_vs_expense": "Nawfu vs foolandam",
+    "activity": "Maaley waati kulu",
+    "top_categories": "Tubey beene",
+    "recent": "Maaley woona",
+    "transfers_separate": "Labu & kaŋ (si ga tiiri)",
+    "empty": "Baaru si waati din",
+    "custom_start": "Hari",
+    "custom_end": "Ban",
+    "apply": "Zaari",
+    "no_currency_mix": "Nawfu foolo si ga wumba."
+  },
+  "wallet": {
+    "swipe_hint": "Gumba gaaba foolo ayyaŋ",
+    "manage": "Fondow"
+  },
+  "categories_manage": {
+    "title": "Tubey",
+    "subtitle": "Fondow ay nawfu e foolandam tubey",
+    "all": "Boobo",
+    "system": "Seensi",
+    "user_shared": "Bare",
+    "account_local": "Ayyaŋ",
+    "expense": "Foolandam",
+    "income": "Nawfu",
+    "create": "Tuba foolo",
+    "edit": "Humburu",
+    "name": "Maa",
+    "type": "Dumi",
+    "icon": "Tamba",
+    "color": "Laala",
+    "scope": "Yaa",
+    "scope_user": "Bare (ay ayyaŋ boobo)",
+    "scope_account": "Ayyaŋ din foolo",
+    "scope_user_hint": "Ay ayyaŋ boobo ga tiiri.",
+    "scope_account_hint": "Ayyaŋ ga tiiri foolo.",
+    "system_protected": "Tuba seensi kaŋ ga hangan",
+    "inactive": "Si ga koy",
+    "activate": "Maji koy",
+    "disable": "Birey koy",
+    "delete": "Birey",
+    "delete_confirm": "Birey wala boatsi?",
+    "delete_reassign_hint": "Tuba din ga zaari. Tiiro foolo wala boatsi ma baaru.",
+    "reassign_to": "Labu fo",
+    "keep_history_disable": "Bootsi (baaru)",
+    "total": "boobo",
+    "account_filter": "Ayyaŋ",
+    "empty": "Tuba si"
+  },
+  "transfers": {
+    "short": "Barmay",
+    "title": "Nooru barmay kontu game",
+    "history_title": "Taariku",
+    "need_two_accounts": "Tee kontu hinka wala ka bisa ka barmay nooru.",
+    "source_account": "Kontu kayna",
+    "dest_account": "Kontu duwayna",
+    "amount": "Nooru barmay",
+    "exchange_rate": "Barmay hinne",
+    "enter_rate": "Dam hinne",
+    "rate_unavailable": "Hinne si bara offline: dam hinne da kamba ka koy jine.",
+    "rate_cached": "Hinne ka fun offline jisiyan ra.",
+    "fee_mode": "Fari",
+    "fee_none": "Baa fo",
+    "fee_amount": "Fari nooru",
+    "note_placeholder": "Tammaasa (optional)",
+    "preview": "Koyyan",
+    "total_debit": "Kul ka kaa",
+    "net_received": "Nooru ka duu",
+    "review": "Guna ka tabbatandi",
+    "confirm_title": "Tabbatandi barmay",
+    "confirm_btn": "Tabbatandi barmay",
+    "success_title": "Barmay tee",
+    "view_history": "Guna taariku",
+    "cancel_title": "Kaa barmay woo?",
+    "cancel_desc": "Kontu hinka nooru ga yeeti.",
+    "cancel_action": "Kaa barmay",
+    "status_completed": "A ben",
+    "status_cancelled": "A kaa",
+    "empty": "Barmay kul si bara",
+    "new": "Barmay taji"
   }
 }

@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from "react";
-import {
-  View,
-  TouchableOpacity,
-  ScrollView,
-  Modal,
-  StyleSheet,
-} from "react-native";
+import { backIconName } from "@/lib/rtl";
+import { View, TouchableOpacity, ScrollView, Modal, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -34,8 +29,9 @@ export default function Calculator() {
   const router = useRouter();
 
   // Storage local pour conserver l'historique
-  const { storedValue: storedHistory, setValue: setStoredHistory } =
-    useLocalStorage<CalculationHistory[]>("calc_history", []);
+  const { storedValue: storedHistory, setValue: setStoredHistory } = useLocalStorage<
+    CalculationHistory[]
+  >("calc_history", []);
   const [history, setHistory] = useState<CalculationHistory[]>([]);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -210,8 +206,7 @@ export default function Calculator() {
   };
 
   const getTextColor = (btn: string) => {
-    if (["+", "-", "×", "÷", "="].includes(btn))
-      return theme.colors.primaryForeground;
+    if (["+", "-", "×", "÷", "="].includes(btn)) return theme.colors.primaryForeground;
     if (["C", "⌫", "±", "%"].includes(btn)) return theme.financialColors.income;
     return theme.colors.foreground;
   };
@@ -230,58 +225,61 @@ export default function Calculator() {
         >
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <Button variant="ghost" size="sm" onPress={() => router.back()}>
-              <Ionicons
-                name="arrow-back"
-                size={24}
-                color={theme.colors.foreground}
-              />
+              <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
             </Button>
-            <ThemedText
-              variant="xl"
-              weight="bold"
-              style={{ marginLeft: theme.spacing.xs }}
-            >
+            <ThemedText variant="xl" weight="bold" style={{ marginLeft: theme.spacing.xs }}>
               {t("calculator.title")}
             </ThemedText>
           </View>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onPress={() => setShowHistory(true)}
-          >
-            <Ionicons
-              name="time-outline"
-              size={24}
-              color={theme.colors.foreground}
-            />
+          <Button variant="ghost" size="sm" onPress={() => setShowHistory(true)}>
+            <Ionicons name="time-outline" size={24} color={theme.colors.foreground} />
           </Button>
         </ThemedView>
 
         {/* Écran d'affichage Pro (Expression + Résultat) */}
         <Card
+          variant="outlined"
           style={{
-            backgroundColor: theme.colors.muted,
-            borderRadius: theme.borderRadius.xl,
+            backgroundColor: theme.colors.card,
+            borderRadius: theme.borderRadius["2xl"],
             paddingVertical: theme.spacing.lg,
             paddingHorizontal: theme.spacing.lg,
             marginBottom: theme.spacing.md,
             alignItems: "flex-end",
-            minHeight: 120,
-            justifyContent: "center",
+            minHeight: 136,
+            justifyContent: "space-between",
           }}
         >
-          {/* Ligne supérieur : Expression tapée (3 + 4) */}
-          <ThemedText
-            variant="sm"
+          <View
             style={{
-              marginBottom: 4,
-              height: 20,
-              color: theme.colors.foreground,
+              width: "100%",
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
             }}
           >
-            {expression}
-          </ThemedText>
+            <TouchableOpacity
+              onPress={() => router.push("/transaction-create" as any)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: theme.borderRadius.full,
+                backgroundColor: theme.colors.primary + "16",
+              }}
+            >
+              <Ionicons name="add-circle-outline" size={15} color={theme.colors.primary} />
+              <ThemedText variant="xs" weight="semibold" style={{ color: theme.colors.primary }}>
+                {t("transactions.create", "Transaction")}
+              </ThemedText>
+            </TouchableOpacity>
+            <ThemedText variant="sm" color="mutedForeground">
+              {expression}
+            </ThemedText>
+          </View>
 
           {/* Ligne inférieure : Grand Résultat */}
           <ThemedText
@@ -289,6 +287,7 @@ export default function Calculator() {
             weight="bold"
             numberOfLines={1}
             adjustsFontSizeToFit
+            style={{ fontSize: 44, lineHeight: 52 }}
           >
             {display}
           </ThemedText>
@@ -297,10 +296,7 @@ export default function Calculator() {
         {/* Clavier Numérique */}
         <View style={{ flex: 1, justifyContent: "flex-end" }}>
           {buttons.map((row, rowIndex) => (
-            <View
-              key={rowIndex}
-              style={{ flexDirection: "row", justifyContent: "space-between" }}
-            >
+            <View key={rowIndex} style={{ flexDirection: "row", justifyContent: "space-between" }}>
               {row.map((btn) => (
                 <TouchableOpacity
                   key={btn}
@@ -309,21 +305,15 @@ export default function Calculator() {
                   onPress={() => {
                     if (btn === "C") handleClear();
                     else if (btn === "⌫") handleDelete();
-                    else if (["+", "-", "×", "÷"].includes(btn))
-                      handleOperator(btn);
+                    else if (["+", "-", "×", "÷"].includes(btn)) handleOperator(btn);
                     else if (btn === "=") handleEquals();
                     else if (btn === ".") handleDecimal();
-                    else if (btn === "±")
-                      setDisplay(String(-parseFloat(display)));
+                    else if (btn === "±") setDisplay(String(-parseFloat(display)));
                     else if (btn === "%") handlePercent();
                     else handleNumber(btn);
                   }}
                 >
-                  <ThemedText
-                    variant="2xl"
-                    weight="semibold"
-                    style={{ color: getTextColor(btn) }}
-                  >
+                  <ThemedText variant="2xl" weight="semibold" style={{ color: getTextColor(btn) }}>
                     {btn}
                   </ThemedText>
                 </TouchableOpacity>
@@ -340,33 +330,19 @@ export default function Calculator() {
           onRequestClose={() => setShowHistory(false)}
         >
           <View style={styles.modalOverlay}>
-            <View
-              style={[
-                styles.modalContent,
-                { backgroundColor: theme.colors.card },
-              ]}
-            >
+            <View style={[styles.modalContent, { backgroundColor: theme.colors.card }]}>
               <View style={styles.modalHeader}>
                 <ThemedText variant="lg" weight="bold">
                   Historique Récent
                 </ThemedText>
                 <TouchableOpacity onPress={() => setShowHistory(false)}>
-                  <Ionicons
-                    name="close"
-                    size={24}
-                    color={theme.colors.foreground}
-                  />
+                  <Ionicons name="close" size={24} color={theme.colors.foreground} />
                 </TouchableOpacity>
               </View>
 
               {history.length === 0 ? (
-                <View
-                  style={{ padding: theme.spacing.xl, alignItems: "center" }}
-                >
-                  <ThemedText
-                    style={{ color: theme.colors.muted }}
-                    variant="sm"
-                  >
+                <View style={{ padding: theme.spacing.xl, alignItems: "center" }}>
+                  <ThemedText style={{ color: theme.colors.muted }} variant="sm">
                     Aucun calcul récent
                   </ThemedText>
                 </View>
@@ -375,17 +351,11 @@ export default function Calculator() {
                   {history.map((item) => (
                     <TouchableOpacity
                       key={item.id}
-                      style={[
-                        styles.historyItem,
-                        { borderBottomColor: theme.colors.border },
-                      ]}
+                      style={[styles.historyItem, { borderBottomColor: theme.colors.border }]}
                       onPress={() => handleSelectHistoryItem(item)}
                     >
                       <View>
-                        <ThemedText
-                          variant="xs"
-                          style={{ color: theme.colors.muted }}
-                        >
+                        <ThemedText variant="xs" style={{ color: theme.colors.muted }}>
                           {item.date}
                         </ThemedText>
                         <ThemedText variant="sm">{item.expression}</ThemedText>

@@ -10,17 +10,25 @@ import {
   isWithinInterval,
 } from "date-fns";
 import { budgetRepository } from "./repositories";
+import { queryKeys } from "@/lib/query-keys";
 
-import { useTransactions } from "../transactions/hooks";
+import { transactionRepository } from "../transactions/repositories";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
 import { budgets as budgetsTable } from "@/db/schema";
 
-import type { GetAllBudgetsOptions, NewBudget, Budget, BudgetWithRelations, MiniAccount, MiniCategory } from "@/types";
+import type {
+  GetAllBudgetsOptions,
+  NewBudget,
+  Budget,
+  BudgetWithRelations,
+  MiniAccount,
+  MiniCategory,
+} from "@/types";
 
 export const useBudgets = (accountId: string, options?: GetAllBudgetsOptions) => {
   return useQuery({
-    queryKey: ["budgets", accountId, options],
+    queryKey: queryKeys.budgets(accountId, options),
     queryFn: () => budgetRepository.getPaginatedForAccount(accountId, options),
     enabled: !!accountId,
   });
@@ -29,8 +37,14 @@ export const useBudgets = (accountId: string, options?: GetAllBudgetsOptions) =>
 // Hook pour les budgets avec calcul par période
 export const useBudgetsWithPeriod = (accountId: string, options?: GetAllBudgetsOptions) => {
   const { data: budgetResult, isLoading, refetch } = useBudgets(accountId, options);
-  const { data: txResult } = useTransactions(accountId);
-  const transactions = txResult?.data || (Array.isArray(txResult) ? txResult : []);
+  // Full (unpaginated) transactions: spent must cover the whole period,
+  // not a single page (Phase F paginated-stat fix).
+  const { data: txResult } = useQuery({
+    queryKey: ["transactions", accountId, "flat-all"],
+    queryFn: () => transactionRepository.getAllForAccountFlat(accountId),
+    enabled: !!accountId,
+  });
+  const transactions = txResult || [];
 
   const budgetsWithPeriod = useMemo(() => {
     const rawBudgets = budgetResult?.data || (Array.isArray(budgetResult) ? budgetResult : []);
@@ -96,13 +110,15 @@ export const useBudgetsWithPeriod = (accountId: string, options?: GetAllBudgetsO
   return {
     data: budgetsWithPeriod,
     stats: budgetResult?.stats,
-    pagination: budgetResult ? {
-      total: budgetResult.total,
-      page: budgetResult.page,
-      totalPages: budgetResult.totalPages,
-      hasNextPage: budgetResult.hasNextPage,
-      hasPrevPage: budgetResult.hasPrevPage,
-    } : undefined,
+    pagination: budgetResult
+      ? {
+          total: budgetResult.total,
+          page: budgetResult.page,
+          totalPages: budgetResult.totalPages,
+          hasNextPage: budgetResult.hasNextPage,
+          hasPrevPage: budgetResult.hasPrevPage,
+        }
+      : undefined,
     isLoading,
     refetch,
   };
@@ -136,9 +152,8 @@ export const useExpiredBudgets = (accountId: string) => {
             .where(eq(budgetsTable.id, budget.id));
         }
 
-        // Invalider le cache
-        queryClient.invalidateQueries({ queryKey: ["budgets", accountId] });
-        queryClient.invalidateQueries({ queryKey: ["budgets"] });
+        // Invalider le cache (scopé au compte courant uniquement)
+        queryClient.invalidateQueries({ queryKey: queryKeys.budgets(accountId) });
 
         console.log(`✅ ${expiredBudgets.length} budgets expirés mis à jour`);
       }
@@ -160,7 +175,7 @@ export const useCreateBudget = () => {
     mutationFn: (newBudget: NewBudget) => budgetRepository.create(newBudget),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
-        queryKey: ["budgets", variables.accountId],
+        queryKey: queryKeys.budgets(variables.accountId),
       });
     },
   });
@@ -170,10 +185,14 @@ export const useUpdateBudget = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<Budget> }) =>
-      budgetRepository.update(id, data),
-    onSuccess: (_, variables) => {
-      // Invalider les requêtes (on suppose qu'on invalidate tout pour simplifier, ou on passe accountId si dispo)
-      queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      budgetRepository.update(id, data, data.accountId),
+    onSuccess: (updated, variables) => {
+      const accountId = updated?.accountId ?? variables.data.accountId;
+      if (accountId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.budgets(accountId) });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      }
     },
   });
 };
@@ -181,9 +200,9 @@ export const useUpdateBudget = () => {
 export const useDeleteBudget = (accountId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => budgetRepository.delete(id),
+    mutationFn: (id: string) => budgetRepository.delete(id, accountId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["budgets", accountId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.budgets(accountId) });
     },
   });
 };

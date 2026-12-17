@@ -1,6 +1,7 @@
 // src/app/(tabs)/about.tsx
 
 import { Image } from "@/components/ui";
+import { forwardIconName } from "@/lib/rtl";
 import Button from "@/components/ui/button";
 import Card from "@/components/ui/card";
 import Drawer from "@/components/ui/drawer";
@@ -65,7 +66,8 @@ export default function AboutScreen() {
   const handleShareApp = async () => {
     try {
       await Share.share({
-        message: "Découvrez Ajiya Ta - L'application de gestion financière personnelle simple et puissante !",
+        message:
+          "Découvrez Ajiya Ta - L'application de gestion financière personnelle simple et puissante !",
         title: "Ajiya Ta",
       });
     } catch (e) {
@@ -100,31 +102,16 @@ export default function AboutScreen() {
         </View>
 
         {/* Description App */}
-        <Card
-          style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}
-        >
-          <ThemedText
-            variant="lg"
-            weight="semibold"
-            style={{ marginBottom: theme.spacing.sm }}
-          >
+        <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
+          <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.sm }}>
             {t("about.app_description_title")}
           </ThemedText>
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t("about.app_description")}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("about.app_description")}</ThemedText>
         </Card>
 
-
         {/* Développeur */}
-        <Card
-          style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}
-        >
-          <ThemedText
-            variant="lg"
-            weight="semibold"
-            style={{ marginBottom: theme.spacing.sm }}
-          >
+        <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
+          <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.sm }}>
             {t("about.developer")}
           </ThemedText>
           <View
@@ -185,7 +172,7 @@ export default function AboutScreen() {
           </TouchableOpacity>
         </Card>
 
-                {/* Bouton Nous soutenir (Support Us CTA) */}
+        {/* Bouton Nous soutenir (Support Us CTA) */}
         <Card
           style={{
             padding: theme.spacing.md,
@@ -195,13 +182,29 @@ export default function AboutScreen() {
             borderWidth: 1,
           }}
         >
-          <View style={{ flexDirection: "row",justifyContent: "center", alignItems: "center", marginBottom: theme.spacing.xs }}>
-            <Ionicons name="heart" size={24} color={theme.colors.primary} style={{ marginRight: 8 }} />
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "center",
+              alignItems: "center",
+              marginBottom: theme.spacing.xs,
+            }}
+          >
+            <Ionicons
+              name="heart"
+              size={24}
+              color={theme.colors.primary}
+              style={{ marginRight: 8 }}
+            />
             <ThemedText variant="lg" weight="bold" style={{ color: theme.colors.primary }}>
               {t("about.support_button")}
             </ThemedText>
           </View>
-          <ThemedText variant="sm" color="mutedForeground" style={{ marginBottom: theme.spacing.md }}>
+          <ThemedText
+            variant="sm"
+            color="mutedForeground"
+            style={{ marginBottom: theme.spacing.md }}
+          >
             {t("about.support_desc")}
           </ThemedText>
           <Button
@@ -219,14 +222,8 @@ export default function AboutScreen() {
         </Card>
 
         {/* Legal */}
-        <Card
-          style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}
-        >
-          <ThemedText
-            variant="lg"
-            weight="semibold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
+        <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
+          <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.md }}>
             {t("about.legal")}
           </ThemedText>
 
@@ -267,10 +264,7 @@ export default function AboutScreen() {
       </ScrollView>
 
       {/* Drawer Nous Soutenir */}
-      <Drawer
-        visible={isSupportDrawerOpen}
-        onClose={() => setIsSupportDrawerOpen(false)}
-      >
+      <Drawer visible={isSupportDrawerOpen} onClose={() => setIsSupportDrawerOpen(false)}>
         <View style={{ padding: theme.spacing.lg }}>
           <View style={{ alignItems: "center", marginBottom: theme.spacing.md }}>
             <Ionicons name="heart-circle" size={56} color={theme.colors.primary} />
@@ -294,7 +288,13 @@ export default function AboutScreen() {
               backgroundColor: theme.colors.muted + "40",
             }}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
               <View style={{ flex: 1 }}>
                 <ThemedText weight="semibold" variant="base">
                   {t("about.support_mobile_money")}
@@ -302,15 +302,14 @@ export default function AboutScreen() {
                 <ThemedText variant="xs" color="mutedForeground">
                   {t("about.support_mobile_money_desc")}
                 </ThemedText>
-                <ThemedText weight="bold" style={{ marginTop: 6, color: theme.colors.primary, fontSize: 16 }}>
+                <ThemedText
+                  weight="bold"
+                  style={{ marginTop: 6, color: theme.colors.primary, fontSize: 16 }}
+                >
                   +227 96 02 15 53
                 </ThemedText>
               </View>
-              <Button
-                variant="outline"
-                size="sm"
-                onPress={() => handleCopyNumber("+22796021553")}
-              >
+              <Button variant="outline" size="sm" onPress={() => handleCopyNumber("+22796021553")}>
                 <Ionicons name="copy-outline" size={16} color={theme.colors.primary} />
               </Button>
             </View>
@@ -330,12 +329,15 @@ export default function AboutScreen() {
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Ionicons name="share-social-outline" size={22} color={theme.colors.primary} style={{ marginRight: 12 }} />
-              <ThemedText weight="semibold">
-                {t("about.support_share_app")}
-              </ThemedText>
+              <Ionicons
+                name="share-social-outline"
+                size={22}
+                color={theme.colors.primary}
+                style={{ marginRight: 12 }}
+              />
+              <ThemedText weight="semibold">{t("about.support_share_app")}</ThemedText>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.colors.mutedForeground} />
+            <Ionicons name={forwardIconName()} size={18} color={theme.colors.mutedForeground} />
           </TouchableOpacity>
 
           <ThemedText

@@ -1,6 +1,6 @@
 // @/components/ui/text-input.tsx
 import { useTheme } from "@/contexts/theme-context";
-import { ReactNode, forwardRef, useMemo, useState } from "react";
+import { ReactNode, forwardRef, useMemo } from "react";
 import {
   Platform,
   TextInput as RNTextInput,
@@ -27,6 +27,8 @@ interface TextInputProps extends RNTextInputProps {
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
   error?: boolean;
+  /** Optional localized error message rendered under the field. */
+  errorMessage?: string;
   label?: string;
 }
 
@@ -40,6 +42,7 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
       leftIcon,
       rightIcon,
       error = false,
+      errorMessage,
       onFocus,
       onBlur,
       label,
@@ -48,44 +51,35 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
     ref
   ) => {
     const { theme } = useTheme();
-    const [isFocused, setIsFocused] = useState(false);
     const borderWidth = useSharedValue(1);
-    const borderColor = useSharedValue(theme.colors.border);
+    const borderColor = useSharedValue(theme.colors.input);
 
-    const getBorderColor = () => {
-      if (error) return theme.colors.destructive;
-      if (isFocused) return theme.colors.ring;
-      return theme.colors.border;
-    };
-
-    const getBorderWidth = () => {
-      if (isFocused || error) return 2;
-      return 1;
+    // Compute the target from the event itself: reading isFocused state
+    // synchronously after setState would use the stale previous value.
+    const animateBorder = (focused: boolean) => {
+      const targetColor = error
+        ? theme.colors.destructive
+        : focused
+          ? theme.colors.ring
+          : theme.colors.input;
+      const targetWidth = focused || error ? 2 : 1;
+      borderColor.value = withTiming(targetColor, {
+        duration: 200,
+        easing: Easing.inOut(Easing.quad),
+      });
+      borderWidth.value = withTiming(targetWidth, {
+        duration: 200,
+        easing: Easing.inOut(Easing.quad),
+      });
     };
 
     const handleFocus = (e: any) => {
-      setIsFocused(true);
-      borderColor.value = withTiming(getBorderColor(), {
-        duration: 200,
-        easing: Easing.inOut(Easing.quad),
-      });
-      borderWidth.value = withTiming(getBorderWidth(), {
-        duration: 200,
-        easing: Easing.inOut(Easing.quad),
-      });
+      animateBorder(true);
       onFocus?.(e);
     };
 
     const handleBlur = (e: any) => {
-      setIsFocused(false);
-      borderColor.value = withTiming(getBorderColor(), {
-        duration: 200,
-        easing: Easing.inOut(Easing.quad),
-      });
-      borderWidth.value = withTiming(getBorderWidth(), {
-        duration: 200,
-        easing: Easing.inOut(Easing.quad),
-      });
+      animateBorder(false);
       onBlur?.(e);
     };
 
@@ -103,10 +97,10 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
         container: {
           flexDirection: "row",
           alignItems: "center",
-          backgroundColor: theme.colors.input,
+          backgroundColor: theme.colors.card,
           borderRadius: theme.borderRadius.md,
           paddingHorizontal: theme.spacing.md,
-          minHeight: 44, // Hauteur standard fixée
+          minHeight: theme.touchTarget.comfortable,
           gap: theme.spacing.sm,
         },
         input: {
@@ -142,6 +136,11 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
           />
           {rightIcon}
         </Animated.View>
+        {error && errorMessage ? (
+          <ThemedText variant="xs" color="destructive">
+            {errorMessage}
+          </ThemedText>
+        ) : null}
       </View>
     );
   }

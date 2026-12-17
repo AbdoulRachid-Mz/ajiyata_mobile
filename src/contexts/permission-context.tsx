@@ -1,24 +1,17 @@
-import Constants from "expo-constants";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
-import {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-import { ExecutionEnvironment } from "expo-constants";
+import { createContext, ReactNode, useContext, useState } from "react";
 
-const isExpoGo =
-  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
-// Import types for type purposes, but dynamically import actual modules
+// Dynamic import to avoid native-module crashes in Expo Go.
 let Notifications: any;
-let MediaLibrary: any;
-
 if (!isExpoGo) {
-  Notifications = require("expo-notifications");
-  MediaLibrary = require("expo-media-library");
+  try {
+    Notifications = require("expo-notifications");
+  } catch {
+    Notifications = null;
+  }
 }
 
 interface PermissionContextType {
@@ -30,15 +23,9 @@ interface PermissionContextType {
     status: ImagePicker.PermissionStatus | null;
     request: () => Promise<ImagePicker.PermissionStatus>;
   };
-  mediaLibrary: {
-    status: any;
-    request: () => Promise<any>;
-  };
 }
 
-const PermissionContext = createContext<PermissionContextType | undefined>(
-  undefined,
-);
+const PermissionContext = createContext<PermissionContextType | undefined>(undefined);
 
 export const usePermissions = () => {
   const context = useContext(PermissionContext);
@@ -49,28 +36,8 @@ export const usePermissions = () => {
 };
 
 export const PermissionProvider = ({ children }: { children: ReactNode }) => {
-  const [notificationStatus, setNotificationStatus] =
-    useState<any>(null);
-  const [cameraStatus, setCameraStatus] =
-    useState<ImagePicker.PermissionStatus | null>(null);
-  const [mediaLibraryStatus, setMediaLibraryStatus] =
-    useState<any>(null);
-
-  useEffect(() => {
-    const checkInitialPermissions = async () => {
-      if (!isExpoGo && Notifications && MediaLibrary) {
-        const notifStatus = await Notifications.getPermissionsAsync();
-        setNotificationStatus(notifStatus.status);
-
-        const camStatus = await ImagePicker.getCameraPermissionsAsync();
-        setCameraStatus(camStatus.status);
-
-        const mediaStatus = await MediaLibrary.getPermissionsAsync();
-        setMediaLibraryStatus(mediaStatus.status);
-      }
-    };
-    checkInitialPermissions();
-  }, []);
+  const [notificationStatus, setNotificationStatus] = useState<any>(null);
+  const [cameraStatus, setCameraStatus] = useState<ImagePicker.PermissionStatus | null>(null);
 
   const requestNotificationPermission = async () => {
     if (isExpoGo || !Notifications) return "undetermined";
@@ -86,13 +53,6 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
     return status;
   };
 
-  const requestMediaLibraryPermission = async () => {
-    if (isExpoGo || !MediaLibrary) return "undetermined";
-    const { status } = await MediaLibrary.requestPermissionsAsync();
-    setMediaLibraryStatus(status);
-    return status;
-  };
-
   return (
     <PermissionContext.Provider
       value={{
@@ -103,10 +63,6 @@ export const PermissionProvider = ({ children }: { children: ReactNode }) => {
         camera: {
           status: cameraStatus,
           request: requestCameraPermission,
-        },
-        mediaLibrary: {
-          status: mediaLibraryStatus,
-          request: requestMediaLibraryPermission,
         },
       }}
     >

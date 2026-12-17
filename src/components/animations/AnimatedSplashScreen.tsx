@@ -11,7 +11,7 @@ interface AnimatedSplashScreenProps {
 
 export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScreenProps) {
   const { width, height } = Dimensions.get("window");
-  
+
   // Valeurs d'animation
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.7)).current;
@@ -47,13 +47,13 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
           useNativeDriver: true,
         }),
       ]),
-      
+
       Animated.timing(rotateAnim, {
         toValue: 4,
         duration: 600,
         useNativeDriver: true,
       }),
-      
+
       Animated.parallel([
         Animated.timing(textFadeAnim, {
           toValue: 1,
@@ -66,15 +66,15 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
           useNativeDriver: true,
         }),
       ]),
-      
+
       Animated.timing(progressAnim, {
         toValue: 1,
         duration: 1200,
         useNativeDriver: false,
       }),
-      
+
       Animated.delay(800),
-      
+
       Animated.parallel([
         Animated.timing(containerFadeAnim, {
           toValue: 0,
@@ -105,7 +105,6 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
         }),
       ])
     ).start();
-
   }, []);
 
   const progressWidth = progressAnim.interpolate({
@@ -129,10 +128,14 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
         {
           opacity: containerFadeAnim,
           backgroundColor: background,
-          transform: [{ scale: containerFadeAnim.interpolate({
-            inputRange: [0, 1],
-            outputRange: [1.05, 1],
-          }) }],
+          transform: [
+            {
+              scale: containerFadeAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [1.05, 1],
+              }),
+            },
+          ],
         },
       ]}
     >
@@ -224,9 +227,7 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
             },
           ]}
         >
-          <Text style={[styles.title, { color: primaryColor }]}>
-            Ajiya Ta
-          </Text>
+          <Text style={[styles.title, { color: primaryColor }]}>Ajiya Ta</Text>
           <Text style={[styles.subtitle, { color: "#667085" }]}>
             Gérez vos finances & budgets en toute simplicité
           </Text>

@@ -72,7 +72,7 @@ export default function UploadImage({
     if (!canAddMore) return;
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ["images"],
       allowsMultipleSelection: multiple,
       quality: 1,
     });
@@ -92,14 +92,10 @@ export default function UploadImage({
           // COMPRESSION
           // =====================
           if (compress) {
-            const manipulated = await ImageManipulator.manipulateAsync(
-              uri,
-              [],
-              {
-                compress: compressionQuality,
-                format: ImageManipulator.SaveFormat.JPEG,
-              },
-            );
+            const manipulated = await ImageManipulator.manipulateAsync(uri, [], {
+              compress: compressionQuality,
+              format: ImageManipulator.SaveFormat.JPEG,
+            });
 
             uri = manipulated.uri;
           }
@@ -118,7 +114,7 @@ export default function UploadImage({
           }
 
           return uri;
-        }),
+        })
       );
 
       const newImages = [...value, ...processed].slice(0, maxImages);
@@ -179,7 +175,7 @@ export default function UploadImage({
       copy.splice(index, 1);
       onChange(copy);
     },
-    [value],
+    [value]
   );
 
   // =====================
@@ -197,17 +193,14 @@ export default function UploadImage({
           },
         ]}
       >
-        <Image
-          source={{ uri: item }}
-          style={{ width: "100%", height: "100%", borderRadius }}
-        />
+        <Image source={{ uri: item }} style={{ width: "100%", height: "100%", borderRadius }} />
 
         <Pressable onPress={() => remove(index)} style={styles.removeBtn}>
           <Ionicons name="close" size={14} color="#fff" />
         </Pressable>
       </View>
     ),
-    [remove, size, borderRadius],
+    [remove, size, borderRadius]
   );
 
   // =====================
@@ -223,7 +216,7 @@ export default function UploadImage({
         <Text style={styles.addText}>Ajouter</Text>
       </Pressable>
     ),
-    [pickImage, size],
+    [pickImage, size]
   );
 
   return (

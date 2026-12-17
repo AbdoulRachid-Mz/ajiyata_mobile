@@ -53,7 +53,7 @@ const ThemedText = forwardRef<RNText, TextProps>(
       animationDuration = 200,
       adjustsFontSizeToFit,
     },
-    ref,
+    ref
   ) => {
     const { theme } = useTheme();
 
@@ -70,10 +70,20 @@ const ThemedText = forwardRef<RNText, TextProps>(
                     ? "Inter-Medium"
                     : "Inter-Regular",
             fontSize: theme.typography[variant],
-            lineHeight: theme.typography[variant] * 1.5,
+            // Tighter leading for display sizes, comfortable for body text
+            lineHeight: Math.round(
+              theme.typography[variant] *
+                (variant === "4xl" || variant === "3xl"
+                  ? 1.15
+                  : variant === "2xl" || variant === "xl"
+                    ? 1.25
+                    : variant === "lg"
+                      ? 1.35
+                      : 1.45)
+            ),
           },
         }),
-      [theme.typography, variant, weight],
+      [theme.typography, variant, weight]
     );
 
     const colorValue = useSharedValue(theme.colors[color]);
@@ -105,7 +115,7 @@ const ThemedText = forwardRef<RNText, TextProps>(
         {children}
       </Animated.Text>
     );
-  },
+  }
 );
 
 ThemedText.displayName = "Text";

@@ -4,12 +4,8 @@
     "strict": true,
     "jsx": "react-jsx",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@/assets/*": [
-        "./assets/*"
-      ]
+      "@/*": ["./src/*"],
+      "@/assets/*": ["./assets/*"]
     }
   },
   "include": [
@@ -17,6 +13,8 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
-    "nativewind-env.d.ts"
-, "src/configs/toast-config.tss"  ]
+    "nativewind-env.d.ts",
+    "src/configs/toast-config.tsx"
+  ],
+  "exclude": ["**/node_modules", "tests", "scripts"]
 }

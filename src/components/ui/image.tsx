@@ -1,4 +1,3 @@
-
 // @/components/ui/image.tsx
 import { Image as ExpoImage, ImageProps, ImageStyle } from "expo-image";
 import { useTheme } from "@/contexts/theme-context";
@@ -11,7 +10,6 @@ import Animated, {
   AnimatedProps,
 } from "react-native-reanimated";
 
-
 interface ThemedImageProps extends ImageProps {
   className?: string;
   style?: ImageStyle;
@@ -22,15 +20,7 @@ interface ThemedImageProps extends ImageProps {
 const AnimatedImage = Animated.createAnimatedComponent(ExpoImage);
 
 const ThemedImage = forwardRef<ExpoImage, ThemedImageProps>(
-  (
-    {
-      style,
-      animated = true,
-      animationDuration = 300,
-      ...props
-    },
-    ref
-  ) => {
+  ({ style, animated = true, animationDuration = 300, ...props }, ref) => {
     const { isDark } = useTheme();
     const opacity = useSharedValue(0);
 
@@ -50,12 +40,7 @@ const ThemedImage = forwardRef<ExpoImage, ThemedImageProps>(
     }));
 
     return (
-      <AnimatedImage
-        ref={ref}
-        style={[style, animatedStyle]}
-        onLoadEnd={onLoadEnd}
-        {...props}
-      />
+      <AnimatedImage ref={ref} style={[style, animatedStyle]} onLoadEnd={onLoadEnd} {...props} />
     );
   }
 );
@@ -63,4 +48,3 @@ const ThemedImage = forwardRef<ExpoImage, ThemedImageProps>(
 ThemedImage.displayName = "Image";
 
 export default ThemedImage;
-

@@ -1,70 +1,87 @@
-// src/app/transaction-create.tsx
-
-import Button from "@/components/ui/button";
-import KeyboardAvoidingView from "@/components/ui/keyboard-avoiding-view";
-import SafeAreaView from "@/components/ui/safe-area-view";
-import Spacer from "@/components/ui/spacer";
-import ThemedText from "@/components/ui/text";
-import TextInput from "@/components/ui/text-input";
-import ThemedView from "@/components/ui/view";
-import { useTheme } from "@/contexts/theme-context";
-import { CategoryPicker } from "@/features/categories/components/category-picker";
-import { useCreateTransaction } from "@/features/transactions/hooks";
-import {
-  TransactionFormData,
-  TransactionFormInput,
-  transactionFormSchema,
-} from "@/lib/validation";
-import { useAppStore } from "@/stores/app-store";
-import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
+import React, { useMemo, useState } from "react";
+import { Alert, Modal, Platform, ScrollView, TouchableOpacity, View } from "react-native";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Controller, useForm } from "react-hook-form";
-import { ScrollView, View, Alert } from "react-native";
+import { useTranslation } from "react-i18next";
+import Toast from "react-native-toast-message";
+
+import { useTheme } from "@/contexts/theme-context";
+import { useAppStore } from "@/stores/app-store";
+import { useCreateTransaction } from "@/features/transactions/hooks";
+import { useCategories } from "@/features/categories/hooks";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
+import { CategoryPickerModal } from "@/features/categories/components/CategoryPickerModal";
 import { AttachmentPicker } from "@/features/attachments/components/AttachmentPicker";
 import { attachmentRepository } from "@/features/attachments/repositories";
-import { Attachment } from "@/types";
-import { useState } from "react";
+import { NumericKeypad, evaluateKeypadExpression } from "@/components/finance/NumericKeypad";
 import { useDevice } from "@/hooks/use-device";
-import Toast from "react-native-toast-message";
-import { useTranslation } from "react-i18next";
+import { roundMoney } from "@/lib/finance/money";
+import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
+import SafeAreaView from "@/components/ui/safe-area-view";
+import ThemedText from "@/components/ui/text";
+import TextInput from "@/components/ui/text-input";
+import Button from "@/components/ui/button";
+import type { Attachment, Category } from "@/types";
 
 export default function TransactionCreate() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const router = useRouter();
   const { type: initialType } = useLocalSearchParams<{
-    type: "income" | "expense" | "transfer";
+    type?: "income" | "expense" | "transfer";
   }>();
-  const { currentAccount } = useAppStore();
+  const { currentUser, currentAccount } = useAppStore();
   const createTransaction = useCreateTransaction();
-
   const { deviceId } = useDevice();
 
-  const {
-    control,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors, isSubmitting },
-  } = useForm<TransactionFormInput, any, TransactionFormData>({
-    resolver: zodResolver(transactionFormSchema),
-    defaultValues: {
-      type: initialType || "expense",
-      amount: "",
-      title: "",
-      date: new Date(),
-      note: "",
-      categoryId: null,
-    },
-  });
+  const { data: categories = [] } = useCategories(currentAccount?.id || "");
 
-  const selectedType = watch("type");
-
+  const [txType, setTxType] = useState<"expense" | "income">(
+    initialType === "income" ? "income" : "expense"
+  );
+  const [expression, setExpression] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [date, setDate] = useState<Date>(() => new Date());
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
 
-  // Ajouter les gestionnaires
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [detailsModalOpen, setDetailsModalOpen] = useState(false);
+
+  const filteredCategories = useMemo(
+    () => (categories as Category[]).filter((c) => c.type === txType && c.isActive !== false),
+    [categories, txType]
+  );
+
+  const activeCategory = useMemo(() => {
+    if (selectedCategory && selectedCategory.type === txType) return selectedCategory;
+    return filteredCategories[0] ?? null;
+  }, [selectedCategory, filteredCategories, txType]);
+
+  const evaluatedAmount = useMemo(() => {
+    const val = evaluateKeypadExpression(expression);
+    if (val == null || val <= 0) return null;
+    return roundMoney(val, currentAccount?.currency);
+  }, [expression, currentAccount?.currency]);
+
+  const hasOperator = /[+\-×÷]/.test(expression);
+
+  const isToday = useMemo(() => {
+    const now = new Date();
+    return (
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate()
+    );
+  }, [date]);
+
+  const categoryLabel = activeCategory
+    ? resolveCategoryLabel(activeCategory, (k) => t(k) as string)
+    : t("finance.category");
+
   const handleAttachmentAdded = async (attachment: Attachment) => {
     setAttachments((prev) => [...prev, attachment]);
   };
@@ -74,31 +91,53 @@ export default function TransactionCreate() {
     setAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
   };
 
-  const onSubmit = async (data: TransactionFormData) => {
+  const handleSave = async () => {
+    if (createTransaction.isPending) return;
     if (!currentAccount) {
       Alert.alert(t("common.error"), t("errors.account_missing"));
       return;
     }
+    if (!evaluatedAmount || evaluatedAmount <= 0) {
+      Toast.show({ type: "error", text1: t("common.error"), text2: t("transactions.amount") });
+      return;
+    }
+
+    const finalTitle = title.trim() || categoryLabel || t(`transactions.${txType}`);
 
     try {
-      await createTransaction.mutateAsync({
+      const created = await createTransaction.mutateAsync({
         id: generateUUID(),
         accountId: currentAccount.id,
-        title: data.title,
-        amount: data.amount,
-        type: data.type,
-        categoryId: data.categoryId || null,
-        note: data.note || null,
-        date: data.date,
+        title: finalTitle,
+        amount: evaluatedAmount,
+        type: txType,
+        categoryId: activeCategory?.id || null,
+        note: note.trim() || null,
+        date,
         currency: currentAccount.currency,
         createdAt: getCurrentTimestamp(),
         updatedAt: getCurrentTimestamp(),
         deviceId,
         version: 1,
         syncStatus: "pending",
-        metadata: data.metadata || {},
+        metadata: {},
         isSynced: false,
       });
+
+      for (const attachment of attachments) {
+        try {
+          await attachmentRepository.create({
+            ...attachment,
+            transactionId: created.id,
+            accountId: currentAccount.id,
+            deviceId,
+            syncStatus: "pending",
+          } as any);
+        } catch (attachmentError) {
+          console.warn("Failed to persist transaction attachment:", attachmentError);
+        }
+      }
+
       Toast.show({ type: "success", text1: t("transactions.create_success") });
       router.back();
     } catch (error) {
@@ -107,282 +146,363 @@ export default function TransactionCreate() {
     }
   };
 
+  const detailsCount = (title.trim() ? 1 : 0) + (note.trim() ? 1 : 0) + attachments.length;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <KeyboardAvoidingView style={{ flex: 1 }}>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ padding: theme.spacing.lg }}
+      {/* Fixed Header */}
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.sm,
+        }}
+      >
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
         >
-          {/* Header */}
-          <ThemedView
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: theme.spacing.lg,
-            }}
-          >
-            <Button variant="ghost" size="sm" onPress={() => router.back()}>
-              <Ionicons
-                name="arrow-back"
-                size={20}
-                color={theme.colors.foreground}
-              />
-            </Button>
-            <ThemedText variant="xl" weight="bold">
-              {t("transactions.create")}
-            </ThemedText>
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={() => router.push("/receipt-scanner")}
-            >
-              <Ionicons name="scan" size={20} color={theme.colors.primary} />
-            </Button>
-          </ThemedView>
+          <Ionicons name="close" size={24} color={theme.colors.foreground} />
+        </TouchableOpacity>
+        <ThemedText variant="lg" weight="bold">
+          {t("transactions.create")}
+        </ThemedText>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => router.push("/receipt-scanner")}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name="scan-outline" size={22} color={theme.colors.primary} />
+        </TouchableOpacity>
+      </View>
 
-          {/* Type selection */}
-          <ThemedText
-            variant="lg"
-            weight="semibold"
-            style={{ marginBottom: theme.spacing.md }}
-          >
-            {t("transactions.type")}
-          </ThemedText>
-          <Controller
-            control={control}
-            name="type"
-            render={({ field: { onChange, value } }) => (
-              <View
-                style={{
-                  flexDirection: "row",
-                  gap: theme.spacing.md,
-                  marginBottom: theme.spacing.lg,
-                }}
-              >
-                <Button
-                  variant={value === "income" ? "default" : "outline"}
-                  style={{
-                    flex: 1,
-                    borderColor:
-                      value === "income"
-                        ? theme.financialColors.income
-                        : theme.colors.border,
-                  }}
-                  size="sm"
-                  onPress={() => onChange("income")}
-                >
-                  {t("finance.income")}
-                </Button>
-                <Button
-                  variant={value === "expense" ? "default" : "outline"}
-                  style={{
-                    flex: 1,
-                    borderColor:
-                      value === "expense"
-                        ? theme.financialColors.expense
-                        : theme.colors.border,
-                  }}
-                  size="sm"
-                  onPress={() => onChange("expense")}
-                >
-                  {t("finance.expense")}
-                </Button>
-                <Button
-                  variant={value === "transfer" ? "default" : "outline"}
-                  style={{ flex: 1 }}
-                  size="sm"
-                  onPress={() => onChange("transfer")}
-                >
-                  {t("finance.transfer")}
-                </Button>
-              </View>
-            )}
-          />
-
-          {/* Amount */}
-          <Controller
-            control={control}
-            name="amount"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextInput
-                label={t("finance.amount")}
-                placeholder={t("common.amount_placeholder")}
-                keyboardType="decimal-pad"
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-                error={!!errors.amount}
-                style={{ marginBottom: theme.spacing.xs }}
-              />
-            )}
-          />
-          {errors.amount && (
-            <ThemedText
-              variant="xs"
-              style={{
-                color: theme.colors.destructive,
-                marginBottom: theme.spacing.md,
-              }}
-            >
-              {errors.amount.message}
-            </ThemedText>
-          )}
-
-          {/* Title */}
-          <Controller
-            control={control}
-            name="title"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextInput
-                label={t("common.title")}
-                placeholder={t("transactions.title_placeholder")}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-                error={!!errors.title}
-                style={{ marginBottom: theme.spacing.xs }}
-              />
-            )}
-          />
-          {errors.title && (
-            <ThemedText
-              variant="xs"
-              style={{
-                color: theme.colors.destructive,
-                marginBottom: theme.spacing.md,
-              }}
-            >
-              {errors.title.message}
-            </ThemedText>
-          )}
-
-          {/* Category */}
-          <ThemedText
-            variant="sm"
-            weight="medium"
-            style={{ marginBottom: theme.spacing.xs }}
-          >
-            {t("finance.category")}
-          </ThemedText>
-          <Controller
-            control={control}
-            name="categoryId"
-            render={({ field: { onChange, value } }) => (
-              <CategoryPicker
-                accountId={currentAccount?.id || ""}
-                selectedId={value}
-                type={selectedType === "transfer" ? undefined : selectedType}
-                onSelect={(cat) => onChange(cat.id)}
-              />
-            )}
-          />
-          {errors.categoryId && (
-            <ThemedText
-              variant="xs"
-              style={{
-                color: theme.colors.destructive,
-                marginTop: theme.spacing.xs,
-                marginBottom: theme.spacing.md,
-              }}
-            >
-              {errors.categoryId.message}
-            </ThemedText>
-          )}
-
-          <Spacer height={theme.spacing.lg} />
-
-          {currentAccount?.type === "business" && (
-            <Controller
-              control={control}
-              name="metadata.client"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  label={t("transactions.client_supplier")}
-                  placeholder={t("transactions.client_supplier_placeholder")}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={String(value || "")}
-                  style={{ marginBottom: theme.spacing.xs }}
-                />
-              )}
-            />
-          )}
-
-          {currentAccount?.type === "family" && (
-            <Controller
-              control={control}
-              name="metadata.paidBy"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  label={t("transactions.paid_by")}
-                  placeholder={t("transactions.paid_by_placeholder")}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={String(value || "")}
-                  style={{ marginBottom: theme.spacing.xs }}
-                />
-              )}
-            />
-          )}
-
-          <Spacer height={theme.spacing.lg} />
-
-          {/* Note */}
-          <Controller
-            control={control}
-            name="note"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextInput
-                label={t("finance.note") + " (" + t("common.optional") + ")"}
-                placeholder={t("transactions.note_placeholder")}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value || ""}
-                multiline
-                style={{ marginBottom: theme.spacing.lg, minHeight: 80 }}
-              />
-            )}
-          />
-
-          <View style={{ height: theme.spacing.xl * 2 }} />
-
-          <ThemedText
-            variant="sm"
-            weight="medium"
-            style={{ marginBottom: theme.spacing.xs }}
-          >
-            {t("transactions.attachments")} ({attachments.length}/5)
-          </ThemedText>
-          <AttachmentPicker
-            onAttachmentAdded={handleAttachmentAdded}
-            onAttachmentRemoved={handleAttachmentRemoved}
-            existingAttachments={attachments}
-            maxAttachments={5}
-          />
-
-          <Spacer height={theme.spacing.lg} />
-        </ScrollView>
-
-        {/* Save button */}
-        <ThemedView
+      {/* Segmented Type Pill */}
+      <View style={{ paddingHorizontal: theme.spacing.lg, marginBottom: theme.spacing.sm }}>
+        <View
           style={{
-            padding: theme.spacing.lg,
-            borderTopWidth: 1,
-            borderTopColor: theme.colors.border,
+            flexDirection: "row",
+            backgroundColor: theme.colors.secondary,
+            borderRadius: theme.borderRadius.full,
+            padding: 4,
           }}
         >
-          <Button
-            size="lg"
-            disabled={isSubmitting}
-            isFullWidth
-            onPress={handleSubmit(onSubmit)}
+          {(["expense", "income", "transfer"] as const).map((tab) => {
+            const active = tab === txType;
+            return (
+              <TouchableOpacity
+                key={tab}
+                activeOpacity={0.8}
+                onPress={() => {
+                  if (tab === "transfer") {
+                    router.replace("/transfer-create" as any);
+                    return;
+                  }
+                  setTxType(tab);
+                  setSelectedCategory(null);
+                }}
+                style={{
+                  flex: 1,
+                  paddingVertical: 10,
+                  borderRadius: theme.borderRadius.full,
+                  backgroundColor: active ? theme.colors.primary : "transparent",
+                  alignItems: "center",
+                }}
+              >
+                <ThemedText
+                  variant="sm"
+                  weight="semibold"
+                  style={{
+                    color: active ? theme.colors.primaryForeground : theme.colors.mutedForeground,
+                  }}
+                >
+                  {tab === "expense"
+                    ? t("transactions.expense")
+                    : tab === "income"
+                      ? t("transactions.income")
+                      : t("transfers.short", "Virement")}
+                </ThemedText>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Hero Amount + Category Pill */}
+      <View
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: theme.spacing.lg,
+          gap: theme.spacing.md,
+        }}
+      >
+        <ThemedText
+          variant="xs"
+          weight="semibold"
+          color="mutedForeground"
+          style={{ letterSpacing: 1.5, textTransform: "uppercase" }}
+        >
+          {t("transactions.amount")}
+        </ThemedText>
+
+        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+          <ThemedText variant="xl" weight="bold" color="mutedForeground">
+            {currentAccount?.currency || "XOF"}
+          </ThemedText>
+          <ThemedText
+            style={{
+              fontSize: 44,
+              lineHeight: 52,
+              fontWeight: "800",
+              color: theme.colors.foreground,
+            }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
           >
-            {isSubmitting ? t("common.loading") : t("common.save")}
-          </Button>
-        </ThemedView>
-      </KeyboardAvoidingView>
+            {expression || "0"}
+          </ThemedText>
+        </View>
+
+        {hasOperator && evaluatedAmount != null ? (
+          <ThemedText variant="sm" weight="semibold" style={{ color: theme.colors.primary }}>
+            = {evaluatedAmount} {currentAccount?.currency || ""}
+          </ThemedText>
+        ) : null}
+
+        {/* Category Dialog Trigger Pill */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => setCategoryModalOpen(true)}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            borderRadius: theme.borderRadius.full,
+            backgroundColor: (activeCategory?.color || theme.colors.primary) + "1A",
+            borderWidth: 1,
+            borderColor: (activeCategory?.color || theme.colors.primary) + "33",
+          }}
+        >
+          <View
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              backgroundColor: theme.colors.card,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ionicons
+              name={(activeCategory?.icon as any) || "pricetag-outline"}
+              size={16}
+              color={activeCategory?.color || theme.colors.primary}
+            />
+          </View>
+          <ThemedText
+            variant="sm"
+            weight="bold"
+            style={{ color: activeCategory?.color || theme.colors.primary }}
+          >
+            {categoryLabel}
+          </ThemedText>
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={activeCategory?.color || theme.colors.primary}
+          />
+        </TouchableOpacity>
+      </View>
+
+      {/* Bottom Action Pills + Numeric Keypad + Submit */}
+      <View
+        style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.md, gap: 10 }}
+      >
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {/* Account badge */}
+          <View
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              paddingHorizontal: 10,
+              height: 40,
+              borderRadius: theme.borderRadius.lg,
+              backgroundColor: theme.colors.card,
+              borderWidth: theme.borders.thin,
+              borderColor: theme.colors.border,
+            }}
+          >
+            <Ionicons name="wallet-outline" size={15} color={theme.colors.mutedForeground} />
+            <ThemedText variant="xs" weight="semibold" numberOfLines={1}>
+              {currentAccount?.name || "Compte"}
+            </ThemedText>
+          </View>
+
+          {/* Date Dialog Button (defaults to today) */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => setDatePickerOpen(true)}
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              paddingHorizontal: 10,
+              height: 40,
+              borderRadius: theme.borderRadius.lg,
+              backgroundColor: theme.colors.card,
+              borderWidth: theme.borders.thin,
+              borderColor: theme.colors.border,
+            }}
+          >
+            <Ionicons name="calendar-outline" size={15} color={theme.colors.primary} />
+            <ThemedText variant="xs" weight="semibold" numberOfLines={1}>
+              {isToday ? t("common.today", "Aujourd'hui") : date.toLocaleDateString()}
+            </ThemedText>
+          </TouchableOpacity>
+
+          {/* Note & Title & Attachments Dialog Button */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => setDetailsModalOpen(true)}
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              paddingHorizontal: 10,
+              height: 40,
+              borderRadius: theme.borderRadius.lg,
+              backgroundColor: detailsCount > 0 ? theme.colors.primary + "14" : theme.colors.card,
+              borderWidth: theme.borders.thin,
+              borderColor: detailsCount > 0 ? theme.colors.primary : theme.colors.border,
+            }}
+          >
+            <Ionicons name="document-text-outline" size={15} color={theme.colors.foreground} />
+            <ThemedText variant="xs" weight="semibold" numberOfLines={1}>
+              {detailsCount > 0
+                ? `${t("transactions.note", "Note")} (${detailsCount})`
+                : t("transactions.note", "Note & plus")}
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
+
+        <NumericKeypad expression={expression} onChangeExpression={setExpression} />
+
+        <Button
+          isFullWidth
+          size="lg"
+          disabled={!evaluatedAmount || evaluatedAmount <= 0}
+          loading={createTransaction.isPending}
+          onPress={handleSave}
+        >
+          {txType === "expense"
+            ? t("transactions.save_expense", "Enregistrer la dépense")
+            : t("transactions.save_income", "Enregistrer le revenu")}
+        </Button>
+      </View>
+
+      {/* Date Picker Dialog */}
+      {datePickerOpen ? (
+        <DateTimePicker
+          value={date}
+          mode="date"
+          display={Platform.OS === "ios" ? "spinner" : "default"}
+          onChange={(_event, selected) => {
+            setDatePickerOpen(false);
+            if (selected) setDate(selected);
+          }}
+        />
+      ) : null}
+
+      {/* Categories Dialog */}
+      <CategoryPickerModal
+        visible={categoryModalOpen}
+        onClose={() => setCategoryModalOpen(false)}
+        categories={filteredCategories}
+        selectedId={activeCategory?.id}
+        onSelect={(cat) => setSelectedCategory(cat)}
+      />
+
+      {/* Note, Title & Attachments Modal */}
+      <Modal
+        visible={detailsModalOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setDetailsModalOpen(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.sm,
+              borderBottomWidth: theme.borders.hairline,
+              borderBottomColor: theme.colors.border,
+            }}
+          >
+            <TouchableOpacity
+              onPress={() => setDetailsModalOpen(false)}
+              style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+            >
+              <Ionicons name="close" size={24} color={theme.colors.foreground} />
+            </TouchableOpacity>
+            <ThemedText variant="lg" weight="bold">
+              {t("transactions.details", "Détails")}
+            </ThemedText>
+            <TouchableOpacity
+              onPress={() => setDetailsModalOpen(false)}
+              style={{ paddingHorizontal: 12, height: 44, justifyContent: "center" }}
+            >
+              <ThemedText weight="bold" style={{ color: theme.colors.primary }}>
+                {t("common.done", "OK")}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+          <ScrollView
+            contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <ThemedText variant="sm" weight="semibold">
+              {t("transactions.title_label", "Titre")}
+            </ThemedText>
+            <TextInput value={title} onChangeText={setTitle} placeholder={categoryLabel} />
+            <ThemedText variant="sm" weight="semibold">
+              {t("transactions.note", "Note")}
+            </ThemedText>
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder={t("transactions.note_placeholder", "Note facultative")}
+              multiline
+              numberOfLines={3}
+              style={{ minHeight: 88, textAlignVertical: "top" }}
+            />
+            <ThemedText variant="sm" weight="semibold">
+              {t("attachments.title", "Pièces jointes")}
+            </ThemedText>
+            <AttachmentPicker
+              existingAttachments={attachments}
+              onAttachmentAdded={handleAttachmentAdded}
+              onAttachmentRemoved={handleAttachmentRemoved}
+              maxAttachments={5}
+            />
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }

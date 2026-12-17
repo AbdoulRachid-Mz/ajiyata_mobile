@@ -1,12 +1,12 @@
 // src/features/categories/constants.ts
 
-import { Category } from '@/types';
-import i18n from '@/configs/i18n';
+import { Category } from "@/types";
+import i18n from "@/configs/i18n";
 
 // Type pour les catégories par défaut
 export interface DefaultCategory {
   name: string;
-  type: 'income' | 'expense';
+  type: "income" | "expense";
   color: string;
   icon: string;
   isDefault: true;
@@ -18,7 +18,7 @@ export const getTranslatedCategories = (
   categories: DefaultCategory[],
   t: (key: string) => string
 ): DefaultCategory[] => {
-  return categories.map(cat => ({
+  return categories.map((cat) => ({
     ...cat,
     name: t(cat.translationKey),
   }));
@@ -233,6 +233,38 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategory[] = [
     translationKey: "categories.expense.taxes",
   },
   {
+    name: "Électricité & Eau",
+    type: "expense" as const,
+    color: "#eab308",
+    icon: "flash-outline",
+    isDefault: true,
+    translationKey: "categories.expense.utilities",
+  },
+  {
+    name: "Internet & Télécom",
+    type: "expense" as const,
+    color: "#0284c7",
+    icon: "wifi-outline",
+    isDefault: true,
+    translationKey: "categories.expense.telecom",
+  },
+  {
+    name: "Vêtements",
+    type: "expense" as const,
+    color: "#db2777",
+    icon: "shirt-outline",
+    isDefault: true,
+    translationKey: "categories.expense.clothing",
+  },
+  {
+    name: "Frais bancaires",
+    type: "expense" as const,
+    color: "#475569",
+    icon: "card-outline",
+    isDefault: true,
+    translationKey: "categories.expense.bank_fees",
+  },
+  {
     name: "Autres dépenses",
     type: "expense" as const,
     color: "#64748b",
@@ -259,6 +291,14 @@ export const BUSINESS_INCOME_CATEGORIES: DefaultCategory[] = [
     icon: "briefcase-outline",
     isDefault: true,
     translationKey: "categories.business.income.services",
+  },
+  {
+    name: "Commissions",
+    type: "income" as const,
+    color: "#10b981",
+    icon: "trending-up-outline",
+    isDefault: true,
+    translationKey: "categories.business.income.commissions",
   },
   {
     name: "Autres revenus",
@@ -311,6 +351,30 @@ export const BUSINESS_EXPENSE_CATEGORIES: DefaultCategory[] = [
     icon: "stats-chart-outline",
     isDefault: true,
     translationKey: "categories.business.expense.taxes",
+  },
+  {
+    name: "Logistique & Livraison",
+    type: "expense" as const,
+    color: "#0ea5e9",
+    icon: "car-outline",
+    isDefault: true,
+    translationKey: "categories.business.expense.logistics",
+  },
+  {
+    name: "Électricité & Internet",
+    type: "expense" as const,
+    color: "#eab308",
+    icon: "flash-outline",
+    isDefault: true,
+    translationKey: "categories.business.expense.utilities",
+  },
+  {
+    name: "Équipement",
+    type: "expense" as const,
+    color: "#0f766e",
+    icon: "construct-outline",
+    isDefault: true,
+    translationKey: "categories.business.expense.equipment",
   },
   {
     name: "Autres dépenses",
@@ -420,22 +484,22 @@ export const FAMILY_EXPENSE_CATEGORIES: DefaultCategory[] = [
 
 // Fonction pour obtenir toutes les catégories par type de compte
 export const getCategoriesForAccountType = (
-  accountType: 'personal' | 'business' | 'family',
+  accountType: "personal" | "business" | "family",
   t: (key: string) => string
 ): DefaultCategory[] => {
   let incomeCategories: DefaultCategory[];
   let expenseCategories: DefaultCategory[];
 
   switch (accountType) {
-    case 'business':
+    case "business":
       incomeCategories = BUSINESS_INCOME_CATEGORIES;
       expenseCategories = BUSINESS_EXPENSE_CATEGORIES;
       break;
-    case 'family':
+    case "family":
       incomeCategories = FAMILY_INCOME_CATEGORIES;
       expenseCategories = FAMILY_EXPENSE_CATEGORIES;
       break;
-    case 'personal':
+    case "personal":
     default:
       incomeCategories = DEFAULT_INCOME_CATEGORIES;
       expenseCategories = DEFAULT_EXPENSE_CATEGORIES;
@@ -450,19 +514,19 @@ export const getCategoriesForAccountType = (
 
 // Fonction pour obtenir les catégories de revenus par type de compte
 export const getIncomeCategoriesForAccountType = (
-  accountType: 'personal' | 'business' | 'family',
+  accountType: "personal" | "business" | "family",
   t: (key: string) => string
 ): DefaultCategory[] => {
   let categories: DefaultCategory[];
 
   switch (accountType) {
-    case 'business':
+    case "business":
       categories = BUSINESS_INCOME_CATEGORIES;
       break;
-    case 'family':
+    case "family":
       categories = FAMILY_INCOME_CATEGORIES;
       break;
-    case 'personal':
+    case "personal":
     default:
       categories = DEFAULT_INCOME_CATEGORIES;
       break;
@@ -473,25 +537,42 @@ export const getIncomeCategoriesForAccountType = (
 
 // Fonction pour obtenir les catégories de dépenses par type de compte
 export const getExpenseCategoriesForAccountType = (
-  accountType: 'personal' | 'business' | 'family',
+  accountType: "personal" | "business" | "family",
   t: (key: string) => string
 ): DefaultCategory[] => {
   let categories: DefaultCategory[];
 
   switch (accountType) {
-    case 'business':
+    case "business":
       categories = BUSINESS_EXPENSE_CATEGORIES;
       break;
-    case 'family':
+    case "family":
       categories = FAMILY_EXPENSE_CATEGORIES;
       break;
-    case 'personal':
+    case "personal":
     default:
       categories = DEFAULT_EXPENSE_CATEGORIES;
       break;
   }
 
   return getTranslatedCategories(categories, t);
+};
+
+// Catégories brutes (non traduites) par type de compte — source du seeding
+// système hybride : la clé stable est translationKey, le nom persisté est le
+// nom canonique et le label localisé est résolu à l'affichage par clé.
+export const getRawCategoriesForAccountType = (
+  accountType: "personal" | "business" | "family"
+): DefaultCategory[] => {
+  switch (accountType) {
+    case "business":
+      return [...BUSINESS_INCOME_CATEGORIES, ...BUSINESS_EXPENSE_CATEGORIES];
+    case "family":
+      return [...FAMILY_INCOME_CATEGORIES, ...FAMILY_EXPENSE_CATEGORIES];
+    case "personal":
+    default:
+      return [...DEFAULT_INCOME_CATEGORIES, ...DEFAULT_EXPENSE_CATEGORIES];
+  }
 };
 
 // Export des catégories non traduites (pour compatibilité)

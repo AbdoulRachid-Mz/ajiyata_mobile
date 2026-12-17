@@ -1,4 +1,5 @@
-import { Transaction } from "@/types";
+import type { Transaction } from "@/types";
+import { roundMoney, sumMoney } from "@/lib/finance/money";
 
 export interface FinancialSummary {
   totalBalance: number;
@@ -9,29 +10,64 @@ export interface FinancialSummary {
 
 /**
  * Calculates financial summary from a list of transactions.
- * Note: Balance is also a derived value in Ajiya Ta's philosophy.
+ * Amounts are summed in integer minor units (no float drift, Phase F).
+ * Transfer transactions do not affect income/expense totals.
  */
-export const calculateFinancialSummary = (transactions: Transaction[], initialBalance: number = 0): FinancialSummary => {
-  let totalIncome = 0;
-  let totalExpense = 0;
+export const calculateFinancialSummary = (
+  transactions: Transaction[],
+  initialBalance: number = 0
+): FinancialSummary => {
+  const incomeAmounts: number[] = [];
+  const expenseAmounts: number[] = [];
 
   transactions.forEach((tx) => {
     if (tx.type === "income") {
-      totalIncome += tx.amount;
+      incomeAmounts.push(Number(tx.amount) || 0);
     } else if (tx.type === "expense") {
-      totalExpense += tx.amount;
+      expenseAmounts.push(Number(tx.amount) || 0);
     }
     // Transfer logic could be added here if it affects account-specific balance
   });
 
-  const totalBalance = initialBalance + totalIncome - totalExpense;
-  const profit = totalIncome - totalExpense; // In this simple model, profit = balance
+  const totalIncome = sumMoney(incomeAmounts);
+  const totalExpense = sumMoney(expenseAmounts);
+  const totalBalance = roundMoney(initialBalance + totalIncome - totalExpense);
+  const profit = roundMoney(totalIncome - totalExpense);
 
   return {
     totalBalance,
     totalIncome,
     totalExpense,
     profit,
+  };
+};
+
+export interface AccountFinances {
+  /** Derived balance of money available on the account (initial + income - expense). */
+  availableBalance: number;
+  /** Money currently locked in saving goals of this account. */
+  lockedSavings: number;
+  /** Total wealth: available balance + locked savings (contributions are expense transactions). */
+  totalWealth: number;
+}
+
+/**
+ * Distinguishes available balance from total wealth (Phase F):
+ * saving contributions/withdrawals are recorded as expense/income
+ * transactions, so the derived balance is the AVAILABLE balance, and
+ * wealth adds back the amounts currently locked in goals.
+ */
+export const deriveAccountFinances = (
+  initialBalance: number,
+  transactions: Transaction[],
+  lockedSavings: number
+): AccountFinances => {
+  const summary = calculateFinancialSummary(transactions, initialBalance);
+  const locked = roundMoney(lockedSavings);
+  return {
+    availableBalance: summary.totalBalance,
+    lockedSavings: locked,
+    totalWealth: roundMoney(summary.totalBalance + locked),
   };
 };
 

@@ -1,43 +1,34 @@
 import { auth, firestore } from "@/configs/firebase/config";
 import { db } from "@/db";
 import { authSessions } from "@/db/schema";
-import {
-    AuthCredentials,
-    AuthRegisterData,
-    AuthResponse,
-    AuthUser,
-} from "@/features/auth/types";
+import { AuthCredentials, AuthRegisterData, AuthResponse, AuthUser } from "@/features/auth/types";
 import { generateUUID } from "@/utils/uuid";
 import { desc, eq } from "drizzle-orm";
 import * as Device from "expo-device";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import {
-    createUserWithEmailAndPassword,
-    deleteUser,
-    EmailAuthProvider,
-    signOut as firebaseSignOut,
-    User as FirebaseUser,
-    onAuthStateChanged,
-    reauthenticateWithCredential,
-    reload,
-    sendPasswordResetEmail,
-    signInWithEmailAndPassword,
-    updatePassword,
-    updateProfile
+  createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
+  signOut as firebaseSignOut,
+  User as FirebaseUser,
+  onAuthStateChanged,
+  reauthenticateWithCredential,
+  reload,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  updatePassword,
+  updateProfile,
 } from "firebase/auth";
-import {
-    doc,
-    getDoc,
-    serverTimestamp,
-    setDoc,
-    updateDoc,
-} from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { Platform } from "react-native";
+import { linkFirebaseIdentity } from "@/features/users/identity.service";
+import { firebaseSignInWithGoogle } from "@/utils/firebase-auth-utils";
+import i18n from "@/configs/i18n";
 
 // Types
 type AuthSession = typeof authSessions.$inferSelect;
-type NewAuthSession = typeof authSessions.$inferInsert;
 
 const SECURE_STORE_CURRENT_SESSION_ID = "ajiya_current_session_id";
 const SECURE_STORE_FIREBASE_REFRESH_TOKEN = "ajiya_firebase_refresh_token";
@@ -66,6 +57,8 @@ export class AuthService {
       if (user) {
         this.currentUser = this.mapFirebaseUser(user);
         await this.saveUserToFirestore(user);
+        // Link the identity to any existing local user profile.
+        await this.linkLocalProfile(user);
       } else {
         this.currentUser = null;
       }
@@ -147,10 +140,7 @@ export class AuthService {
     await SecureStore.setItemAsync(SECURE_STORE_CURRENT_SESSION_ID, session.id);
 
     if (params.refreshToken) {
-      await SecureStore.setItemAsync(
-        SECURE_STORE_FIREBASE_REFRESH_TOKEN,
-        params.refreshToken,
-      );
+      await SecureStore.setItemAsync(SECURE_STORE_FIREBASE_REFRESH_TOKEN, params.refreshToken);
     }
 
     return session;
@@ -158,9 +148,7 @@ export class AuthService {
 
   private async restoreSession(): Promise<AuthSession | null> {
     try {
-      const sessionId = await SecureStore.getItemAsync(
-        SECURE_STORE_CURRENT_SESSION_ID,
-      );
+      const sessionId = await SecureStore.getItemAsync(SECURE_STORE_CURRENT_SESSION_ID);
 
       if (sessionId) {
         const [session] = await db
@@ -188,10 +176,7 @@ export class AuthService {
           .update(authSessions)
           .set({ lastLogin: new Date(), updatedAt: new Date() })
           .where(eq(authSessions.id, localSession.id));
-        await SecureStore.setItemAsync(
-          SECURE_STORE_CURRENT_SESSION_ID,
-          localSession.id,
-        );
+        await SecureStore.setItemAsync(SECURE_STORE_CURRENT_SESSION_ID, localSession.id);
         return localSession;
       }
 
@@ -204,9 +189,7 @@ export class AuthService {
 
   private async destroySession(): Promise<void> {
     try {
-      const sessionId = await SecureStore.getItemAsync(
-        SECURE_STORE_CURRENT_SESSION_ID,
-      );
+      const sessionId = await SecureStore.getItemAsync(SECURE_STORE_CURRENT_SESSION_ID);
 
       if (sessionId) {
         await db.delete(authSessions).where(eq(authSessions.id, sessionId));
@@ -262,31 +245,84 @@ export class AuthService {
   }
 
   private getErrorMessage(code: string): string {
-    const errors: { [key: string]: string } = {
-      "auth/email-already-in-use": "Cette adresse email est déjà utilisée.",
-      "auth/invalid-email": "Adresse email invalide.",
-      "auth/user-disabled": "Ce compte a été désactivé.",
-      "auth/user-not-found": "Aucun compte associé à cette adresse email.",
-      "auth/wrong-password": "Mot de passe incorrect.",
-      "auth/too-many-requests":
-        "Trop de tentatives. Veuillez réessayer plus tard.",
-      "auth/operation-not-allowed": "Cette opération n'est pas autorisée.",
-      "auth/weak-password":
-        "Le mot de passe doit contenir au moins 6 caractères.",
-      "auth/network-request-failed": "Erreur réseau. Vérifiez votre connexion.",
-      "auth/requires-recent-login":
-        "Veuillez vous reconnecter pour effectuer cette action.",
+    // Localized via i18n keys (auth.errors.* in all 5 locales, Phase I)
+    const keys: { [key: string]: string } = {
+      "auth/email-already-in-use": "auth.errors.email_already_in_use",
+      "auth/invalid-email": "auth.errors.invalid_email",
+      "auth/invalid-credential": "auth.errors.wrong_password",
+      "auth/invalid-login-credentials": "auth.errors.wrong_password",
+      "auth/user-disabled": "auth.errors.user_disabled",
+      "auth/user-not-found": "auth.errors.user_not_found",
+      "auth/wrong-password": "auth.errors.wrong_password",
+      "auth/too-many-requests": "auth.errors.too_many_requests",
+      "auth/operation-not-allowed": "auth.errors.operation_not_allowed",
+      "auth/weak-password": "auth.errors.weak_password",
+      "auth/network-request-failed": "auth.errors.network_error",
+      "auth/requires-recent-login": "auth.errors.requires_recent_login",
+      "auth/google-developer-error": "auth.errors.google_developer_error",
+      "auth/google-cancelled": "auth.errors.google_cancelled",
     };
-    return errors[code] || "Une erreur est survenue. Veuillez réessayer.";
+    return String(i18n.t(keys[code] || "auth.errors.unknown"));
+  }
+
+  private async linkLocalProfile(fbUser: FirebaseUser): Promise<void> {
+    try {
+      await linkFirebaseIdentity({
+        uid: fbUser.uid,
+        email: fbUser.email,
+        displayName: fbUser.displayName,
+        phoneNumber: fbUser.phoneNumber,
+        photoURL: fbUser.photoURL,
+      });
+    } catch (error) {
+      console.warn("Failed to link local profile to Firebase identity", error);
+    }
+  }
+
+  async loginWithGoogle(): Promise<AuthResponse> {
+    try {
+      const res = await firebaseSignInWithGoogle();
+      if (!res?.data) {
+        return {
+          success: false,
+          error: res?.error?.message || String(i18n.t("auth.errors.google_signin_failed")),
+          code: res?.error?.code || "unknown",
+        };
+      }
+
+      const user = res.data as FirebaseUser;
+      await this.saveUserToFirestore(user);
+      this.currentUser = this.mapFirebaseUser(user);
+
+      if (this.currentSession && this.currentSession.isLocal) {
+        await this.destroySession();
+      }
+
+      this.currentSession = await this.createSession({
+        firebaseUid: user.uid,
+        provider: "google",
+        isLocal: false,
+      });
+
+      await this.linkLocalProfile(user);
+
+      return {
+        success: true,
+        data: this.currentUser,
+      };
+    } catch (error: any) {
+      console.warn("Google login warning:", error?.code || error?.message);
+      return {
+        success: false,
+        error: this.getErrorMessage(error?.code),
+        code: error?.code,
+      };
+    }
   }
 
   async register(data: AuthRegisterData): Promise<AuthResponse> {
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        data.email,
-        data.password,
-      );
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
 
       await updateProfile(userCredential.user, {
         displayName: data.displayName,
@@ -306,16 +342,19 @@ export class AuthService {
         isLocal: false,
       });
 
+      // Link the Firebase identity to any existing local user profile.
+      await this.linkLocalProfile(userCredential.user);
+
       return {
         success: true,
         data: this.currentUser,
       };
     } catch (error: any) {
-      console.error("Registration error:", error);
+      console.warn("Registration warning:", error?.code || error?.message);
       return {
         success: false,
-        error: this.getErrorMessage(error.code),
-        code: error.code,
+        error: this.getErrorMessage(error?.code),
+        code: error?.code,
       };
     }
   }
@@ -325,7 +364,7 @@ export class AuthService {
       const userCredential = await signInWithEmailAndPassword(
         auth,
         credentials.email,
-        credentials.password,
+        credentials.password
       );
 
       this.currentUser = this.mapFirebaseUser(userCredential.user);
@@ -340,16 +379,19 @@ export class AuthService {
         isLocal: false,
       });
 
+      // Link the Firebase identity to any existing local user profile.
+      await this.linkLocalProfile(userCredential.user);
+
       return {
         success: true,
         data: this.currentUser,
       };
     } catch (error: any) {
-      console.error("Login error:", error);
+      console.warn("Login warning:", error?.code || error?.message);
       return {
         success: false,
-        error: this.getErrorMessage(error.code),
-        code: error.code,
+        error: this.getErrorMessage(error?.code),
+        code: error?.code,
       };
     }
   }
@@ -403,7 +445,7 @@ export class AuthService {
       if (!user) {
         return {
           success: false,
-          error: "Utilisateur non connecté.",
+          error: String(i18n.t("auth.errors.not_connected")),
         };
       }
 
@@ -432,23 +474,17 @@ export class AuthService {
     }
   }
 
-  async changePassword(
-    currentPassword: string,
-    newPassword: string,
-  ): Promise<AuthResponse> {
+  async changePassword(currentPassword: string, newPassword: string): Promise<AuthResponse> {
     try {
       const user = auth.currentUser;
       if (!user || !user.email) {
         return {
           success: false,
-          error: "Utilisateur non connecté.",
+          error: String(i18n.t("auth.errors.not_connected")),
         };
       }
 
-      const credential = EmailAuthProvider.credential(
-        user.email,
-        currentPassword,
-      );
+      const credential = EmailAuthProvider.credential(user.email, currentPassword);
       await reauthenticateWithCredential(user, credential);
       await updatePassword(user, newPassword);
 
@@ -469,7 +505,7 @@ export class AuthService {
       if (!user) {
         return {
           success: false,
-          error: "Utilisateur non connecté.",
+          error: String(i18n.t("auth.errors.not_connected")),
         };
       }
 
@@ -509,8 +545,7 @@ export class AuthService {
   }> {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
     const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-    const supportedTypes =
-      await LocalAuthentication.supportedAuthenticationTypesAsync();
+    const supportedTypes = await LocalAuthentication.supportedAuthenticationTypesAsync();
 
     return {
       available: hasHardware && isEnrolled,
@@ -529,9 +564,7 @@ export class AuthService {
     const { available } = await this.isBiometricAvailable();
     if (!available) return false;
 
-    const success = await this.authenticateBiometric(
-      "Autoriser la biométrie pour Ajiya Ta",
-    );
+    const success = await this.authenticateBiometric("Autoriser la biométrie pour Ajiya Ta");
     if (!success) return false;
 
     const [updatedSession] = await db
@@ -562,9 +595,7 @@ export class AuthService {
     }
   }
 
-  async authenticateBiometric(
-    promptMessage: string = "Déverrouiller Ajiya Ta",
-  ): Promise<boolean> {
+  async authenticateBiometric(promptMessage: string = "Déverrouiller Ajiya Ta"): Promise<boolean> {
     try {
       const { available } = await this.isBiometricAvailable();
       if (!available) {

@@ -51,18 +51,13 @@ const AlertContext = createContext<AlertContextType | undefined>(undefined);
 const useAlertContext = () => {
   const context = useContext(AlertContext);
   if (!context === undefined) {
-    throw new Error(
-      "Alert compound components must be used within an Alert parent",
-    );
+    throw new Error("Alert compound components must be used within an Alert parent");
   }
   return context;
 };
 
 // Get variant-specific styles based on current theme
-const getVariantStyles = (
-  variant: AlertVariant,
-  theme: ReturnType<typeof useTheme>["theme"],
-) => {
+const getVariantStyles = (variant: AlertVariant, theme: ReturnType<typeof useTheme>["theme"]) => {
   const variantConfig = {
     default: {
       background: theme.colors.card,
@@ -97,12 +92,7 @@ const getVariantStyles = (
 };
 
 // Main Alert component
-const Alert = ({
-  children,
-  variant = "default",
-  style,
-  ...props
-}: AlertProps) => {
+const Alert = ({ children, variant = "default", style, ...props }: AlertProps) => {
   const { theme, isDark } = useTheme();
   const variantStyles = getVariantStyles(variant, theme);
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
@@ -176,8 +166,7 @@ const AlertDescription = ({ children, style }: AlertDescriptionProps) => {
       style={[
         styles.description,
         {
-          color:
-            theme?.colors?.mutedForeground || theme?.colors?.mutedForeground,
+          color: theme?.colors?.mutedForeground || theme?.colors?.mutedForeground,
           fontSize: theme?.typography?.sm,
           marginTop: theme?.spacing?.xs,
           fontFamily: "Inter-Regular",
@@ -198,11 +187,7 @@ const AlertIcon = ({ name, size = 20 }: AlertIconProps) => {
     <Ionicons
       name={name}
       size={size}
-      color={
-        theme?.colors?.foreground ||
-        theme?.colors?.foreground ||
-        theme?.colors?.foreground
-      }
+      color={theme?.colors?.foreground || theme?.colors?.foreground || theme?.colors?.foreground}
       style={styles.icon}
     />
   );

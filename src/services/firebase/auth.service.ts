@@ -1,8 +1,5 @@
-import { 
-  auth,
-  firestore
-} from '@/configs/firebase/config';
-import { Storage } from '@/lib/storage';
+import { auth, firestore } from "@/configs/firebase/config";
+import { Storage } from "@/lib/storage";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -19,7 +16,7 @@ import {
   deleteUser,
   reauthenticateWithCredential,
   EmailAuthProvider,
-} from 'firebase/auth';
+} from "firebase/auth";
 import {
   doc,
   setDoc,
@@ -30,8 +27,8 @@ import {
   query,
   where,
   getDocs,
-} from 'firebase/firestore';
-import { AuthUser, AuthCredentials, AuthRegisterData, AuthResponse } from '@/features/auth/types';
+} from "firebase/firestore";
+import { AuthUser, AuthCredentials, AuthRegisterData, AuthResponse } from "@/features/auth/types";
 
 export class FirebaseAuthService {
   private static instance: FirebaseAuthService;
@@ -106,14 +103,14 @@ export class FirebaseAuthService {
    */
   private async saveUserToFirestore(user: FirebaseUser): Promise<void> {
     try {
-      const userRef = doc(firestore, 'users', user.uid);
+      const userRef = doc(firestore, "users", user.uid);
       const userDoc = await getDoc(userRef);
 
       if (!userDoc.exists()) {
         await setDoc(userRef, {
           uid: user.uid,
           email: user.email,
-          displayName: user.displayName || 'Utilisateur',
+          displayName: user.displayName || "Utilisateur",
           photoURL: user.photoURL || null,
           phoneNumber: user.phoneNumber || null,
           createdAt: serverTimestamp(),
@@ -127,7 +124,7 @@ export class FirebaseAuthService {
         });
       }
     } catch (error) {
-      console.error('Erreur lors de la sauvegarde de l\'utilisateur:', error);
+      console.error("Erreur lors de la sauvegarde de l'utilisateur:", error);
     }
   }
 
@@ -136,12 +133,8 @@ export class FirebaseAuthService {
    */
   async register(data: AuthRegisterData): Promise<AuthResponse> {
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        data.email,
-        data.password
-      );
-    await Storage.setSession(userCredential.user.uid);
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      await Storage.setSession(userCredential.user.uid);
 
       // Mettre à jour le profil
       await updateProfile(userCredential.user, {
@@ -162,7 +155,7 @@ export class FirebaseAuthService {
         data: this.mapFirebaseUser(userCredential.user),
       };
     } catch (error: any) {
-      console.error('Erreur d\'inscription:', error);
+      console.error("Erreur d'inscription:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -181,7 +174,7 @@ export class FirebaseAuthService {
         credentials.email,
         credentials.password
       );
-    await Storage.setSession(userCredential.user.uid);
+      await Storage.setSession(userCredential.user.uid);
 
       // --- BLOC DE VÉRIFICATION D'EMAIL DÉSACTIVÉ ---
       // La condition qui vérifiait `!userCredential.user.emailVerified` a été supprimée
@@ -194,7 +187,7 @@ export class FirebaseAuthService {
         data: this.mapFirebaseUser(userCredential.user),
       };
     } catch (error: any) {
-      console.error('Erreur de connexion:', error);
+      console.error("Erreur de connexion:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -214,7 +207,7 @@ export class FirebaseAuthService {
         code: "auth/unsupported-operation",
       };
     } catch (error: any) {
-      console.error('Erreur de connexion Google:', error);
+      console.error("Erreur de connexion Google:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -229,13 +222,13 @@ export class FirebaseAuthService {
   async logout(): Promise<AuthResponse> {
     try {
       await firebaseSignOut(auth);
-    await Storage.removeSession();
+      await Storage.removeSession();
       this.currentUser = null;
       return {
         success: true,
       };
     } catch (error: any) {
-      console.error('Erreur de déconnexion:', error);
+      console.error("Erreur de déconnexion:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -255,7 +248,7 @@ export class FirebaseAuthService {
         data: { email },
       };
     } catch (error: any) {
-      console.error('Erreur de réinitialisation:', error);
+      console.error("Erreur de réinitialisation:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -277,14 +270,14 @@ export class FirebaseAuthService {
       if (!user) {
         return {
           success: false,
-          error: 'Utilisateur non connecté.',
+          error: "Utilisateur non connecté.",
         };
       }
 
       await updateProfile(user, data);
 
       // Mettre à jour Firestore
-      const userRef = doc(firestore, 'users', user.uid);
+      const userRef = doc(firestore, "users", user.uid);
       await updateDoc(userRef, {
         ...data,
         updatedAt: serverTimestamp(),
@@ -299,7 +292,7 @@ export class FirebaseAuthService {
         data: this.currentUser,
       };
     } catch (error: any) {
-      console.error('Erreur de mise à jour du profil:', error);
+      console.error("Erreur de mise à jour du profil:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -317,7 +310,7 @@ export class FirebaseAuthService {
       if (!user || !user.email) {
         return {
           success: false,
-          error: 'Utilisateur non connecté.',
+          error: "Utilisateur non connecté.",
         };
       }
 
@@ -332,7 +325,7 @@ export class FirebaseAuthService {
         success: true,
       };
     } catch (error: any) {
-      console.error('Erreur de changement de mot de passe:', error);
+      console.error("Erreur de changement de mot de passe:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -350,7 +343,7 @@ export class FirebaseAuthService {
       if (!user) {
         return {
           success: false,
-          error: 'Utilisateur non connecté.',
+          error: "Utilisateur non connecté.",
         };
       }
 
@@ -358,12 +351,11 @@ export class FirebaseAuthService {
       await deleteUser(user);
 
       // Supprimer les données Firestore
-      const userRef = doc(firestore, 'users', user.uid);
+      const userRef = doc(firestore, "users", user.uid);
       await updateDoc(userRef, {
         isActive: false,
         deletedAt: serverTimestamp(),
       });
-
 
       this.currentUser = null;
 
@@ -371,7 +363,7 @@ export class FirebaseAuthService {
         success: true,
       };
     } catch (error: any) {
-      console.error('Erreur de suppression du compte:', error);
+      console.error("Erreur de suppression du compte:", error);
       return {
         success: false,
         error: this.getErrorMessage(error.code),
@@ -385,20 +377,20 @@ export class FirebaseAuthService {
    */
   private getErrorMessage(code: string): string {
     const errors: { [key: string]: string } = {
-      'auth/email-already-in-use': 'Cette adresse email est déjà utilisée.',
-      'auth/invalid-email': 'Adresse email invalide.',
-      'auth/user-disabled': 'Ce compte a été désactivé.',
-      'auth/user-not-found': 'Aucun compte associé à cette adresse email.',
-      'auth/wrong-password': 'Mot de passe incorrect.',
-      'auth/too-many-requests': 'Trop de tentatives. Veuillez réessayer plus tard.',
-      'auth/operation-not-allowed': 'Cette opération n\'est pas autorisée.',
-      'auth/weak-password': 'Le mot de passe doit contenir au moins 6 caractères.',
-      'auth/network-request-failed': 'Erreur réseau. Vérifiez votre connexion.',
-      'auth/requires-recent-login': 'Veuillez vous reconnecter pour effectuer cette action.',
+      "auth/email-already-in-use": "Cette adresse email est déjà utilisée.",
+      "auth/invalid-email": "Adresse email invalide.",
+      "auth/user-disabled": "Ce compte a été désactivé.",
+      "auth/user-not-found": "Aucun compte associé à cette adresse email.",
+      "auth/wrong-password": "Mot de passe incorrect.",
+      "auth/too-many-requests": "Trop de tentatives. Veuillez réessayer plus tard.",
+      "auth/operation-not-allowed": "Cette opération n'est pas autorisée.",
+      "auth/weak-password": "Le mot de passe doit contenir au moins 6 caractères.",
+      "auth/network-request-failed": "Erreur réseau. Vérifiez votre connexion.",
+      "auth/requires-recent-login": "Veuillez vous reconnecter pour effectuer cette action.",
       // 'auth/email-not-verified': 'Veuillez vérifier votre adresse email avant de vous connecter.', // Plus utilisé
     };
 
-    return errors[code] || 'Une erreur est survenue. Veuillez réessayer.';
+    return errors[code] || "Une erreur est survenue. Veuillez réessayer.";
   }
 }
 

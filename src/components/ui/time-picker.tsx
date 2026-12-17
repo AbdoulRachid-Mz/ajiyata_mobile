@@ -1,19 +1,13 @@
-import React, { useRef, useState, useEffect } from 'react';
-import {
-  View,
-  Modal,
-  TouchableOpacity,
-  FlatList,
-  StyleSheet,
-} from 'react-native';
-import { useTheme } from '@/contexts/theme-context';
-import ThemedText from '@/components/ui/text';
-import ThemedView from '@/components/ui/view';
+import React, { useRef, useState, useEffect } from "react";
+import { View, Modal, TouchableOpacity, FlatList, StyleSheet } from "react-native";
+import { useTheme } from "@/contexts/theme-context";
+import ThemedText from "@/components/ui/text";
+import ThemedView from "@/components/ui/view";
 
 const ITEM_HEIGHT = 50;
 
-const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 
 interface Props {
   visible: boolean;
@@ -55,12 +49,12 @@ function WheelPicker({
 
   const getItem = (index: number) => {
     const realIndex = index - 2;
-    if (realIndex < 0 || realIndex >= data.length) return '';
+    if (realIndex < 0 || realIndex >= data.length) return "";
     return data[realIndex];
   };
 
   return (
-    <View style={{ height: ITEM_HEIGHT * 5, width: 80, overflow: 'hidden' }}>
+    <View style={{ height: ITEM_HEIGHT * 5, width: 80, overflow: "hidden" }}>
       <View
         pointerEvents="none"
         style={[
@@ -68,7 +62,7 @@ function WheelPicker({
           {
             top: ITEM_HEIGHT * 2,
             borderColor: theme.colors.primary,
-            backgroundColor: theme.colors.primary + '18',
+            backgroundColor: theme.colors.primary + "18",
           },
         ]}
       />
@@ -88,18 +82,16 @@ function WheelPicker({
             <View
               style={{
                 height: ITEM_HEIGHT,
-                justifyContent: 'center',
-                alignItems: 'center',
+                justifyContent: "center",
+                alignItems: "center",
               }}
             >
               <ThemedText
                 style={{
                   fontSize: isSelected ? 22 : 17,
-                  fontWeight: isSelected ? '700' : '400',
-                  color: isSelected
-                    ? theme.colors.primary
-                    : theme.colors.mutedForeground,
-                  opacity: item === '' ? 0 : 1,
+                  fontWeight: isSelected ? "700" : "400",
+                  color: isSelected ? theme.colors.primary : theme.colors.mutedForeground,
+                  opacity: item === "" ? 0 : 1,
                 }}
               >
                 {item}
@@ -114,18 +106,18 @@ function WheelPicker({
 
 export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
   const { theme } = useTheme();
-  const [hour, setHour] = useState('08');
-  const [minute, setMinute] = useState('00');
+  const [hour, setHour] = useState("08");
+  const [minute, setMinute] = useState("00");
 
   // Synchronise les heures/minutes dès l'ouverture avec la valeur reçue (ex: "09:30")
   useEffect(() => {
     if (visible && value) {
-      const parts = value.split(':');
+      const parts = value.split(":");
       if (parts.length === 2) {
-        const h = parts[0].padStart(2, '0');
-        const m = parts[1].padStart(2, '0');
-        setHour(HOURS.includes(h) ? h : '08');
-        setMinute(MINUTES.includes(m) ? m : '00');
+        const h = parts[0].padStart(2, "0");
+        const m = parts[1].padStart(2, "0");
+        setHour(HOURS.includes(h) ? h : "08");
+        setMinute(MINUTES.includes(m) ? m : "00");
       }
     }
   }, [visible, value]);
@@ -135,17 +127,8 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <TouchableOpacity
-        style={styles.backdrop}
-        activeOpacity={1}
-        onPress={onClose}
-      />
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
       <View style={styles.centeredContainer} pointerEvents="box-none">
         <ThemedView
           style={[
@@ -157,11 +140,7 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
             } as const,
           ]}
         >
-          <ThemedText
-            variant="lg"
-            weight="bold"
-            style={{ marginBottom: 16, textAlign: 'center' }}
-          >
+          <ThemedText variant="lg" weight="bold" style={{ marginBottom: 16, textAlign: "center" }}>
             Sélectionner l'heure
           </ThemedText>
 
@@ -170,7 +149,7 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
             <ThemedText
               style={{
                 fontSize: 28,
-                fontWeight: '700',
+                fontWeight: "700",
                 color: theme.colors.foreground,
                 marginHorizontal: 8,
                 marginTop: 2,
@@ -183,9 +162,9 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
 
           <ThemedText
             style={{
-              textAlign: 'center',
+              textAlign: "center",
               fontSize: 18,
-              fontWeight: '600',
+              fontWeight: "600",
               color: theme.colors.primary,
               marginTop: 12,
             }}
@@ -216,7 +195,7 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
                 },
               ]}
             >
-              <ThemedText weight="semibold" style={{ color: '#fff' }}>
+              <ThemedText weight="semibold" style={{ color: "#fff" }}>
                 Confirmer
               </ThemedText>
             </TouchableOpacity>
@@ -230,16 +209,16 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: "rgba(0,0,0,0.5)",
   },
   centeredContainer: {
     ...StyleSheet.absoluteFill,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 32,
   },
   container: {
-    width: '100%',
+    width: "100%",
     borderRadius: 20,
     padding: 24,
     borderWidth: 1,
@@ -249,12 +228,12 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   wheelRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
   },
   highlightBar: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     height: ITEM_HEIGHT,
@@ -264,13 +243,13 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   buttons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginTop: 20,
   },
   btn: {
     flex: 1,
     paddingVertical: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
 });

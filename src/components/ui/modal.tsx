@@ -1,12 +1,7 @@
 // @/components/ui/modal.tsx
 import { useTheme } from "@/contexts/theme-context";
 import { ReactNode, forwardRef, useMemo } from "react";
-import {
-  ModalProps,
-  Modal as RNModal,
-  StyleSheet,
-  TouchableWithoutFeedback,
-} from "react-native";
+import { ModalProps, Modal as RNModal, StyleSheet, TouchableWithoutFeedback } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -37,7 +32,7 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
       style,
       ...props
     },
-    ref,
+    ref
   ) => {
     const { theme } = useTheme();
     const opacity = useSharedValue(0);
@@ -102,7 +97,7 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
             overflow: "hidden",
           },
         }),
-      [theme],
+      [theme]
     );
 
     return (
@@ -115,16 +110,10 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
         onRequestClose={onClose}
         {...props}
       >
-        <TouchableWithoutFeedback
-          onPress={dismissOnOverlayPress ? onClose : undefined}
-        >
-          <Animated.View
-            style={[styles.overlay, overlayStyle, overlayAnimatedStyle]}
-          >
+        <TouchableWithoutFeedback onPress={dismissOnOverlayPress ? onClose : undefined}>
+          <Animated.View style={[styles.overlay, overlayStyle, overlayAnimatedStyle]}>
             <TouchableWithoutFeedback>
-              <Animated.View
-                style={[styles.content, style, contentAnimatedStyle]}
-              >
+              <Animated.View style={[styles.content, style, contentAnimatedStyle]}>
                 {children}
               </Animated.View>
             </TouchableWithoutFeedback>
@@ -132,7 +121,7 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
         </TouchableWithoutFeedback>
       </RNModal>
     );
-  },
+  }
 );
 
 ThemedModal.displayName = "Modal";

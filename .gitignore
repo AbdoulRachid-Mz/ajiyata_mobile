@@ -1,6 +1,4 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
+# Dependencies
 node_modules/
 
 # Expo
@@ -16,6 +14,7 @@ expo-env.d.ts
 *.p8
 *.p12
 *.key
+*.keystore
 *.mobileprovision
 
 # Metro
@@ -31,7 +30,10 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+.env.production
+.env.development
 
 # typescript
 *.tsbuildinfo
@@ -42,5 +44,13 @@ example
 /ios
 /android
 
+# Firebase / service credentials (NEVER commit)
+google-services.json
+GoogleService-Info.plist
+*-firebase-adminsdk-*.json
+*service-account*.json
 src/services/*.json
 src/services/ajiya-ta-e95905a3868a.json
+
+# EAS local
+.eas/

@@ -63,7 +63,7 @@ export class MLKitProvider implements OCRProvider {
    */
   async recognize(
     imageUri: string,
-    onProgress?: (progress: OCRProgress) => void,
+    onProgress?: (progress: OCRProgress) => void
   ): Promise<OCRResult> {
     try {
       // 1. Vérifier l'initialisation
@@ -120,7 +120,7 @@ export class MLKitProvider implements OCRProvider {
    */
   private async performRecognition(
     imageUri: string,
-    onProgress?: (progress: OCRProgress) => void,
+    onProgress?: (progress: OCRProgress) => void
   ): Promise<MLKitResult> {
     try {
       // Mise à jour de la progression
@@ -169,7 +169,7 @@ export class MLKitProvider implements OCRProvider {
         {
           compress: this.options.compressionQuality,
           format: ImageManipulator.SaveFormat.JPEG,
-        },
+        }
       );
 
       return result.uri;

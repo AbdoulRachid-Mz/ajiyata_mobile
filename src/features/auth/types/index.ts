@@ -1,6 +1,6 @@
 // @/features/auth/types/index.ts
 
-import { User } from 'firebase/auth';
+import { User } from "firebase/auth";
 
 export interface AuthUser {
   uid: string;
@@ -29,7 +29,7 @@ export interface AuthState {
   error: string | null;
 }
 
-export type AuthMethod = 'email' | 'google' | 'biometric';
+export type AuthMethod = "email" | "google" | "biometric";
 
 export interface AuthResponse {
   success: boolean;

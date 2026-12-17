@@ -1,37 +1,88 @@
 import { InferSelectModel, InferInsertModel, Relations, relations } from "drizzle-orm";
-import { users, accounts, categories, transactions, attachments, budgets, savingGoals, exchangeRates, devices, syncLogs, settings } from "../db/schema";
+import {
+  users,
+  accounts,
+  categories,
+  transactions,
+  attachments,
+  budgets,
+  savingGoals,
+  savingGoalEntries,
+  transfers,
+  exchangeRates,
+  devices,
+  syncLogs,
+  settings,
+  syncOutbox,
+} from "../db/schema";
 // @/types/index.ts
 // Base table types (select = existing record, insert = new record)
 export type User = InferSelectModel<typeof users>;
 export type NewUser = InferInsertModel<typeof users>;
-export type MiniUser = Pick<User, 'id' | 'name' | 'email'>;
+export type MiniUser = Pick<User, "id" | "name" | "email">;
+
+export type SyncOutbox = InferSelectModel<typeof syncOutbox>;
+export type Transfer = InferSelectModel<typeof transfers>;
+export type NewTransfer = InferInsertModel<typeof transfers>;
 
 // Type pour les métadonnées des transactions
 export interface TransactionMetadata {
-  client?: string;      // Pour les comptes business
-  paidBy?: string;      // Pour les comptes family
-  [key: string]: any;   // Pour extensibilité future
+  client?: string; // Pour les comptes business
+  paidBy?: string; // Pour les comptes family
+  [key: string]: any; // Pour extensibilité future
 }
 
-export type MiniAccount = Pick<Account, 'id' | 'userId' | 'name' | 'type' | 'currency'>;
+export type MiniAccount = Pick<Account, "id" | "userId" | "name" | "type" | "currency">;
 
-export type MiniCategory = Pick<Category, 'id' | 'accountId' | 'name' | 'type' | 'color' | 'icon'>;
+export type MiniCategory = Pick<
+  Category,
+  "id" | "accountId" | "name" | "type" | "color" | "icon" | "scope" | "stableKey" | "isActive"
+>;
 
-export type MiniTransaction = Pick<Transaction, 'id' | 'accountId' | 'categoryId' | 'type' | 'title' | 'amount' | 'currency' | 'date'>;
+export type MiniTransaction = Pick<
+  Transaction,
+  "id" | "accountId" | "categoryId" | "type" | "title" | "amount" | "currency" | "date"
+>;
 
-export type MiniAttachment = Pick<Attachment, 'id' | 'accountId' | 'transactionId' | 'type' | 'localUri'>;
+export type MiniAttachment = Pick<
+  Attachment,
+  "id" | "accountId" | "transactionId" | "type" | "localUri"
+>;
 
-export type MiniBudget = Pick<Budget, 'id' | 'accountId' | 'categoryId' | 'limit' | 'spent' | 'period' | 'startDate' | 'endDate' | 'status'>;
+export type MiniBudget = Pick<
+  Budget,
+  | "id"
+  | "accountId"
+  | "categoryId"
+  | "limit"
+  | "spent"
+  | "period"
+  | "startDate"
+  | "endDate"
+  | "status"
+>;
 
-export type MiniSavingGoal = Pick<SavingGoal, 'id' | 'accountId' | 'title' | 'targetAmount' | 'currentAmount' | 'deadline' | 'status'>;
+export type MiniSavingGoal = Pick<
+  SavingGoal,
+  "id" | "accountId" | "title" | "targetAmount" | "currentAmount" | "deadline" | "status"
+>;
 
-export type MiniExchangeRate = Pick<ExchangeRate, 'id' | 'baseCurrency' | 'targetCurrency' | 'rate'>;
+export type MiniExchangeRate = Pick<
+  ExchangeRate,
+  "id" | "baseCurrency" | "targetCurrency" | "rate"
+>;
 
-export type MiniDevice = Pick<Device, 'id' | 'userId' | 'name' | 'platform' | 'lastActiveAt'>;
+export type MiniDevice = Pick<Device, "id" | "userId" | "name" | "platform" | "lastActiveAt">;
 
-export type MiniSyncLog = Pick<SyncLog, 'id' | 'userId' | 'deviceId' | 'action' | 'entity' | 'entityId' | 'status'>;
+export type MiniSyncLog = Pick<
+  SyncLog,
+  "id" | "userId" | "deviceId" | "action" | "entity" | "entityId" | "status"
+>;
 
-export type MiniSetting = Pick<Setting, 'id' | 'userId' | 'theme' | 'language' | 'currency' | 'biometricEnabled' | 'syncEnabled'>;
+export type MiniSetting = Pick<
+  Setting,
+  "id" | "userId" | "theme" | "language" | "currency" | "biometricEnabled" | "syncEnabled"
+>;
 
 export type Account = InferSelectModel<typeof accounts>;
 export type NewAccount = InferInsertModel<typeof accounts>;
@@ -55,6 +106,9 @@ export type NewBudget = InferInsertModel<typeof budgets>;
 export type SavingGoal = InferSelectModel<typeof savingGoals>;
 export type NewSavingGoal = InferInsertModel<typeof savingGoals>;
 
+export type SavingGoalEntry = InferSelectModel<typeof savingGoalEntries>;
+export type NewSavingGoalEntry = InferInsertModel<typeof savingGoalEntries>;
+
 export type ExchangeRate = InferSelectModel<typeof exchangeRates>;
 export type NewExchangeRate = InferInsertModel<typeof exchangeRates>;
 
@@ -66,7 +120,6 @@ export type NewSyncLog = InferInsertModel<typeof syncLogs>;
 
 export type Setting = InferSelectModel<typeof settings>;
 export type NewSetting = InferInsertModel<typeof settings>;
-
 
 export type AWithRelations = Account & {
   user: MiniUser;
@@ -141,7 +194,7 @@ export interface GetByIdOptions {
 
 export interface GetAllTransactionsOptions extends PaginationOptions {
   search?: string;
-  type?: 'income' | 'expense' | 'transfer';
+  type?: "income" | "expense" | "transfer";
   categoryId?: string;
   startDate?: string;
   endDate?: string;
@@ -192,6 +245,10 @@ export interface GoalStats {
 export interface AccountStats {
   totalBalance: number;
   activeAccountsCount: number;
+  /** Savings currently locked in goals (Phase F). */
+  lockedSavings?: number;
+  /** Available balance + locked savings (Phase F). */
+  totalWealth?: number;
 }
 
 // Query result types with context/stats
@@ -221,4 +278,3 @@ export interface GoalDetailResult {
   goal: SavingGoalWithRelations;
   similarGoals: SavingGoalWithRelations[];
 }
-

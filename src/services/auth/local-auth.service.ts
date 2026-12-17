@@ -1,4 +1,4 @@
-import * as LocalAuthentication from 'expo-local-authentication';
+import * as LocalAuthentication from "expo-local-authentication";
 
 export class LocalAuthService {
   private static instance: LocalAuthService;
@@ -47,7 +47,7 @@ export class LocalAuthService {
    * Cette méthode sert uniquement à vérifier l'identité de l'utilisateur pour déverrouiller l'app,
    * elle ne retourne aucun token de session réseau.
    */
-  async authenticate(promptMessage: string = 'Déverrouiller Ajiya Ta'): Promise<boolean> {
+  async authenticate(promptMessage: string = "Déverrouiller Ajiya Ta"): Promise<boolean> {
     try {
       const isAvailable = await this.isAvailable();
       if (!isAvailable) {
@@ -56,14 +56,14 @@ export class LocalAuthService {
 
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage,
-        fallbackLabel: 'Utiliser le code PIN',
+        fallbackLabel: "Utiliser le code PIN",
         disableDeviceFallback: false, // Permet d'utiliser le PIN du tel si la biométrie échoue
-        cancelLabel: 'Annuler',
+        cancelLabel: "Annuler",
       });
 
       return result.success;
     } catch (error) {
-      console.error('Erreur lors de l\'authentification biométrique:', error);
+      console.error("Erreur lors de l'authentification biométrique:", error);
       return false;
     }
   }

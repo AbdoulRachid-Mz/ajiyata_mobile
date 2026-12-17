@@ -1,4 +1,3 @@
-
 // @/components/ui/activity-indicator.tsx
 import { ActivityIndicator as RNActivityIndicator, ActivityIndicatorProps } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
@@ -9,26 +8,13 @@ interface ThemedActivityIndicatorProps extends ActivityIndicatorProps {
 }
 
 const ThemedActivityIndicator = forwardRef<RNActivityIndicator, ThemedActivityIndicatorProps>(
-  (
-    {
-      color,
-      ...props
-    },
-    ref
-  ) => {
+  ({ color, ...props }, ref) => {
     const { theme } = useTheme();
 
-    return (
-      <RNActivityIndicator
-        ref={ref}
-        color={color || theme.colors.primary}
-        {...props}
-      />
-    );
+    return <RNActivityIndicator ref={ref} color={color || theme.colors.primary} {...props} />;
   }
 );
 
 ThemedActivityIndicator.displayName = "ActivityIndicator";
 
 export default ThemedActivityIndicator;
-

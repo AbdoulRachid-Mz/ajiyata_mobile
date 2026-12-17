@@ -1,40 +1,41 @@
-import { useSync } from '@/providers/sync-provider';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { FirebaseSyncService } from '@/services/firebase/sync.service';
-import { SyncEntity } from '@/features/sync/types';
+import { useSync } from "@/contexts/sync-context";
+import type { SyncEntity } from "@/features/sync/types";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 export const useSyncAll = () => {
-  const { syncAll, refreshSyncStatus } = useSync();
-  
+  const { syncNow, refreshStatus } = useSync();
+
   return useMutation({
-    mutationFn: syncAll,
+    mutationFn: syncNow,
     onSuccess: () => {
-      refreshSyncStatus();
+      void refreshStatus();
     },
   });
 };
 
 export const useSyncEntity = () => {
-  const { refreshSyncStatus } = useSync();
-  const syncService = FirebaseSyncService.getInstance();
+  const { syncNow, refreshStatus } = useSync();
 
   return useMutation({
-    mutationFn: async ({ entityName }: { entityName: SyncEntity }) => {
-      await syncService.syncEntityManually(entityName);
+    // The outbox engine pushes every due entry; per-entity push is not
+    // exposed anymore (single-engine design). The entity param is kept
+    // for API compatibility with existing callers.
+    mutationFn: async (_params: { entityName: SyncEntity }) => {
+      await syncNow();
     },
     onSuccess: () => {
-      refreshSyncStatus();
+      void refreshStatus();
     },
   });
 };
 
 export const useSyncStatus = () => {
-  const { syncStatus, refreshSyncStatus } = useSync();
-  
+  const { syncStatus, refreshStatus } = useSync();
+
   return useQuery({
-    queryKey: ['sync-status'],
+    queryKey: ["sync-status"],
     queryFn: async () => {
-      await refreshSyncStatus();
+      await refreshStatus();
       return syncStatus;
     },
     enabled: false,

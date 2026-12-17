@@ -77,8 +77,7 @@ const Tooltip = ({
   skipDelayDuration = 300,
 }: TooltipProps) => {
   const [isInternalVisible, setIsInternalVisible] = useState(defaultOpen);
-  const [resolvedPlacement, setResolvedPlacement] =
-    useState<TooltipPlacement>(placement);
+  const [resolvedPlacement, setResolvedPlacement] = useState<TooltipPlacement>(placement);
   const [tooltipWidth, setTooltipWidth] = useState(0);
   const [tooltipHeight, setTooltipHeight] = useState(0);
   const timeoutRef = useRef<number | null>(null);
@@ -120,8 +119,7 @@ const Tooltip = ({
       setTooltipWidth(width);
       setTooltipHeight(height);
       // Auto-adjust placement based on screen space
-      const { width: screenWidth, height: screenHeight } =
-        Dimensions.get("window");
+      const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
       let newPlacement = placement;
 
       // Check if we have enough space in current placement
@@ -137,7 +135,7 @@ const Tooltip = ({
 
       setResolvedPlacement(newPlacement);
     },
-    [placement, tooltipWidth, tooltipHeight],
+    [placement, tooltipWidth, tooltipHeight]
   );
 
   const contextValue: TooltipContextType = {
@@ -208,13 +206,8 @@ const TooltipContent = ({
   style,
 }: TooltipContentProps) => {
   const { theme, isDark } = useTheme();
-  const {
-    isVisible,
-    resolvedPlacement,
-    setMeasuredDimensions,
-    tooltipWidth,
-    tooltipHeight,
-  } = useTooltip();
+  const { isVisible, resolvedPlacement, setMeasuredDimensions, tooltipWidth, tooltipHeight } =
+    useTooltip();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const [layoutMeasured, setLayoutMeasured] = useState(false);
 
@@ -323,9 +316,7 @@ const TooltipContent = ({
         style={[
           styles.arrow,
           {
-            backgroundColor: isDark
-              ? theme.colors.card
-              : theme.colors.background,
+            backgroundColor: isDark ? theme.colors.card : theme.colors.background,
             borderColor: theme.colors.border,
             borderWidth: 1,
             ...(resolvedPlacement === "top" && {

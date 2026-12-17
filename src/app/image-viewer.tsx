@@ -1,6 +1,6 @@
 // src/app/image-viewer.tsx
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef } from "react";
 import {
   View,
   Image,
@@ -12,41 +12,37 @@ import {
   Alert,
   StatusBar,
   Platform,
-} from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import * as FileSystem from 'expo-file-system';
-import Constants from 'expo-constants';
+} from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system";
+import Constants from "expo-constants";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   runOnJS,
-} from 'react-native-reanimated';
-import {
-  GestureHandlerRootView,
-  GestureDetector,
-  Gesture,
-} from 'react-native-gesture-handler';
-import { useTranslation } from 'react-i18next';
+} from "react-native-reanimated";
+import { GestureHandlerRootView, GestureDetector, Gesture } from "react-native-gesture-handler";
+import { useTranslation } from "react-i18next";
 
-import { useTheme } from '@/contexts/theme-context';
-import SafeAreaView from '@/components/ui/safe-area-view';
-import ThemedText from '@/components/ui/text';
+import { useTheme } from "@/contexts/theme-context";
+import SafeAreaView from "@/components/ui/safe-area-view";
+import ThemedText from "@/components/ui/text";
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 // Vérifier si on est dans un environnement qui supporte MediaLibrary
-const isExpoGo = Constants.appOwnership === 'expo';
+const isExpoGo = Constants.appOwnership === "expo";
 let MediaLibrary: any = null;
 
 // Importer MediaLibrary uniquement si ce n'est pas Expo Go
 if (!isExpoGo) {
   try {
     // @ts-ignore
-    MediaLibrary = require('expo-media-library');
+    MediaLibrary = require("expo-media-library");
   } catch (e) {
-    console.log('MediaLibrary non disponible');
+    console.log("MediaLibrary non disponible");
   }
 }
 
@@ -114,7 +110,7 @@ export default function ImageViewer() {
     .onUpdate((event) => {
       const newScale = Math.min(Math.max(event.scale * savedScale.value, 0.5), 4);
       scale.value = newScale;
-      
+
       if (scale.value > 1) {
         const maxTranslate = 100 * (scale.value - 1);
         translateX.value = Math.min(Math.max(savedTranslateX.value, -maxTranslate), maxTranslate);
@@ -130,7 +126,7 @@ export default function ImageViewer() {
       savedScale.value = scale.value;
       savedTranslateX.value = translateX.value;
       savedTranslateY.value = translateY.value;
-      
+
       if (scale.value < 0.8) {
         scale.value = withSpring(1);
         translateX.value = withSpring(0);
@@ -146,11 +142,7 @@ export default function ImageViewer() {
       }
     });
 
-  const composedGesture = Gesture.Simultaneous(
-    pinchGesture,
-    panGesture,
-    tapGesture
-  );
+  const composedGesture = Gesture.Simultaneous(pinchGesture, panGesture, tapGesture);
 
   const imageAnimatedStyle = useAnimatedStyle(() => {
     return {
@@ -177,11 +169,11 @@ export default function ImageViewer() {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: t('image_viewer.share_message', { title: title || t('image_viewer.image') }),
+        message: t("image_viewer.share_message", { title: title || t("image_viewer.image") }),
         url: uri,
       });
     } catch (error) {
-      console.error('Erreur de partage:', error);
+      console.error("Erreur de partage:", error);
     }
   };
 
@@ -189,10 +181,7 @@ export default function ImageViewer() {
     if (!uri) return;
 
     if (isExpoGo || !MediaLibrary) {
-      Alert.alert(
-        t('common.not_available'),
-        t('notifications.expo_go_warning')
-      );
+      Alert.alert(t("common.not_available"), t("notifications.expo_go_warning"));
       return;
     }
 
@@ -200,33 +189,27 @@ export default function ImageViewer() {
       setIsSaving(true);
 
       const { status } = await MediaLibrary.requestPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert(
-          t('common.error'),
-          t('receipt_scanner.gallery_permission_denied')
-        );
+      if (status !== "granted") {
+        Alert.alert(t("common.error"), t("receipt_scanner.gallery_permission_denied"));
         setIsSaving(false);
         return;
       }
 
       const fileUri = FileSystem.Directory + `${Date.now()}.jpg`;
-      
+
       let downloadUri = uri;
-      if (uri.includes('cloudinary.com')) {
-        downloadUri = uri + '?quality=90&format=jpg';
+      if (uri.includes("cloudinary.com")) {
+        downloadUri = uri + "?quality=90&format=jpg";
       }
 
-      const { uri: savedUri } = await FileSystem.downloadAsync(
-        downloadUri,
-        fileUri
-      );
+      const { uri: savedUri } = await FileSystem.downloadAsync(downloadUri, fileUri);
 
       await MediaLibrary.saveToLibraryAsync(savedUri);
 
-      Alert.alert(t('common.success'), t('export.success'));
+      Alert.alert(t("common.success"), t("export.success"));
     } catch (error) {
-      console.error('Erreur de téléchargement:', error);
-      Alert.alert(t('common.error'), t('export.share_error'));
+      console.error("Erreur de téléchargement:", error);
+      Alert.alert(t("common.error"), t("export.share_error"));
     } finally {
       setIsSaving(false);
     }
@@ -240,7 +223,6 @@ export default function ImageViewer() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar hidden={!showControls} />
       <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-        
         <GestureDetector gesture={composedGesture}>
           <Animated.View style={styles.imageContainer}>
             <TouchableOpacity
@@ -263,43 +245,33 @@ export default function ImageViewer() {
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
             <ThemedText style={{ marginTop: 12 }} color="mutedForeground">
-              {t('common.loading')}
+              {t("common.loading")}
             </ThemedText>
           </View>
         )}
 
         {showControls && (
           <>
-            <Animated.View
-              style={[
-                styles.header,
-                { backgroundColor: 'rgba(0,0,0,0.7)' },
-              ]}
-            >
+            <Animated.View style={[styles.header, { backgroundColor: "rgba(0,0,0,0.7)" }]}>
               <TouchableOpacity onPress={handleClose} style={styles.iconButton}>
                 <Ionicons name="close" size={28} color="#fff" />
               </TouchableOpacity>
-              
+
               {title && (
                 <ThemedText style={styles.headerTitle} numberOfLines={1}>
                   {title}
                 </ThemedText>
               )}
-              
+
               <TouchableOpacity onPress={handleShare} style={styles.iconButton}>
                 <Ionicons name="share-outline" size={24} color="#fff" />
               </TouchableOpacity>
             </Animated.View>
 
-            <Animated.View
-              style={[
-                styles.footer,
-                { backgroundColor: 'rgba(0,0,0,0.7)' },
-              ]}
-            >
+            <Animated.View style={[styles.footer, { backgroundColor: "rgba(0,0,0,0.7)" }]}>
               <View style={styles.footerButtons}>
                 <TouchableOpacity
-                  style={[styles.footerButton, { borderColor: 'rgba(255,255,255,0.3)' }]}
+                  style={[styles.footerButton, { borderColor: "rgba(255,255,255,0.3)" }]}
                   onPress={handleDownload}
                   disabled={isSaving}
                 >
@@ -309,28 +281,28 @@ export default function ImageViewer() {
                     <>
                       <Ionicons name="download-outline" size={20} color="#fff" />
                       <ThemedText style={styles.footerButtonText}>
-                        {t('image_viewer.download')}
+                        {t("image_viewer.download")}
                       </ThemedText>
                     </>
                   )}
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.footerButton, { borderColor: 'rgba(255,255,255,0.3)' }]}
+                  style={[styles.footerButton, { borderColor: "rgba(255,255,255,0.3)" }]}
                   onPress={handleShare}
                 >
                   <Ionicons name="share-outline" size={20} color="#fff" />
-                  <ThemedText style={styles.footerButtonText}>
-                    {t('image_viewer.share')}
-                  </ThemedText>
+                  <ThemedText style={styles.footerButtonText}>{t("image_viewer.share")}</ThemedText>
                 </TouchableOpacity>
               </View>
 
               <View style={styles.footerInfo}>
-                <Ionicons name="information-circle-outline" size={16} color="rgba(255,255,255,0.6)" />
-                <ThemedText style={styles.footerInfoText}>
-                  {t('image_viewer.zoom_hint')}
-                </ThemedText>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={16}
+                  color="rgba(255,255,255,0.6)"
+                />
+                <ThemedText style={styles.footerInfoText}>{t("image_viewer.zoom_hint")}</ThemedText>
               </View>
             </Animated.View>
           </>
@@ -346,56 +318,56 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#000',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#000",
   },
   imageTouchable: {
     flex: 1,
-    width: '100%',
+    width: "100%",
   },
   image: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   loadingContainer: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
   },
   header: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 48,
     paddingBottom: 16,
   },
   headerTitle: {
     flex: 1,
-    textAlign: 'center',
-    color: '#fff',
+    textAlign: "center",
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     marginHorizontal: 12,
   },
   iconButton: {
     padding: 8,
     minWidth: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   footer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
@@ -404,35 +376,35 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   footerButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginBottom: 12,
   },
   footerButton: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
     paddingVertical: 12,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderColor: "rgba(255,255,255,0.3)",
+    backgroundColor: "rgba(255,255,255,0.1)",
   },
   footerButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   footerInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
   },
   footerInfoText: {
-    color: 'rgba(255,255,255,0.6)',
+    color: "rgba(255,255,255,0.6)",
     fontSize: 12,
   },
 });

@@ -1,10 +1,43 @@
 // src/services/notification-scheduler.service.ts
+//
+// Single notification scheduler (Phase G). All scheduling flows through
+// stable identifiers + reconciliation against the actually scheduled
+// notifications, so app restarts and re-renders never duplicate.
+// Immediate budget/goal alerts are deduplicated with persisted fired keys.
+// This service NEVER calls cancelAll: it only cancels its own managed
+// identifiers (prefix "ajiya:").
 
-import * as Notifications from 'expo-notifications';
-import { notificationService } from '@/configs/notifications';
+import { notificationService } from "@/configs/notifications";
+import i18n from "@/configs/i18n";
+import { Storage } from "@/lib/storage";
+import {
+  budgetAlertContent,
+  dailyReminderContent,
+  dailyReminderIdentifier,
+  goalAchievedContent,
+  goalAchievedIdentifier,
+  parseReminderTime,
+  planBudgetAlerts,
+  planReconciliation,
+  savingsDailyContent,
+  savingsReminderIdentifier,
+  SAVINGS_REMINDER_TIME,
+  type BudgetAlertInput,
+} from "@/features/notifications/notification-plan";
+
+const FIRED_KEYS_STORAGE = "ajiya_notif_fired_keys_v1";
+const MAX_FIRED_KEYS = 300;
+const MANAGED_PREFIX = "ajiya:";
+
+export interface DailyReminderOptions {
+  enabled: boolean;
+  time: string;
+  userId?: string | null;
+}
 
 export class NotificationScheduler {
   private static instance: NotificationScheduler;
+  private firedCache: Set<string> | null = null;
 
   private constructor() {}
 
@@ -15,118 +48,223 @@ export class NotificationScheduler {
     return NotificationScheduler.instance;
   }
 
-  /**
-   * Programme un rappel de budget quotidien
-   */
+  private translate(): (key: string, options?: Record<string, unknown>) => string {
+    return i18n.t.bind(i18n) as (key: string, options?: Record<string, unknown>) => string;
+  }
+
+  // ---------------------------------------------------------------------
+  // Persisted fired-alert dedupe (survives restarts)
+  // ---------------------------------------------------------------------
+
+  private async loadFiredKeys(): Promise<Set<string>> {
+    if (this.firedCache) return this.firedCache;
+    try {
+      const stored = await Storage.getItem<string[]>(FIRED_KEYS_STORAGE);
+      this.firedCache = new Set(Array.isArray(stored) ? stored : []);
+    } catch {
+      this.firedCache = new Set();
+    }
+    return this.firedCache;
+  }
+
+  private async persistFiredKeys(keys: Set<string>): Promise<void> {
+    try {
+      const trimmed = [...keys].slice(-MAX_FIRED_KEYS);
+      this.firedCache = new Set(trimmed);
+      await Storage.setItem(FIRED_KEYS_STORAGE, trimmed);
+    } catch {
+      this.firedCache = keys;
+    }
+  }
+
+  private async markFired(identifier: string): Promise<void> {
+    const fired = await this.loadFiredKeys();
+    fired.add(identifier);
+    await this.persistFiredKeys(fired);
+  }
+
+  // ---------------------------------------------------------------------
+  // Reconciliation (daily reminders)
+  // ---------------------------------------------------------------------
+
+  async reconcileDailyReminder(options: DailyReminderOptions): Promise<string | null> {
+    const parsed = parseReminderTime(options.time);
+    const desired = options.enabled
+      ? [dailyReminderIdentifier(options.userId, parsed.normalized)]
+      : [];
+
+    const existing = await notificationService.getAllScheduledNotifications();
+    const plan = planReconciliation(
+      existing.map((n) => n.identifier),
+      desired,
+      `${MANAGED_PREFIX}daily:`
+    );
+
+    for (const identifier of plan.toCancel) {
+      await notificationService.cancelNotification(identifier);
+    }
+    for (const identifier of plan.toSchedule) {
+      const t = this.translate();
+      const content = dailyReminderContent(t);
+      await notificationService.scheduleNotification({
+        identifier,
+        title: content.title,
+        body: content.body,
+        data: { type: "daily_reminder", route: "/(tabs)/dashboard" },
+        categoryIdentifier: "daily_reminder",
+        trigger: { hour: parsed.hour, minute: parsed.minute, repeats: true },
+      });
+    }
+    return desired[0] ?? null;
+  }
+
+  async reconcileSavingsReminder(options: {
+    enabled: boolean;
+    userId?: string | null;
+  }): Promise<string | null> {
+    const desired = options.enabled ? [savingsReminderIdentifier(options.userId)] : [];
+    const existing = await notificationService.getAllScheduledNotifications();
+    const plan = planReconciliation(
+      existing.map((n) => n.identifier),
+      desired,
+      `${MANAGED_PREFIX}savings-daily:`
+    );
+
+    for (const identifier of plan.toCancel) {
+      await notificationService.cancelNotification(identifier);
+    }
+    for (const identifier of plan.toSchedule) {
+      const t = this.translate();
+      const content = savingsDailyContent(t);
+      const parsed = parseReminderTime(SAVINGS_REMINDER_TIME);
+      await notificationService.scheduleNotification({
+        identifier,
+        title: content.title,
+        body: content.body,
+        data: { type: "savings_reminder", route: "/(tabs)/goals" },
+        categoryIdentifier: "SAVINGS_REMINDER",
+        trigger: { hour: parsed.hour, minute: parsed.minute, repeats: true },
+      });
+    }
+    return desired[0] ?? null;
+  }
+
+  /** Boot/reconnect reconciliation for all managed daily reminders. */
+  async reconcileAll(options: DailyReminderOptions): Promise<void> {
+    await this.reconcileDailyReminder(options);
+    await this.reconcileSavingsReminder({ enabled: options.enabled, userId: options.userId });
+  }
+
+  /** Cancels only notifications owned by this scheduler (never cancelAll). */
+  async cancelManagedNotifications(): Promise<void> {
+    const existing = await notificationService.getAllScheduledNotifications();
+    for (const scheduled of existing) {
+      if (scheduled.identifier.startsWith(MANAGED_PREFIX)) {
+        await notificationService.cancelNotification(scheduled.identifier);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Immediate alerts (deduplicated)
+  // ---------------------------------------------------------------------
+
+  async emitBudgetAlerts(budgets: BudgetAlertInput[]): Promise<string[]> {
+    const fired = await this.loadFiredKeys();
+    const planned = planBudgetAlerts(budgets, fired);
+    const t = this.translate();
+    const sent: string[] = [];
+
+    for (const alert of planned) {
+      const budget = budgets.find((b) => b.id === alert.budgetId);
+      const content = budgetAlertContent(t, {
+        level: alert.level,
+        categoryName: budget?.categoryName || "",
+        percentage: alert.percentage,
+      });
+      await notificationService.sendNotification({
+        identifier: alert.identifier,
+        title: content.title,
+        body: content.body,
+        data: {
+          type: alert.level === "exceeded" ? "budget_alert" : "budget_warning",
+          budgetId: alert.budgetId,
+          route: "/(tabs)/budgets",
+        },
+        categoryIdentifier: "BUDGET_ALERT",
+      });
+      await this.markFired(alert.identifier);
+      sent.push(alert.identifier);
+    }
+    return sent;
+  }
+
+  async emitGoalAchieved(goal: {
+    id: string;
+    title: string;
+    targetAmount: number;
+    amountLabel: string;
+  }): Promise<boolean> {
+    const identifier = goalAchievedIdentifier(goal.id, goal.targetAmount);
+    const fired = await this.loadFiredKeys();
+    if (fired.has(identifier)) return false;
+
+    const t = this.translate();
+    const content = goalAchievedContent(t, {
+      goalTitle: goal.title,
+      amountLabel: goal.amountLabel,
+    });
+    await notificationService.sendNotification({
+      identifier,
+      title: content.title,
+      body: content.body,
+      data: { type: "goal_achieved", goalId: goal.id, route: "/(tabs)/goals" },
+    });
+    await this.markFired(identifier);
+    return true;
+  }
+
+  // ---------------------------------------------------------------------
+  // Legacy wrappers (kept for compatibility with older call sites)
+  // ---------------------------------------------------------------------
+
+  /** @deprecated Use reconcileDailyReminder */
   async scheduleBudgetReminder(hour: number = 20, minute: number = 0): Promise<string> {
-    try {
-      // Annuler les anciens rappels
-      await notificationService.cancelAllNotifications();
-
-      // Programmer le rappel
-      const id = await notificationService.scheduleNotification({
-        title: '💡 Rappel de Budget',
-        body: "C'est l'heure de vérifier ou de fixer vos budgets pour la période !",
-        data: {
-          type: 'budget_reminder',
-          route: '/budget-create',
-        },
-        categoryIdentifier: 'BUDGET_REMINDER',
-        trigger: {
-          hour,
-          minute,
-          repeats: true,
-        },
-      });
-
-      console.log(`⏰ Rappel de budget programmé à ${hour}h${minute}`);
-      return id;
-    } catch (error) {
-      console.error('❌ Erreur lors de la programmation du rappel de budget:', error);
-      throw error;
-    }
+    const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    const id = await this.reconcileDailyReminder({ enabled: true, time, userId: "local" });
+    return id ?? "";
   }
 
-  /**
-   * Programme un rappel d'épargne hebdomadaire
-   */
-  async scheduleSavingsReminder(dayOfWeek: number = 1, hour: number = 18, minute: number = 0): Promise<string> {
-    try {
-      // Calculer la prochaine date
-      const now = new Date();
-      const targetDate = new Date(now);
-      const currentDay = now.getDay();
-      const daysUntilTarget = (dayOfWeek - currentDay + 7) % 7 || 7;
-      targetDate.setDate(targetDate.getDate() + daysUntilTarget);
-      targetDate.setHours(hour, minute, 0, 0);
-
-      const id = await notificationService.scheduleNotification({
-        title: '💾 Rappel d\'épargne',
-        body: 'N\'oubliez pas d\'ajouter à vos objectifs d\'épargne cette semaine !',
-        data: {
-          type: 'savings_reminder',
-          route: '/(tabs)/goals',
-        },
-        categoryIdentifier: 'SAVINGS_REMINDER',
-        trigger: {
-          date: targetDate,
-        },
-      });
-
-      console.log(`⏰ Rappel d'épargne programmé pour le ${targetDate.toLocaleDateString()}`);
-      return id;
-    } catch (error) {
-      console.error('❌ Erreur lors de la programmation du rappel d\'épargne:', error);
-      throw error;
-    }
+  /** @deprecated Use reconcileSavingsReminder */
+  async scheduleSavingsReminder(
+    _dayOfWeek: number = 1,
+    _hour: number = 18,
+    _minute: number = 0
+  ): Promise<string> {
+    const id = await this.reconcileSavingsReminder({ enabled: true, userId: "local" });
+    return id ?? "";
   }
 
-  /**
-   * Envoie une alerte de budget dépassé
-   */
-  async sendBudgetAlert(budgetId: string, categoryName: string, spent: number, limit: number): Promise<void> {
-    try {
-      const percentage = Math.round((spent / limit) * 100);
-      
-      await notificationService.sendNotification({
-        title: '⚠️ Budget dépassé !',
-        body: `Vous avez dépassé votre budget "${categoryName}" de ${percentage}% (${spent} / ${limit})`,
-        data: {
-          type: 'budget_alert',
-          budgetId: budgetId,
-          categoryName: categoryName,
-          spent: spent,
-          limit: limit,
-          route: '/(tabs)/budgets',
-        },
-        categoryIdentifier: 'BUDGET_ALERT',
-      });
-
-      console.log(`💰 Alerte budget envoyée pour "${categoryName}"`);
-    } catch (error) {
-      console.error('❌ Erreur lors de l\'envoi de l\'alerte budget:', error);
-    }
+  /** @deprecated Use emitBudgetAlerts */
+  async sendBudgetAlert(
+    budgetId: string,
+    categoryName: string,
+    spent: number,
+    limit: number
+  ): Promise<void> {
+    await this.emitBudgetAlerts([
+      { id: budgetId, categoryName, spent, limit, periodStart: new Date() },
+    ]);
   }
 
-  /**
-   * Envoie une notification d'objectif d'épargne atteint
-   */
+  /** @deprecated Use emitGoalAchieved */
   async sendGoalAchieved(goalId: string, goalTitle: string, amount: number): Promise<void> {
-    try {
-      await notificationService.sendNotification({
-        title: '🎉 Objectif d\'épargne atteint !',
-        body: `Félicitations ! Vous avez atteint votre objectif "${goalTitle}" avec ${amount} FCFA.`,
-        data: {
-          type: 'goal_achieved',
-          goalId: goalId,
-          route: '/(tabs)/goals',
-        },
-      });
-
-      console.log(`🎉 Notification d'objectif atteint envoyée pour "${goalTitle}"`);
-    } catch (error) {
-      console.error('❌ Erreur lors de l\'envoi de la notification d\'objectif:', error);
-    }
+    await this.emitGoalAchieved({
+      id: goalId,
+      title: goalTitle,
+      targetAmount: amount,
+      amountLabel: String(amount),
+    }).catch(() => undefined);
   }
 }
 

@@ -1,31 +1,31 @@
-import { Transaction } from '@/types';
+import { Transaction } from "@/types";
 
-export type TransactionType = 'income' | 'expense' | 'transfer' | 'all';
+export type TransactionType = "income" | "expense" | "transfer" | "all";
 
-export type SortField = 'date' | 'amount' | 'type' | 'title';
-export type SortDirection = 'asc' | 'desc';
+export type SortField = "date" | "amount" | "type" | "title";
+export type SortDirection = "asc" | "desc";
 
 export interface TransactionFilters {
   // Filtres de base
   search?: string;
   type: TransactionType;
   categoryIds?: string[];
-  
+
   // Filtres de date
   dateRange?: {
     start: Date;
     end: Date;
   };
-  presetDate?: 'today' | 'week' | 'month' | 'year' | 'custom';
-  
+  presetDate?: "today" | "week" | "month" | "year" | "custom";
+
   // Filtres de montant
   minAmount?: number;
   maxAmount?: number;
-  
+
   // Tri
   sortField: SortField;
   sortDirection: SortDirection;
-  
+
   // Filtres supplémentaires
   hasAttachments?: boolean;
   hasNote?: boolean;
@@ -45,4 +45,4 @@ export interface FilterGroup {
   filters: FilterPreset[];
 }
 
-export type DatePreset = 'today' | 'week' | 'month' | 'year' | 'custom';
+export type DatePreset = "today" | "week" | "month" | "year" | "custom";

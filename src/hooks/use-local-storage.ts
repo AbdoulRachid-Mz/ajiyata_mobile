@@ -26,8 +26,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
   const setValue = useCallback(
     async (value: T | ((prev: T) => T)) => {
       try {
-        const valueToStore =
-          value instanceof Function ? value(storedValue) : value;
+        const valueToStore = value instanceof Function ? value(storedValue) : value;
 
         setStoredValue(valueToStore);
         await AsyncStorage.setItem(key, JSON.stringify(valueToStore));

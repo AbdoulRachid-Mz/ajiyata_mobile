@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { authManager } from '@/services/auth/auth-manager';
-import { AuthSession } from '@/features/auth/repositories/session.repository';
+import { useState, useEffect } from "react";
+import { authManager } from "@/services/auth/auth-manager";
+import { AuthSession } from "@/features/auth/repositories/session.repository";
 
 export function useSession() {
   const [session, setSession] = useState<AuthSession | null>(authManager.getCurrentSession());

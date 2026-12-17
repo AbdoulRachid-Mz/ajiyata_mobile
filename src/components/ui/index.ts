@@ -1,4 +1,3 @@
-
 export { default as Spacer } from "./spacer";
 export { default as View } from "./view";
 export { default as Text } from "./text";
@@ -17,4 +16,3 @@ export { default as Popup } from "./popup";
 export { default as Card } from "./card";
 export { Tooltip, TooltipTrigger, TooltipContent } from "./tooltip";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs";
-

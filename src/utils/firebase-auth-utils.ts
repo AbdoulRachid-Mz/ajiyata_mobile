@@ -10,19 +10,27 @@ import {
   User,
 } from "firebase/auth";
 import { getFirebaseErrorMessage } from "./getFirebaseErrorMessage";
-import { Platform } from "react-native";
+import i18n from "@/configs/i18n";
 
 // Import dynamique sécurisé du module natif
 let GoogleSignin: any = null;
-try {
-  GoogleSignin = require("@react-native-google-signin/google-signin").GoogleSignin;
-  
-  if (GoogleSignin) {
+function ensureGoogleConfigured() {
+  if (!GoogleSignin) {
+    GoogleSignin = require("@react-native-google-signin/google-signin").GoogleSignin;
+  }
+  const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  if (GoogleSignin && webClientId) {
     GoogleSignin.configure({
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      webClientId,
+      offlineAccess: true,
     });
   }
-} catch (e) {
+  return webClientId;
+}
+
+try {
+  ensureGoogleConfigured();
+} catch {
   console.warn("GoogleSignin natif non disponible dans cet environnement.");
 }
 
@@ -36,7 +44,7 @@ export interface AuthResponse {
 
 const handleFirebaseError = (
   error: unknown,
-  method: string = "unknown",
+  method: string = "unknown"
 ): { code: string; message: string } => {
   if (error instanceof Error) {
     const errorCode = error.message.split(" ")[0]; // Extraire le code d'erreur
@@ -54,14 +62,10 @@ const handleFirebaseError = (
 
 export const firebaseSignUpWithEmail = async (
   email: string,
-  password: string,
+  password: string
 ): Promise<AuthResponse> => {
   try {
-    const userCredential = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password,
-    );
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     return { data: userCredential.user };
   } catch (error) {
     return {
@@ -72,23 +76,17 @@ export const firebaseSignUpWithEmail = async (
 
 export const firebaseSignInWithEmail = async (
   email: string,
-  password: string,
+  password: string
 ): Promise<AuthResponse> => {
   try {
-    const userCredential = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password,
-    );
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
     return { data: userCredential.user };
   } catch (error) {
     return { error: handleFirebaseError(error, "signInWithEmailAndPassword") };
   }
 };
 
-export const firebaseSendPasswordResetEmail = async (
-  email: string,
-): Promise<AuthResponse> => {
+export const firebaseSendPasswordResetEmail = async (email: string): Promise<AuthResponse> => {
   try {
     await sendPasswordResetEmail(auth, email);
     return { data: true };
@@ -98,24 +96,45 @@ export const firebaseSendPasswordResetEmail = async (
 };
 
 export const firebaseSignInWithGoogle = async () => {
-  if (!GoogleSignin) {
-    return {
-      data: null,
-      error: {
-        code: "auth/native-module-missing",
-        message: "Module natif Google Sign-In introuvable. Veuillez exécuter 'npx expo run:android'.",
-      },
-    };
-  }
-
   try {
+    const webClientId = ensureGoogleConfigured();
+    if (!GoogleSignin) {
+      return {
+        data: null,
+        error: {
+          code: "auth/native-module-missing",
+          message: String(i18n.t("auth.google_login_failed")),
+        },
+      };
+    }
+    if (!webClientId) {
+      return {
+        data: null,
+        error: {
+          code: "auth/google-config-missing",
+          message: String(
+            i18n.t(
+              "auth.errors.google_developer_error",
+              "Configuration Google Sign-In incomplète (SHA-1 ou Web Client ID)."
+            )
+          ),
+        },
+      };
+    }
+
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const response = await GoogleSignin.signIn();
 
     const idToken = response.data?.idToken || (response as any).idToken;
 
     if (!idToken) {
-      throw new Error("Impossible de récupérer l'idToken Google");
+      return {
+        data: null,
+        error: {
+          code: "auth/google-cancelled",
+          message: String(i18n.t("auth.errors.google_signin_failed", "Connexion Google annulée.")),
+        },
+      };
     }
 
     const credential = GoogleAuthProvider.credential(idToken);
@@ -126,12 +145,39 @@ export const firebaseSignInWithGoogle = async () => {
       error: null,
     };
   } catch (error: any) {
-    console.error("Erreur Google Auth:", error);
+    const rawMsg = String(error?.message || "");
+    const code = String(error?.code || "");
+    console.warn("Google Auth warning:", code, rawMsg);
+
+    if (code === "10" || rawMsg.includes("DEVELOPER_ERROR")) {
+      return {
+        data: null,
+        error: {
+          code: "auth/google-developer-error",
+          message: String(
+            i18n.t(
+              "auth.errors.google_developer_error",
+              "Erreur de configuration Google Sign-In (SHA-1 de signature Android non enregistré dans Firebase)."
+            )
+          ),
+        },
+      };
+    }
+    if (code === "12501" || rawMsg.toLowerCase().includes("cancel")) {
+      return {
+        data: null,
+        error: {
+          code: "auth/google-cancelled",
+          message: String(i18n.t("auth.errors.google_cancelled", "Connexion Google annulée.")),
+        },
+      };
+    }
+
     return {
       data: null,
       error: {
-        code: error.code || "unknown",
-        message: error.message || "Erreur de connexion Google",
+        code: code || "unknown",
+        message: String(i18n.t("auth.errors.google_signin_failed", "Échec de la connexion Google.")),
       },
     };
   }

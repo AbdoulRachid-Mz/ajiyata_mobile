@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import NetInfo from '@react-native-community/netinfo';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import NetInfo from "@react-native-community/netinfo";
 
-const RATES_CACHE_KEY = 'exchange_rates_cache';
+const RATES_CACHE_KEY = "exchange_rates_cache";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 
 interface RatesCache {
@@ -9,6 +9,22 @@ interface RatesCache {
   rates: Record<string, number>;
   fetchedAt: string; // ISO string
 }
+
+export interface RatesStatus {
+  cache: RatesCache | null;
+  /** Convenience mirror of cache.rates ({} when unavailable). */
+  rates: Record<string, number>;
+  /** Where the rates came from: fresh API fetch, cache fallback, or none. */
+  source: "api" | "cache" | "none";
+  /** True when no usable rates exist at all (offline+empty cache, or API down). */
+  ratesUnavailable: boolean;
+  /** True when rates come from cache past the TTL / while offline. */
+  isStale: boolean;
+  isOffline: boolean;
+}
+
+export { calcCrossRate } from "@/lib/finance/exchange-rate-math";
+import { calcCrossRate } from "@/lib/finance/exchange-rate-math";
 
 export class ExchangeRateService {
   private static instance: ExchangeRateService;
@@ -22,7 +38,6 @@ export class ExchangeRateService {
     return ExchangeRateService.instance;
   }
 
-  // Fetch from API and save to cache
   async fetchAndCache(baseCurrency: string): Promise<RatesCache | null> {
     try {
       const response = await fetch(`https://open.er-api.com/v6/latest/${baseCurrency}`);
@@ -30,8 +45,7 @@ export class ExchangeRateService {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const data = await response.json();
-      
-      if (data.result === 'success') {
+      if (data.result === "success") {
         const cacheData: RatesCache = {
           base: baseCurrency,
           rates: data.rates,
@@ -42,12 +56,11 @@ export class ExchangeRateService {
       }
       return null;
     } catch (error) {
-      console.error('Failed to fetch exchange rates:', error);
+      console.error("Failed to fetch exchange rates:", error);
       return null;
     }
   }
 
-  // Load from cache
   async loadFromCache(baseCurrency: string): Promise<RatesCache | null> {
     try {
       const cachedString = await AsyncStorage.getItem(`${RATES_CACHE_KEY}_${baseCurrency}`);
@@ -56,37 +69,88 @@ export class ExchangeRateService {
       }
       return null;
     } catch (error) {
-      console.error('Failed to load exchange rates from cache:', error);
+      console.error("Failed to load exchange rates from cache:", error);
       return null;
     }
   }
 
-  // Main method: load cache, if stale or missing fetch from API
-  async getRates(baseCurrency: string): Promise<RatesCache | null> {
+  /**
+   * Full status resolution (Phase 9):
+   * - online + fetch OK      -> fresh rates, isStale=false
+   * - offline + cache        -> cached rates, isStale=true (+warning in UI)
+   * - offline + no cache     -> ratesUnavailable=true, cache=null
+   * - API down + cache       -> cached rates, isStale reflects TTL age
+   * - API down + no cache    -> ratesUnavailable=true
+   */
+  async getRatesWithStatus(baseCurrency: string): Promise<RatesStatus> {
     const cachedData = await this.loadFromCache(baseCurrency);
-    const now = new Date().getTime();
+    const now = Date.now();
+    const cachedAgeStale = cachedData
+      ? now - new Date(cachedData.fetchedAt).getTime() > CACHE_TTL_MS
+      : true;
+
+    const net = await NetInfo.fetch().catch(() => null);
+    const isOffline = !net?.isConnected;
+
+    if (!isOffline) {
+      const fresh = await this.fetchAndCache(baseCurrency);
+      if (fresh) {
+        return {
+          cache: fresh,
+          rates: fresh.rates,
+          source: "api",
+          ratesUnavailable: false,
+          isStale: false,
+          isOffline: false,
+        };
+      }
+      // API unavailable: fall back to cache if any.
+      if (cachedData) {
+        return {
+          cache: cachedData,
+          rates: cachedData.rates,
+          source: "cache",
+          ratesUnavailable: false,
+          isStale: cachedAgeStale,
+          isOffline: false,
+        };
+      }
+      return {
+        cache: null,
+        rates: {},
+        source: "none",
+        ratesUnavailable: true,
+        isStale: true,
+        isOffline: false,
+      };
+    }
 
     if (cachedData) {
-      const fetchedAt = new Date(cachedData.fetchedAt).getTime();
-      const isStale = now - fetchedAt > CACHE_TTL_MS;
-
-      if (!isStale) {
-        return cachedData;
-      }
+      return {
+        cache: cachedData,
+        rates: cachedData.rates,
+        source: "cache",
+        ratesUnavailable: false,
+        isStale: true,
+        isOffline: true,
+      };
     }
-
-    // If cache is missing or stale, try to fetch
-    const state = await NetInfo.fetch();
-    if (state.isConnected) {
-      const newData = await this.fetchAndCache(baseCurrency);
-      if (newData) return newData;
-    }
-
-    // Fallback to stale cache if offline or fetch failed
-    return cachedData;
+    return {
+      cache: null,
+      rates: {},
+      source: "none",
+      ratesUnavailable: true,
+      isStale: true,
+      isOffline: true,
+    };
   }
 
-  // Refresh only if online
+  /** Legacy API kept for existing callers. */
+  async getRates(baseCurrency: string): Promise<RatesCache | null> {
+    const status = await this.getRatesWithStatus(baseCurrency);
+    return status.cache;
+  }
+
   async refreshIfOnline(baseCurrency: string): Promise<void> {
     const state = await NetInfo.fetch();
     if (state.isConnected) {
@@ -94,27 +158,20 @@ export class ExchangeRateService {
     }
   }
 
-  // Convert amount from one currency to another
-  convert(amount: number, from: string, to: string, rates: Record<string, number>): number {
-    if (from === to) return amount;
-    
-    // If 'from' is the base currency (rates are relative to 'from')
-    if (rates[to]) {
-        return amount * rates[to];
-    }
-    
-    // If we need to cross-calculate (this requires rates based on a common denominator,
-    // usually if this happens it means 'rates' are base USD or similar. But since we fetch based on 'from',
-    // rates[to] should exist. Just in case it's not base 'from':
-    if (rates[from] && rates[to]) {
-        const amountInBase = amount / rates[from];
-        return amountInBase * rates[to];
-    }
-
-    return amount; // Fallback
+  /**
+   * Legacy convert kept for compat. Rates fetched by this service use
+   * `from` as base, hence base=from. Returns null when impossible.
+   */
+  convert(
+    amount: number,
+    from: string,
+    to: string,
+    rates: Record<string, number>,
+    base: string = from
+  ): number | null {
+    return calcCrossRate(amount, from, to, rates, base);
   }
 
-  // Get all available currency codes from rates
   getCurrencies(rates: Record<string, number>): string[] {
     return Object.keys(rates).sort();
   }

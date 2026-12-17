@@ -267,8 +267,6 @@ export const getCountrySuggestions = (query: string): Country[] => {
 
 export function getDefaultCountry(code = "NE"): Country {
   return (
-    countries.find((c) => c.code === code) ||
-    countries.find((c) => c.code === "NE") ||
-    countries[0]
+    countries.find((c) => c.code === code) || countries.find((c) => c.code === "NE") || countries[0]
   );
 }

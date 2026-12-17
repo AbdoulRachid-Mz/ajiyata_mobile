@@ -1,0 +1,13 @@
+node_modules
+android
+ios
+dist
+build
+.expo
+drizzle
+docs
+*.zip
+assets
+pnpm-lock.yaml
+package-lock.json
+yarn.lock

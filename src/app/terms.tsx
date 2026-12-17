@@ -1,23 +1,24 @@
 // src/app/terms.tsx
 
-import React, { useRef } from 'react';
+import React, { useRef } from "react";
+import { backIconName } from "@/lib/rtl";
 import {
   ScrollView,
   NativeSyntheticEvent,
   NativeScrollEvent,
   TouchableOpacity,
   Linking,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@/contexts/theme-context';
-import SafeAreaView from '@/components/ui/safe-area-view';
-import ThemedText from '@/components/ui/text';
-import ThemedView from '@/components/ui/view';
-import Card from '@/components/ui/card';
-import Spacer from '@/components/ui/spacer';
-import { useUIStore } from '@/stores/ui-store';
-import { useTranslation } from 'react-i18next';
+} from "react-native";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/contexts/theme-context";
+import SafeAreaView from "@/components/ui/safe-area-view";
+import ThemedText from "@/components/ui/text";
+import ThemedView from "@/components/ui/view";
+import Card from "@/components/ui/card";
+import Spacer from "@/components/ui/spacer";
+import { useUIStore } from "@/stores/ui-store";
+import { useTranslation } from "react-i18next";
 
 export default function TermsScreen() {
   const { t } = useTranslation();
@@ -38,7 +39,7 @@ export default function TermsScreen() {
   };
 
   const handleEmailPress = () => {
-    Linking.openURL('mailto:support@ajiyata.com');
+    Linking.openURL("mailto:support@ajiyata.com");
   };
 
   return (
@@ -53,8 +54,8 @@ export default function TermsScreen() {
         {/* Header */}
         <ThemedView
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
+            flexDirection: "row",
+            alignItems: "center",
             marginBottom: theme.spacing.lg,
           }}
         >
@@ -64,94 +65,80 @@ export default function TermsScreen() {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: theme.colors.primary + '20',
-              justifyContent: 'center',
-              alignItems: 'center',
+              backgroundColor: theme.colors.primary + "20",
+              justifyContent: "center",
+              alignItems: "center",
             }}
           >
-            <Ionicons name="arrow-back" size={24} color={theme.colors.primary} />
+            <Ionicons name={backIconName()} size={24} color={theme.colors.primary} />
           </TouchableOpacity>
           <ThemedText variant="xl" weight="bold" style={{ marginLeft: theme.spacing.md }}>
-            {t('terms.title')}
+            {t("terms.title")}
           </ThemedText>
         </ThemedView>
 
         {/* Date de mise à jour */}
         <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="sm" color="mutedForeground">
-            {t('terms.last_updated')} : 1er mars 2026
+            {t("terms.last_updated")} : 1er mars 2026
           </ThemedText>
         </Card>
 
         {/* Objet */}
         <Card style={{ padding: theme.spacing.lg, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
-            {t('terms.object')}
+            {t("terms.object")}
           </ThemedText>
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t('terms.object_text')}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("terms.object_text")}</ThemedText>
           <Spacer height={theme.spacing.sm} />
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t('terms.acceptance')}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("terms.acceptance")}</ThemedText>
         </Card>
 
         {/* Description du Service */}
         <Card style={{ padding: theme.spacing.lg, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
-            {t('terms.service_nature')}
+            {t("terms.service_nature")}
           </ThemedText>
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t('terms.service_desc')}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("terms.service_desc")}</ThemedText>
           <Spacer height={theme.spacing.sm} />
           <ThemedText variant="sm" color="mutedForeground">
-            ⚠️ {t('terms.service_warning')}
+            ⚠️ {t("terms.service_warning")}
           </ThemedText>
         </Card>
 
         {/* Engagements de l'Utilisateur */}
         <Card style={{ padding: theme.spacing.lg, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
-            {t('terms.user_obligations')}
+            {t("terms.user_obligations")}
           </ThemedText>
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t('terms.obligations_list')}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("terms.obligations_list")}</ThemedText>
         </Card>
 
         {/* Responsabilité */}
         <Card style={{ padding: theme.spacing.lg, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
-            {t('terms.liability')}
+            {t("terms.liability")}
           </ThemedText>
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t('terms.liability_text')}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("terms.liability_text")}</ThemedText>
         </Card>
 
         {/* Loi Applicable et Juridiction */}
         <Card style={{ padding: theme.spacing.lg, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
-            {t('terms.applicable_law')}
+            {t("terms.applicable_law")}
           </ThemedText>
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t('terms.law_text')}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("terms.law_text")}</ThemedText>
           <Spacer height={theme.spacing.sm} />
-          <ThemedText style={{ lineHeight: 22 }}>
-            {t('terms.jurisdiction')}
-          </ThemedText>
+          <ThemedText style={{ lineHeight: 22 }}>{t("terms.jurisdiction")}</ThemedText>
         </Card>
 
         {/* Contact */}
         <Card style={{ padding: theme.spacing.lg }}>
           <ThemedText variant="lg" weight="bold" style={{ marginBottom: theme.spacing.md }}>
-            {t('common.contact')}
+            {t("common.contact")}
           </ThemedText>
           <ThemedText style={{ lineHeight: 22, marginBottom: theme.spacing.sm }}>
-            {t('terms.contact_desc')}
+            {t("terms.contact_desc")}
           </ThemedText>
           <TouchableOpacity onPress={handleEmailPress}>
             <ThemedText color="primary" weight="semibold">

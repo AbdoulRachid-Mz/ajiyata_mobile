@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Dimensions, Animated, ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '@/contexts/theme-context';
+import React, { useEffect, useRef } from "react";
+import { View, StyleSheet, Dimensions, Animated, ViewStyle } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useTheme } from "@/contexts/theme-context";
 
 interface SkeletonProps {
   width?: number | string;
@@ -12,7 +12,7 @@ interface SkeletonProps {
 }
 
 export const Skeleton = ({
-  width = '100%',
+  width = "100%",
   height = 20,
   borderRadius = 8,
   style,
@@ -44,20 +44,18 @@ export const Skeleton = ({
     return () => animation.stop();
   }, [animated]);
 
-  const backgroundColor = isDark
-    ? 'rgba(255, 255, 255, 0.1)'
-    : 'rgba(0, 0, 0, 0.08)';
+  const backgroundColor = isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.08)";
 
   return (
     <Animated.View
       style={[
         {
-          width: width as number | `${number}%` | 'auto',
+          width: width as number | `${number}%` | "auto",
           height,
           borderRadius,
           backgroundColor,
           opacity: animated ? opacity : 0.3,
-          overflow: 'hidden',
+          overflow: "hidden",
         },
         style,
       ]}
@@ -69,16 +67,16 @@ export const Skeleton = ({
 export const SkeletonCircle = ({
   size = 40,
   ...props
-}: Omit<SkeletonProps, 'width' | 'height' | 'borderRadius'> & { size?: number }) => {
+}: Omit<SkeletonProps, "width" | "height" | "borderRadius"> & { size?: number }) => {
   return <Skeleton width={size} height={size} borderRadius={size / 2} {...props} />;
 };
 
 // Skeleton en ligne (pour les textes)
 export const SkeletonText = ({
   lines = 1,
-  width = '100%',
+  width = "100%",
   spacing = 8,
-  lastLineWidth = '60%',
+  lastLineWidth = "60%",
 }: {
   lines?: number;
   width?: number | string;

@@ -1,20 +1,23 @@
 import React from "react";
+import { View } from "react-native";
 import { useAppStore } from "@/stores/app-store";
+import { useTheme } from "@/contexts/theme-context";
 import { PersonalDashboard } from "@/components/screens/dashboard/PersonalDashboard";
 import { BusinessDashboard } from "@/components/screens/dashboard/BusinessDashboard";
 import { FamilyDashboard } from "@/components/screens/dashboard/FamilyDashboard";
 
 export default function DashboardScreen() {
-  const { currentAccount } = useAppStore();
+  const { theme } = useTheme();
+  const currentAccount = useAppStore((s) => s.currentAccount);
 
-  if (currentAccount?.type === "business") {
-    return <BusinessDashboard />;
-  }
+  const body =
+    currentAccount?.type === "business" ? (
+      <BusinessDashboard />
+    ) : currentAccount?.type === "family" ? (
+      <FamilyDashboard />
+    ) : (
+      <PersonalDashboard />
+    );
 
-  if (currentAccount?.type === "family") {
-    return <FamilyDashboard />;
-  }
-
-  // Fallback to personal for 'personal' type or any undefined state
-  return <PersonalDashboard />;
+  return <View style={{ flex: 1, backgroundColor: theme.colors.background }}>{body}</View>;
 }

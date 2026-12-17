@@ -1,16 +1,7 @@
 import React, { useRef } from "react";
-import {
-  View,
-  StyleSheet,
-  Animated,
-  TouchableOpacity,
-  ViewStyle,
-} from "react-native";
+import { View, StyleSheet, Animated, TouchableOpacity, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  GestureHandlerRootView,
-  Swipeable,
-} from "react-native-gesture-handler";
+import { GestureHandlerRootView, Swipeable } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
 
 import ThemedText from "@/components/ui/text";
@@ -88,9 +79,7 @@ export const TransactionItem = ({
   };
 
   // Render des actions de swipe
-  const renderLeftActions = (
-    progress: Animated.AnimatedInterpolation<number>,
-  ) => {
+  const renderLeftActions = (progress: Animated.AnimatedInterpolation<number>) => {
     const translateX = progress.interpolate({
       inputRange: [0, 1],
       outputRange: [-100, 0],
@@ -98,11 +87,7 @@ export const TransactionItem = ({
 
     return (
       <Animated.View
-        style={[
-          styles.swipeAction,
-          styles.swipeRightAction,
-          { transform: [{ translateX }] },
-        ]}
+        style={[styles.swipeAction, styles.swipeRightAction, { transform: [{ translateX }] }]}
       >
         <TouchableOpacity
           style={styles.swipeActionButton}
@@ -115,16 +100,14 @@ export const TransactionItem = ({
         >
           <Ionicons name="checkmark-circle" size={28} color="#fff" />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
-            {t('transaction_item.validate')}
+            {t("transaction_item.validate")}
           </ThemedText>
         </TouchableOpacity>
       </Animated.View>
     );
   };
 
-  const renderRightActions = (
-    progress: Animated.AnimatedInterpolation<number>,
-  ) => {
+  const renderRightActions = (progress: Animated.AnimatedInterpolation<number>) => {
     const translateX = progress.interpolate({
       inputRange: [0, 1],
       outputRange: [100, 0],
@@ -132,11 +115,7 @@ export const TransactionItem = ({
 
     return (
       <Animated.View
-        style={[
-          styles.swipeAction,
-          styles.swipeLeftActions,
-          { transform: [{ translateX }] },
-        ]}
+        style={[styles.swipeAction, styles.swipeLeftActions, { transform: [{ translateX }] }]}
       >
         {/* Action Modifier */}
         <TouchableOpacity
@@ -150,7 +129,7 @@ export const TransactionItem = ({
         >
           <Ionicons name="create-outline" size={24} color="#fff" />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
-            {t('common.edit')}
+            {t("common.edit")}
           </ThemedText>
         </TouchableOpacity>
 
@@ -166,7 +145,7 @@ export const TransactionItem = ({
         >
           <Ionicons name="trash-outline" size={24} color="#fff" />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
-            {t('common.delete')}
+            {t("common.delete")}
           </ThemedText>
         </TouchableOpacity>
       </Animated.View>
@@ -240,13 +219,7 @@ export const TransactionItem = ({
               ]}
             >
               <Ionicons
-                name={
-                  isIncome
-                    ? "arrow-up"
-                    : isExpense
-                      ? "arrow-down"
-                      : "swap-horizontal"
-                }
+                name={isIncome ? "arrow-up" : isExpense ? "arrow-down" : "swap-horizontal"}
                 size={20}
                 color={
                   isIncome
@@ -285,8 +258,8 @@ export const TransactionItem = ({
                   <>
                     <View style={styles.dot} />
                     <ThemedText variant="sm" color="mutedForeground">
-                    {t('transaction_item.category')}
-                  </ThemedText>
+                      {t("transaction_item.category")}
+                    </ThemedText>
                   </>
                 )}
               </View>
@@ -304,11 +277,7 @@ export const TransactionItem = ({
                 fontSize: 16,
               }}
             >
-              {formatAmountWithSign(
-                transaction.amount,
-                transaction.type,
-                transaction.currency,
-              )}
+              {formatAmountWithSign(transaction.amount, transaction.type, transaction.currency)}
             </ThemedText>
           </View>
         </TouchableOpacity>

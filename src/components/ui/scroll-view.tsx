@@ -1,10 +1,5 @@
-
 // @/components/ui/scroll-view.tsx
-import {
-  ScrollView,
-  ScrollViewProps,
-  RefreshControl,
-} from "react-native";
+import { ScrollView, ScrollViewProps, RefreshControl } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
 import { ReactNode, forwardRef } from "react";
 
@@ -16,15 +11,7 @@ interface ThemedScrollViewProps extends ScrollViewProps {
 }
 
 const ThemedScrollView = forwardRef<ScrollView, ThemedScrollViewProps>(
-  (
-    {
-      children,
-      refreshing,
-      onRefresh,
-      ...props
-    },
-    ref
-  ) => {
+  ({ children, refreshing, onRefresh, ...props }, ref) => {
     const { theme, isDark } = useTheme();
 
     const refreshControl =
@@ -55,4 +42,3 @@ const ThemedScrollView = forwardRef<ScrollView, ThemedScrollViewProps>(
 ThemedScrollView.displayName = "ScrollView";
 
 export default ThemedScrollView;
-

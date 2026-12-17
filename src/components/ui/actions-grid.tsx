@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   View,
   TouchableOpacity,
@@ -7,11 +7,11 @@ import {
   ViewStyle,
   TextStyle,
   Dimensions,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@/contexts/theme-context';
-import ThemedText from './text';
-import { Carousel } from './carousel';
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/contexts/theme-context";
+import ThemedText from "./text";
+import { Carousel } from "./carousel";
 
 export interface ActionItem {
   id: string;
@@ -28,7 +28,7 @@ interface ActionsGridProps {
   actions: ActionItem[];
   title?: string;
   subtitle?: string;
-  layout?: 'carousel' | 'grid' | 'scroll';
+  layout?: "carousel" | "grid" | "scroll";
   columns?: number;
   itemsPerView?: number;
   showIndicators?: boolean;
@@ -39,7 +39,7 @@ interface ActionsGridProps {
   textStyle?: TextStyle;
   iconSize?: number;
   compact?: boolean;
-  variant?: 'default' | 'premium' | 'minimal';
+  variant?: "default" | "premium" | "minimal";
   onActionPress?: (action: ActionItem) => void;
 }
 
@@ -47,7 +47,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
   actions,
   title,
   subtitle,
-  layout = 'grid',
+  layout = "grid",
   columns = 4,
   itemsPerView = 4,
   showIndicators = false,
@@ -58,11 +58,11 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
   textStyle,
   iconSize = 24,
   compact = false,
-  variant = 'default',
+  variant = "default",
   onActionPress,
 }) => {
   const { theme } = useTheme();
-  const screenWidth = Dimensions.get('window').width;
+  const screenWidth = Dimensions.get("window").width;
 
   const handleActionPress = (action: ActionItem) => {
     if (!action.disabled) {
@@ -74,40 +74,40 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
   // Styles selon la variante
   const getVariantStyles = () => {
     switch (variant) {
-      case 'premium':
+      case "premium":
         return {
           card: {
             backgroundColor: theme.colors.card,
             borderRadius: theme.borderRadius.lg,
             borderWidth: 1,
             borderColor: theme.colors.border,
-            shadowColor: '#000',
+            shadowColor: "#000",
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.06,
             shadowRadius: 10,
             elevation: 4,
           },
           iconContainer: {
-            backgroundColor: theme.colors.primary + '15',
+            backgroundColor: theme.colors.primary + "15",
           },
           label: {
             color: theme.colors.foreground,
-            fontWeight: '600' as const,
+            fontWeight: "600" as const,
           },
         };
-      case 'minimal':
+      case "minimal":
         return {
           card: {
-            backgroundColor: 'transparent',
+            backgroundColor: "transparent",
             borderRadius: 0,
             borderWidth: 0,
           },
           iconContainer: {
-            backgroundColor: 'transparent',
+            backgroundColor: "transparent",
           },
           label: {
             color: theme.colors.mutedForeground,
-            fontWeight: '400' as const,
+            fontWeight: "400" as const,
           },
         };
       default:
@@ -121,7 +121,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
           },
           label: {
             color: theme.colors.foreground,
-            fontWeight: '500' as const,
+            fontWeight: "500" as const,
           },
         };
     }
@@ -131,7 +131,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
 
   const renderActionCard = (action: ActionItem) => {
     const color = action.color || theme.colors.primary;
-    const bgColor = action.backgroundColor || color + '15';
+    const bgColor = action.backgroundColor || color + "15";
 
     return (
       <TouchableOpacity
@@ -169,17 +169,14 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
                 },
               ]}
             >
-              <ThemedText
-                variant="xs"
-                style={{ color: '#fff', fontWeight: '700' }}
-              >
+              <ThemedText variant="xs" style={{ color: "#fff", fontWeight: "700" }}>
                 {action.badge}
               </ThemedText>
             </View>
           )}
         </View>
         <ThemedText
-          variant={compact ? 'xs' : 'sm'}
+          variant={compact ? "xs" : "sm"}
           weight="medium"
           style={[
             styles.actionLabel,
@@ -196,7 +193,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
   };
 
   // Layout en carousel
-  if (layout === 'carousel') {
+  if (layout === "carousel") {
     return (
       <View style={styles.container}>
         {(title || subtitle) && (
@@ -227,7 +224,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
   }
 
   // Layout en grille
-  if (layout === 'grid') {
+  if (layout === "grid") {
     const itemWidth = (screenWidth - 32 - (columns - 1) * 12) / columns;
 
     return (
@@ -297,22 +294,22 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
+    width: "100%",
   },
   header: {
     marginBottom: 12,
   },
   gridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
   },
   scrollContainer: {
     paddingHorizontal: 4,
   },
   actionCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     padding: 12,
     minWidth: 64,
     minHeight: 80,
@@ -329,10 +326,10 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 6,
-    position: 'relative',
+    position: "relative",
   },
   compactIconContainer: {
     width: 40,
@@ -341,21 +338,21 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   actionLabel: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 12,
   },
   compactLabel: {
     fontSize: 10,
   },
   badge: {
-    position: 'absolute',
+    position: "absolute",
     top: -4,
     right: -4,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 4,
   },
 });

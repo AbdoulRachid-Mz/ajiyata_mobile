@@ -1,7 +1,7 @@
-import * as FileSystem from 'expo-file-system';
-import * as ImageManipulator from 'expo-image-manipulator';
-import { CLOUDINARY_CONFIG, getCloudinaryUploadUrl } from '@/configs/cloudinary';
-import { Storage } from '@/lib/storage';
+import * as FileSystem from "expo-file-system";
+import * as ImageManipulator from "expo-image-manipulator";
+import { CLOUDINARY_CONFIG, getCloudinaryUploadUrl } from "@/configs/cloudinary";
+import { Storage } from "@/lib/storage";
 
 interface UploadResult {
   publicId: string;
@@ -35,10 +35,7 @@ export class CloudinaryUploadService {
   /**
    * Upload une image depuis l'URI locale vers Cloudinary
    */
-  async uploadImage(
-    uri: string,
-    options: UploadOptions = {}
-  ): Promise<UploadResult> {
+  async uploadImage(uri: string, options: UploadOptions = {}): Promise<UploadResult> {
     try {
       // Optimiser l'image avant upload
       const optimizedUri = await this.optimizeImage(uri, options);
@@ -50,15 +47,19 @@ export class CloudinaryUploadService {
 
       // Préparer le formulaire
       const formData = new FormData();
-      formData.append('file', `data:image/jpeg;base64,${base64}`);
-      formData.append('upload_preset', process.env.CLOUDINARY_UPLOAD_PRESET || '');
-      formData.append('folder', 'ajiya-ta/attachments');
+      formData.append("file", `data:image/jpeg;base64,${base64}`);
+      formData.append(
+        "upload_preset",
+        process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET ||
+          process.env.CLOUDINARY_UPLOAD_PRESET ||
+          ""
+      );
+      formData.append("folder", "ajiya-ta/attachments");
 
       // Upload vers Cloudinary
       const response = await fetch(getCloudinaryUploadUrl(), {
-        method: 'POST',
+        method: "POST",
         body: formData,
-
       });
 
       if (!response.ok) {
@@ -77,7 +78,7 @@ export class CloudinaryUploadService {
         bytes: data.bytes,
       };
     } catch (error) {
-      console.error('Erreur lors de l\'upload:', error);
+      console.error("Erreur lors de l'upload:", error);
       throw error;
     }
   }
@@ -85,10 +86,7 @@ export class CloudinaryUploadService {
   /**
    * Optimiser l'image avant upload
    */
-  private async optimizeImage(
-    uri: string,
-    options: UploadOptions
-  ): Promise<string> {
+  private async optimizeImage(uri: string, options: UploadOptions): Promise<string> {
     const { quality = 80, maxWidth = 1024, maxHeight = 1024 } = options;
 
     try {
@@ -110,7 +108,7 @@ export class CloudinaryUploadService {
 
       return result.uri;
     } catch (error) {
-      console.warn('Erreur lors de l\'optimisation, utilisation de l\'original:', error);
+      console.warn("Erreur lors de l'optimisation, utilisation de l'original:", error);
       return uri;
     }
   }
@@ -124,7 +122,7 @@ export class CloudinaryUploadService {
       // Pour l'instant, on simule la suppression locale
       return true;
     } catch (error) {
-      console.error('Erreur lors de la suppression:', error);
+      console.error("Erreur lors de la suppression:", error);
       return false;
     }
   }

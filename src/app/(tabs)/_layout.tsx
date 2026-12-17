@@ -1,11 +1,12 @@
 // src/app/(tabs)/_layout.tsx
 
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import { useTheme } from "@/contexts/theme-context";
 import { Ionicons } from "@expo/vector-icons";
 import { View, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import ThemedText from "@/components/ui/text";
 import { useDailyReminders } from "@/hooks/use-daily-reminders";
+import { useBudgetNotifications, useSavingsNotifications } from "@/hooks/use-budget-notifications";
 import { Animated as RNAnimated } from "react-native";
 import { useEffect, useRef } from "react";
 import { useUIStore } from "@/stores/ui-store";
@@ -15,6 +16,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const { theme } = useTheme();
   const { isTabBarVisible } = useUIStore();
   const { t } = useTranslation();
+  const router = useRouter();
   const translateY = useRef(new RNAnimated.Value(0)).current;
 
   useEffect(() => {
@@ -31,8 +33,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
     transactions: "tabs.transactions",
     budgets: "tabs.budgets",
     goals: "tabs.goals",
-    settings: "tabs.settings",
-    about: "tabs.about",
   };
 
   // Mapping des noms de routes vers les icônes
@@ -41,8 +41,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
     transactions: { focused: "list", unfocused: "list-outline" },
     budgets: { focused: "pie-chart", unfocused: "pie-chart-outline" },
     goals: { focused: "trophy", unfocused: "trophy-outline" },
-    settings: { focused: "settings", unfocused: "settings-outline" },
-    about: { focused: "information-circle", unfocused: "information-circle-outline" },
   };
 
   return (
@@ -50,79 +48,117 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
       style={[
         styles.tabBar,
         {
-          backgroundColor: theme.colors.background,
-          borderTopColor: "transparent",
+          backgroundColor: theme.colors.card,
+          borderTopColor: theme.colors.border,
           transform: [{ translateY }],
-          shadowColor: theme.colors.foreground,
         },
+        theme.shadows.md,
       ]}
     >
-      {state.routes.map((route: any, index: number) => {
-        const { options } = descriptors[route.key];
-        const isFocused = state.index === index;
+      {(() => {
+        // Explicit whitelist: exactly these 4 routes may ever appear in the
+        // bar. Settings/About (and any future hidden route) can never leak
+        // in, regardless of their `href` option.
+        const VISIBLE_TABS = ["dashboard", "transactions", "budgets", "goals"];
+        const visibleRoutes = state.routes.filter((route: any) =>
+          VISIBLE_TABS.includes(route.name)
+        );
+        const activeKey = state.routes[state.index]?.key;
 
-        const onPress = () => {
-          const event = navigation.emit({
-            type: "tabPress",
-            target: route.key,
-            canPreventDefault: true,
-          });
+        const items = visibleRoutes.map((route: any, index: number) => {
+          const { options } = descriptors[route.key];
+          const isFocused = activeKey === route.key;
 
-          if (!isFocused && !event.defaultPrevented) {
-            navigation.navigate(route.name, route.params);
-          }
-        };
+          const onPress = () => {
+            const event = navigation.emit({
+              type: "tabPress",
+              target: route.key,
+              canPreventDefault: true,
+            });
 
-        const onLongPress = () => {
-          navigation.emit({
-            type: "tabLongPress",
-            target: route.key,
-          });
-        };
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name, route.params);
+            }
+          };
 
-        const iconData = routeToIcon[route.name] || { focused: "ellipse", unfocused: "ellipse-outline" };
-        const iconName = isFocused ? iconData.focused : iconData.unfocused;
-        const label = routeToKey[route.name] ? t(routeToKey[route.name]) : route.name;
+          const onLongPress = () => {
+            navigation.emit({
+              type: "tabLongPress",
+              target: route.key,
+            });
+          };
 
-        const color = isFocused
-          ? theme.colors.primary
-          : theme.colors.mutedForeground;
+          const iconData = routeToIcon[route.name] || {
+            focused: "ellipse",
+            unfocused: "ellipse-outline",
+          };
+          const iconName = isFocused ? iconData.focused : iconData.unfocused;
+          const label = routeToKey[route.name] ? t(routeToKey[route.name]) : route.name;
 
-        return (
+          const color = isFocused ? theme.colors.primary : theme.colors.mutedForeground;
+
+          return (
+            <TouchableOpacity
+              key={index}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              accessibilityLabel={options.tabBarAccessibilityLabel}
+              testID={(options as any).tabBarTestID}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              style={styles.tabItem}
+            >
+              <View
+                style={[
+                  styles.iconContainer,
+                  isFocused && {
+                    backgroundColor: theme.colors.primary + "50",
+                    borderRadius: 16,
+                  },
+                ]}
+              >
+                <Ionicons name={iconName as any} size={24} color={color} />
+              </View>
+              <ThemedText
+                weight={isFocused ? "semibold" : "medium"}
+                style={{
+                  fontSize: 11,
+                  color: color,
+                  marginTop: 4,
+                }}
+              >
+                {label}
+              </ThemedText>
+            </TouchableOpacity>
+          );
+        });
+
+        // Elevated central create action (Phase J navigation target)
+        const centerButton = (
           <TouchableOpacity
-            key={index}
+            key="center-create"
             accessibilityRole="button"
-            accessibilityState={isFocused ? { selected: true } : {}}
-            accessibilityLabel={options.tabBarAccessibilityLabel}
-            testID={(options as any).tabBarTestID}
-            onPress={onPress}
-            onLongPress={onLongPress}
-            style={styles.tabItem}
+            accessibilityLabel="+"
+            onPress={() => router.push("/transaction-create")}
+            style={styles.centerItem}
           >
             <View
               style={[
-                styles.iconContainer,
-                isFocused && {
-                  backgroundColor: theme.colors.primary + "20",
-                  borderRadius: theme.spacing.md,
+                styles.centerButton,
+                {
+                  backgroundColor: theme.colors.primary,
+                  borderColor: theme.colors.background,
                 },
+                theme.shadows.lg,
               ]}
             >
-              <Ionicons name={iconName as any} size={24} color={color} />
+              <Ionicons name="add" size={28} color={theme.colors.primaryForeground} />
             </View>
-            <ThemedText
-              weight={isFocused ? "semibold" : "medium"}
-              style={{
-                fontSize: 10,
-                color: color,
-                marginTop: 4,
-              }}
-            >
-              {label}
-            </ThemedText>
           </TouchableOpacity>
         );
-      })}
+        items.splice(2, 0, centerButton);
+        return items;
+      })()}
     </RNAnimated.View>
   );
 }
@@ -130,6 +166,8 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 export default function TabsLayout() {
   // Appeler les hooks ici une seule fois
   useDailyReminders();
+  useBudgetNotifications();
+  useSavingsNotifications();
 
   return (
     <Tabs
@@ -162,18 +200,9 @@ export default function TabsLayout() {
           title: "tabs.goals",
         }}
       />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: "tabs.settings",
-        }}
-      />
-      <Tabs.Screen
-        name="about"
-        options={{
-          title: "tabs.about",
-        }}
-      />
+      {/* Hidden from tab bar; reachable via header/settings navigation */}
+      <Tabs.Screen name="settings" options={{ href: null, title: "tabs.settings" }} />
+      <Tabs.Screen name="about" options={{ href: null, title: "tabs.about" }} />
     </Tabs>
   );
 }
@@ -183,11 +212,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     height: Platform.OS === "ios" ? 90 : 85,
     paddingBottom: Platform.OS === "ios" ? 10 : 5,
-    borderTopWidth: 0,
-    elevation: 10,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
+    borderTopWidth: 0.5,
     position: "absolute",
     bottom: 0,
     left: 0,
@@ -198,10 +223,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingTop: 8,
+    minHeight: 44,
   },
   iconContainer: {
     paddingHorizontal: 16,
     paddingVertical: 4,
     borderRadius: 20,
+  },
+  centerItem: {
+    flex: 1,
+    alignItems: "center",
+  },
+  centerButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -22,
   },
 });

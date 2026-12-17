@@ -1,16 +1,18 @@
-export type SyncEntity = 
-  | 'users'
-  | 'accounts'
-  | 'transactions'
-  | 'categories'
-  | 'budgets'
-  | 'savingGoals'
-  | 'attachments'
-  | 'settings';
+export type SyncEntity =
+  | "users"
+  | "accounts"
+  | "transactions"
+  | "categories"
+  | "budgets"
+  | "savingGoals"
+  | "savingGoalEntries"
+  | "transfers"
+  | "attachments"
+  | "settings";
 
-export type SyncStatus = 'pending' | 'synced' | 'failed';
+export type SyncStatus = "pending" | "synced" | "failed";
 
-export type SyncAction = 'create' | 'update' | 'delete';
+export type SyncAction = "create" | "update" | "delete";
 
 export interface SyncOperation {
   id: string;

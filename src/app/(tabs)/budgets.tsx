@@ -1,12 +1,6 @@
 // src/app/(tabs)/budgets.tsx
 
-import React, {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useCallback,
-} from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
   View,
   TouchableOpacity,
@@ -47,11 +41,7 @@ import { useTheme } from "@/contexts/theme-context";
 import { useAppStore } from "@/stores/app-store";
 import { useUIStore } from "@/stores/ui-store";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
-import {
-  useBudgetsWithPeriod,
-  useCreateBudget,
-  useDeleteBudget,
-} from "@/features/budgets/hooks";
+import { useBudgetsWithPeriod, useCreateBudget, useDeleteBudget } from "@/features/budgets/hooks";
 import { useCategories } from "@/features/categories/hooks";
 import { useTransactions } from "@/features/transactions/hooks";
 import { BudgetCard } from "@/components/finance/budget-card";
@@ -59,12 +49,10 @@ import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
 import { BudgetWithRelations, Transaction } from "@/types";
 import Toast from "react-native-toast-message";
 import { Storage } from "@/lib/storage";
-import {
-  budgetIntelligence,
-  BudgetSuggestion,
-} from "@/services/budget-intelligence.service";
+import { budgetIntelligence, BudgetSuggestion } from "@/services/budget-intelligence.service";
 import { ScrollView } from "@/components/ui";
 import { useTranslation } from "react-i18next";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
 
 // ---- Helpers ----
 
@@ -196,9 +184,7 @@ export default function BudgetsScreen() {
 
         Toast.show({ type: "success", text1: t("budgets.create_success") });
 
-        setSuggestions((prev) =>
-          prev.filter((s) => s.categoryId !== suggestion.categoryId),
-        );
+        setSuggestions((prev) => prev.filter((s) => s.categoryId !== suggestion.categoryId));
         if (suggestions.length <= 1) {
           setShowSuggestions(false);
         }
@@ -209,44 +195,37 @@ export default function BudgetsScreen() {
         Toast.show({ type: "error", text1: t("errors.create_failed") });
       }
     },
-    [currentAccount, createBudget, refetch, suggestions.length, t],
+    [currentAccount, createBudget, refetch, suggestions.length, t]
   );
 
   // Gestionnaires CRUD
   const handleDelete = useCallback(
     (budgetId: string) => {
-      Alert.alert(
-        t("budgets.delete_title"),
-        t("budgets.delete_confirm"),
-        [
-          { text: t("common.cancel"), style: "cancel" },
-          {
-            text: t("common.delete"),
-            style: "destructive",
-            onPress: async () => {
-              try {
-                await deleteBudget.mutateAsync(budgetId);
-                Haptics.notificationAsync(
-                  Haptics.NotificationFeedbackType.Success,
-                );
-                refetch();
-              } catch (e) {
-                console.error("Delete error", e);
-                Alert.alert(t("common.error"), t("errors.delete_failed"));
-              }
-            },
+      Alert.alert(t("budgets.delete_title"), t("budgets.delete_confirm"), [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteBudget.mutateAsync(budgetId);
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              refetch();
+            } catch (e) {
+              console.error("Delete error", e);
+              Alert.alert(t("common.error"), t("errors.delete_failed"));
+            }
           },
-        ],
-      );
+        },
+      ]);
     },
-    [deleteBudget, refetch, t],
+    [deleteBudget, refetch, t]
   );
 
   const handleDuplicate = useCallback(
     async (budget: BudgetWithRelations) => {
       try {
-        const deviceId =
-          (await Storage.getCurrentDeviceId()) || "unknown-device";
+        const deviceId = (await Storage.getCurrentDeviceId()) || "unknown-device";
         const accountId = budget.accountId || currentAccount?.id;
 
         if (!accountId) {
@@ -285,7 +264,7 @@ export default function BudgetsScreen() {
         Toast.show({ type: "error", text1: t("errors.duplicate_failed") });
       }
     },
-    [currentAccount, createBudget, refetch, t],
+    [currentAccount, createBudget, refetch, t]
   );
 
   // UI - Gestion du scroll
@@ -302,7 +281,7 @@ export default function BudgetsScreen() {
       }
       lastScrollY.current = currentScrollY;
     },
-    [setTabBarVisible],
+    [setTabBarVisible]
   );
 
   // Mapping des catégories
@@ -322,23 +301,24 @@ export default function BudgetsScreen() {
     const now = new Date();
 
     const processed = budgets.map((budget) => {
-      const start = typeof budget.startDate === "string" 
-        ? parseISO(budget.startDate) 
-        : new Date(budget.startDate);
-        
-      const end = typeof budget.endDate === "string" 
-        ? parseISO(budget.endDate) 
-        : new Date(budget.endDate);
+      const start =
+        typeof budget.startDate === "string"
+          ? parseISO(budget.startDate)
+          : new Date(budget.startDate);
+
+      const end =
+        typeof budget.endDate === "string" ? parseISO(budget.endDate) : new Date(budget.endDate);
 
       const isExpired = isAfter(now, end);
 
       let spent = 0;
-      const txList: Transaction[] = transactions?.data || (Array.isArray(transactions) ? transactions : []);
+      const txList: Transaction[] =
+        transactions?.data || (Array.isArray(transactions) ? transactions : []);
       if (txList && txList.length > 0) {
         for (const tx of txList) {
           if (tx.categoryId === budget.categoryId && tx.type === "expense") {
             const txDate = typeof tx.date === "string" ? parseISO(tx.date) : new Date(tx.date);
-            
+
             if (isWithinInterval(txDate, { start, end })) {
               spent += Number(tx.amount);
             }
@@ -359,8 +339,7 @@ export default function BudgetsScreen() {
       const daysUntilStart = differenceInDays(start, now);
       const totalDays = differenceInDays(end, start);
 
-      const priorityScore =
-        status === "active" ? 0 : status === "exceeded" ? 1 : 2;
+      const priorityScore = status === "active" ? 0 : status === "exceeded" ? 1 : 2;
 
       return {
         ...budget,
@@ -399,11 +378,8 @@ export default function BudgetsScreen() {
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
       result = result.filter((b) => {
-        const categoryName = b.category?.name || t("common.unknown");
-        return (
-          categoryName.toLowerCase().includes(query) ||
-          b.id.toLowerCase().includes(query)
-        );
+        const categoryName = b.category ? resolveCategoryLabel(b.category, t) : t("common.unknown");
+        return categoryName.toLowerCase().includes(query) || b.id.toLowerCase().includes(query);
       });
     }
 
@@ -454,20 +430,10 @@ export default function BudgetsScreen() {
   const stats = useMemo(() => {
     const total = budgetsWithSpent.length;
     const active = budgetsWithSpent.filter((b) => b.status === "active").length;
-    const exceeded = budgetsWithSpent.filter(
-      (b) => b.status === "exceeded",
-    ).length;
-    const completed = budgetsWithSpent.filter(
-      (b) => b.status === "completed",
-    ).length;
-    const totalLimit = budgetsWithSpent.reduce(
-      (sum, b) => sum + Number(b.limit || 0),
-      0,
-    );
-    const totalSpent = budgetsWithSpent.reduce(
-      (sum, b) => sum + (b.spent || 0),
-      0,
-    );
+    const exceeded = budgetsWithSpent.filter((b) => b.status === "exceeded").length;
+    const completed = budgetsWithSpent.filter((b) => b.status === "completed").length;
+    const totalLimit = budgetsWithSpent.reduce((sum, b) => sum + Number(b.limit || 0), 0);
+    const totalSpent = budgetsWithSpent.reduce((sum, b) => sum + (b.spent || 0), 0);
 
     return { total, active, exceeded, completed, totalLimit, totalSpent };
   }, [budgetsWithSpent]);
@@ -528,17 +494,13 @@ export default function BudgetsScreen() {
                 borderRadius: 20,
                 justifyContent: "center",
                 alignItems: "center",
-                backgroundColor: showSearch
-                  ? theme.colors.primary + "20"
-                  : "transparent",
+                backgroundColor: showSearch ? theme.colors.primary + "20" : "transparent",
               }}
             >
               <Ionicons
                 name="search-outline"
                 size={22}
-                color={
-                  showSearch ? theme.colors.primary : theme.colors.foreground
-                }
+                color={showSearch ? theme.colors.primary : theme.colors.foreground}
               />
             </TouchableOpacity>
             <TouchableOpacity
@@ -577,11 +539,7 @@ export default function BudgetsScreen() {
                 paddingVertical: theme.spacing.xs,
               }}
             >
-              <Ionicons
-                name="search"
-                size={20}
-                color={theme.colors.mutedForeground}
-              />
+              <Ionicons name="search" size={20} color={theme.colors.mutedForeground} />
               <TextInput
                 style={{
                   flex: 1,
@@ -598,11 +556,7 @@ export default function BudgetsScreen() {
               />
               {searchQuery.length > 0 && (
                 <TouchableOpacity onPress={() => setSearchQuery("")}>
-                  <Ionicons
-                    name="close-circle"
-                    size={20}
-                    color={theme.colors.mutedForeground}
-                  />
+                  <Ionicons name="close-circle" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               )}
             </View>
@@ -653,19 +607,12 @@ export default function BudgetsScreen() {
               <Ionicons
                 name={tab.icon as any}
                 size={16}
-                color={
-                  statusFilter === tab.value
-                    ? "#fff"
-                    : theme.colors.mutedForeground
-                }
+                color={statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground}
               />
               <ThemedText
                 variant="sm"
                 style={{
-                  color:
-                    statusFilter === tab.value
-                      ? "#fff"
-                      : theme.colors.mutedForeground,
+                  color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
                   fontWeight: statusFilter === tab.value ? "600" : "400",
                 }}
               >
@@ -675,9 +622,7 @@ export default function BudgetsScreen() {
                 <View
                   style={{
                     backgroundColor:
-                      statusFilter === tab.value
-                        ? "rgba(255,255,255,0.2)"
-                        : theme.colors.muted,
+                      statusFilter === tab.value ? "rgba(255,255,255,0.2)" : theme.colors.muted,
                     borderRadius: 10,
                     paddingHorizontal: 6,
                     paddingVertical: 1,
@@ -688,10 +633,7 @@ export default function BudgetsScreen() {
                   <ThemedText
                     variant="xs"
                     style={{
-                      color:
-                        statusFilter === tab.value
-                          ? "#fff"
-                          : theme.colors.mutedForeground,
+                      color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
                     }}
                   >
                     {tab.count}
@@ -726,19 +668,11 @@ export default function BudgetsScreen() {
                   marginBottom: theme.spacing.sm,
                 }}
               >
-                <ThemedText
-                  variant="sm"
-                  weight="bold"
-                  style={{ color: theme.colors.primary }}
-                >
+                <ThemedText variant="sm" weight="bold" style={{ color: theme.colors.primary }}>
                   💡 {t("budgets.suggestions")}
                 </ThemedText>
                 <TouchableOpacity onPress={() => setShowSuggestions(false)}>
-                  <Ionicons
-                    name="close"
-                    size={20}
-                    color={theme.colors.mutedForeground}
-                  />
+                  <Ionicons name="close" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
 
@@ -781,10 +715,7 @@ export default function BudgetsScreen() {
                       borderRadius: theme.borderRadius.sm,
                     }}
                   >
-                    <ThemedText
-                      variant="xs"
-                      style={{ color: "#fff", fontWeight: "600" }}
-                    >
+                    <ThemedText variant="xs" style={{ color: "#fff", fontWeight: "600" }}>
                       {t("common.create")}
                     </ThemedText>
                   </TouchableOpacity>
@@ -796,11 +727,7 @@ export default function BudgetsScreen() {
                   onPress={() => setShowSuggestions(false)}
                   style={{ marginTop: theme.spacing.sm }}
                 >
-                  <ThemedText
-                    variant="xs"
-                    color="mutedForeground"
-                    style={{ textAlign: "center" }}
-                  >
+                  <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>
                     {t("common.see_all")} ({suggestions.length})
                   </ThemedText>
                 </TouchableOpacity>
@@ -832,17 +759,9 @@ export default function BudgetsScreen() {
                 marginBottom: theme.spacing.lg,
               }}
             >
-              <Ionicons
-                name="pie-chart-outline"
-                size={40}
-                color={theme.colors.primary}
-              />
+              <Ionicons name="pie-chart-outline" size={40} color={theme.colors.primary} />
             </View>
-            <ThemedText
-              variant="xl"
-              weight="bold"
-              style={{ marginBottom: 8, textAlign: "center" }}
-            >
+            <ThemedText variant="xl" weight="bold" style={{ marginBottom: 8, textAlign: "center" }}>
               {searchQuery ? t("budgets.no_results") : t("budgets.no_budgets")}
             </ThemedText>
             <ThemedText
@@ -918,7 +837,8 @@ export default function BudgetsScreen() {
                   {title}
                 </ThemedText>
                 <ThemedText variant="xs" color="mutedForeground">
-                  {count} {t("budgets.budget")}{count > 1 ? "s" : ""}
+                  {count} {t("budgets.budget")}
+                  {count > 1 ? "s" : ""}
                 </ThemedText>
               </View>
             )}
