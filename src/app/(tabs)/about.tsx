@@ -1,4 +1,6 @@
 // src/app/(tabs)/about.tsx
+// About screen: real installed app info, real features, support, legal links,
+// published version history, licenses, copyright and an optional rating CTA.
 
 import { Image } from "@/components/ui";
 import { forwardIconName } from "@/lib/rtl";
@@ -8,12 +10,15 @@ import Drawer from "@/components/ui/drawer";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ScrollView from "@/components/ui/scroll-view";
 import ThemedText from "@/components/ui/text";
+import { RatingDialog } from "@/components/rating/RatingDialog";
+import { useAppConfig } from "@/contexts/app-config-context";
 import { useTheme } from "@/contexts/theme-context";
 import { useUIStore } from "@/stores/ui-store";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 import {
   Clipboard,
   Linking,
@@ -25,16 +30,45 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 
-const APP_VERSION = process.env.EXPO_PUBLIC_APP_VERSION || "2.0.0";
+const SUPPORT_EMAIL = "rashwrightmz@gmail.com";
+const SUPPORT_PHONE = "+22796021553";
+
+const FEATURE_KEYS: Array<{
+  key: "offline" | "accounts" | "budgets" | "savings" | "insights" | "privacy";
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  { key: "offline", icon: "cloud-offline-outline" },
+  { key: "accounts", icon: "layers-outline" },
+  { key: "budgets", icon: "speedometer-outline" },
+  { key: "savings", icon: "flag-outline" },
+  { key: "insights", icon: "analytics-outline" },
+  { key: "privacy", icon: "shield-checkmark-outline" },
+];
 
 export default function AboutScreen() {
   const { theme } = useTheme();
   const { setTabBarVisible } = useUIStore();
   const { t } = useTranslation();
-  const lastScrollY = useRef(0);
   const router = useRouter();
+  const { installed, versions, settings } = useAppConfig();
+  const lastScrollY = useRef(0);
 
   const [isSupportDrawerOpen, setIsSupportDrawerOpen] = useState(false);
+  const [isRatingOpen, setIsRatingOpen] = useState(false);
+
+  const supportEmail = settings.supportEmail || SUPPORT_EMAIL;
+
+  const publishedVersions = useMemo(
+    () =>
+      [...versions]
+        .filter((version) => version.isPublished)
+        .sort((a, b) => {
+          const dateA = new Date(a.releaseDate || a.createdAt).getTime();
+          const dateB = new Date(b.releaseDate || b.createdAt).getTime();
+          return dateB - dateA;
+        }),
+    [versions]
+  );
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const currentScrollY = event.nativeEvent.contentOffset.y;
@@ -48,11 +82,11 @@ export default function AboutScreen() {
   };
 
   const handleOpenEmail = () => {
-    Linking.openURL("mailto:rashwrightmz@gmail.com");
+    void Linking.openURL(`mailto:${supportEmail}`);
   };
 
   const handleOpenContact = (number: string) => {
-    Linking.openURL(`tel:${number}`);
+    void Linking.openURL(`tel:${number}`);
   };
 
   const handleCopyNumber = (num: string) => {
@@ -66,8 +100,7 @@ export default function AboutScreen() {
   const handleShareApp = async () => {
     try {
       await Share.share({
-        message:
-          "Découvrez Ajiya Ta - L'application de gestion financière personnelle simple et puissante !",
+        message: t("about.share_message"),
         title: "Ajiya Ta",
       });
     } catch (e) {
@@ -77,6 +110,7 @@ export default function AboutScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="about" />
       <ScrollView
         contentContainerStyle={{
           padding: theme.spacing.lg,
@@ -85,10 +119,11 @@ export default function AboutScreen() {
         onScroll={handleScroll}
         scrollEventThrottle={16}
       >
+        {/* Hero + real app information */}
         <View
           style={{
             alignItems: "center",
-            marginBottom: theme.spacing.xl,
+            marginBottom: theme.spacing.lg,
             marginTop: theme.spacing.lg,
           }}
         >
@@ -96,9 +131,32 @@ export default function AboutScreen() {
             source={require("@/assets/primary.png")}
             style={{ width: "100%", height: 215, borderRadius: 12 }}
           />
-          <ThemedText variant="sm" color="mutedForeground" style={{ marginTop: 8 }}>
-            {t("about.version")} {APP_VERSION}
+          <ThemedText variant="lg" weight="bold" style={{ marginTop: theme.spacing.md }}>
+            Ajiya Ta
           </ThemedText>
+          <ThemedText variant="sm" color="mutedForeground">
+            {t("about.version")} {installed.version}
+            {installed.buildNumber != null ? ` (${installed.buildNumber})` : ""}
+          </ThemedText>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: theme.spacing.xs,
+              marginTop: theme.spacing.xs,
+            }}
+          >
+            <ThemedText variant="xs" color="mutedForeground">
+              {t("about.platform")}: {installed.platform}
+            </ThemedText>
+            <ThemedText variant="xs" color="mutedForeground">
+              ·
+            </ThemedText>
+            <ThemedText variant="xs" color="mutedForeground">
+              {t("about.channel")}: {installed.channel || "production"}
+            </ThemedText>
+          </View>
         </View>
 
         {/* Description App */}
@@ -109,7 +167,102 @@ export default function AboutScreen() {
           <ThemedText style={{ lineHeight: 22 }}>{t("about.app_description")}</ThemedText>
         </Card>
 
-        {/* Développeur */}
+        {/* Rating CTA */}
+        <Card
+          style={{
+            padding: theme.spacing.md,
+            marginBottom: theme.spacing.lg,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: theme.spacing.sm,
+              marginBottom: theme.spacing.sm,
+            }}
+          >
+            <Ionicons name="star-outline" size={22} color={theme.colors.primary} />
+            <ThemedText variant="base" weight="semibold">
+              {t("about.rate_app")}
+            </ThemedText>
+          </View>
+          <ThemedText
+            variant="sm"
+            color="mutedForeground"
+            style={{ marginBottom: theme.spacing.md }}
+          >
+            {t("about.rate_app_desc")}
+          </ThemedText>
+          <Button variant="outline" isFullWidth onPress={() => setIsRatingOpen(true)}>
+            {t("about.rate_app")}
+          </Button>
+        </Card>
+
+        {/* Real features */}
+        <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
+          <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.md }}>
+            {t("about.features_title")}
+          </ThemedText>
+          <View style={{ gap: theme.spacing.md }}>
+            {FEATURE_KEYS.map((feature) => (
+              <View
+                key={feature.key}
+                style={{ flexDirection: "row", alignItems: "flex-start", gap: theme.spacing.sm }}
+              >
+                <Ionicons name={feature.icon} size={22} color={theme.colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <ThemedText variant="sm" weight="semibold">
+                    {t(`about.features.${feature.key}.title`)}
+                  </ThemedText>
+                  <ThemedText variant="xs" color="mutedForeground">
+                    {t(`about.features.${feature.key}.description`)}
+                  </ThemedText>
+                </View>
+              </View>
+            ))}
+          </View>
+        </Card>
+
+        {/* Version history */}
+        <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
+          <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.md }}>
+            {t("about.version_history")}
+          </ThemedText>
+          {publishedVersions.length === 0 ? (
+            <ThemedText variant="sm" color="mutedForeground">
+              {t("about.version_history_empty")}
+            </ThemedText>
+          ) : (
+            <View style={{ gap: theme.spacing.md }}>
+              {publishedVersions.slice(0, 8).map((version) => (
+                <View key={version.id} style={{ gap: 2 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <ThemedText variant="sm" weight="semibold">
+                      {version.title || `v${version.version}`}
+                    </ThemedText>
+                    <ThemedText variant="xs" color="mutedForeground">
+                      {new Date(version.releaseDate || version.createdAt).toLocaleDateString()}
+                    </ThemedText>
+                  </View>
+                  {version.description ? (
+                    <ThemedText variant="xs" color="mutedForeground">
+                      {version.description}
+                    </ThemedText>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          )}
+        </Card>
+
+        {/* Developer */}
         <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.sm }}>
             {t("about.developer")}
@@ -136,7 +289,13 @@ export default function AboutScreen() {
               </ThemedText>
             </View>
           </View>
+        </Card>
 
+        {/* Support and contact */}
+        <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
+          <ThemedText variant="lg" weight="semibold" style={{ marginBottom: theme.spacing.sm }}>
+            {t("about.contact_title")}
+          </ThemedText>
           <TouchableOpacity
             onPress={handleOpenEmail}
             style={{
@@ -151,7 +310,7 @@ export default function AboutScreen() {
               color={theme.colors.primary}
               style={{ marginRight: 12 }}
             />
-            <ThemedText>rashwrightmz@gmail.com</ThemedText>
+            <ThemedText>{supportEmail}</ThemedText>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -160,7 +319,7 @@ export default function AboutScreen() {
               alignItems: "center",
               marginVertical: 8,
             }}
-            onPress={() => handleOpenContact("+22796021553")}
+            onPress={() => handleOpenContact(SUPPORT_PHONE)}
           >
             <Ionicons
               name="call-outline"
@@ -236,12 +395,13 @@ export default function AboutScreen() {
               paddingVertical: theme.spacing.sm,
             }}
           >
-            <ThemedText>{t("about.privacy_policy")}</ThemedText>
-            <Ionicons
-              name="chevron-forward-outline"
-              size={20}
-              color={theme.colors.mutedForeground}
-            />
+            <View style={{ flex: 1, paddingRight: theme.spacing.sm }}>
+              <ThemedText>{t("about.privacy_policy")}</ThemedText>
+              <ThemedText variant="xs" color="mutedForeground">
+                {t("about.privacy_note")}
+              </ThemedText>
+            </View>
+            <Ionicons name={forwardIconName()} size={20} color={theme.colors.mutedForeground} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -253,13 +413,38 @@ export default function AboutScreen() {
               paddingVertical: theme.spacing.sm,
             }}
           >
-            <ThemedText>{t("about.terms_of_use")}</ThemedText>
-            <Ionicons
-              name="chevron-forward-outline"
-              size={20}
-              color={theme.colors.mutedForeground}
-            />
+            <View style={{ flex: 1, paddingRight: theme.spacing.sm }}>
+              <ThemedText>{t("about.terms_of_use")}</ThemedText>
+              <ThemedText variant="xs" color="mutedForeground">
+                {t("about.terms_note")}
+              </ThemedText>
+            </View>
+            <Ionicons name={forwardIconName()} size={20} color={theme.colors.mutedForeground} />
           </TouchableOpacity>
+
+          <View
+            style={{
+              marginTop: theme.spacing.sm,
+              paddingTop: theme.spacing.sm,
+              borderTopWidth: 1,
+              borderTopColor: theme.colors.border,
+            }}
+          >
+            <ThemedText variant="sm" weight="semibold" style={{ marginBottom: 4 }}>
+              {t("about.licenses")}
+            </ThemedText>
+            <ThemedText variant="xs" color="mutedForeground">
+              {t("about.licenses_note")}
+            </ThemedText>
+          </View>
+
+          <ThemedText
+            variant="xs"
+            color="mutedForeground"
+            style={{ marginTop: theme.spacing.md, textAlign: "center" }}
+          >
+            {t("about.copyright")}
+          </ThemedText>
         </Card>
       </ScrollView>
 
@@ -309,7 +494,7 @@ export default function AboutScreen() {
                   +227 96 02 15 53
                 </ThemedText>
               </View>
-              <Button variant="outline" size="sm" onPress={() => handleCopyNumber("+22796021553")}>
+              <Button variant="outline" size="sm" onPress={() => handleCopyNumber(SUPPORT_PHONE)}>
                 <Ionicons name="copy-outline" size={16} color={theme.colors.primary} />
               </Button>
             </View>
@@ -317,7 +502,7 @@ export default function AboutScreen() {
 
           {/* Option Partage */}
           <TouchableOpacity
-            onPress={handleShareApp}
+            onPress={() => void handleShareApp()}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -349,6 +534,13 @@ export default function AboutScreen() {
           </ThemedText>
         </View>
       </Drawer>
+
+      <RatingDialog
+        visible={isRatingOpen}
+        context="manual"
+        manual
+        onClose={() => setIsRatingOpen(false)}
+      />
     </SafeAreaView>
   );
 }

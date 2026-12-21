@@ -40,6 +40,32 @@ export const BudgetCard = ({
   const progress = Math.min(budget.spent / budget.limit, 1);
   const isExceeded = budget.spent > budget.limit;
   const isNearLimit = progress >= 0.8 && !isExceeded;
+  const currency = budget?.account?.currency || "XOF";
+  const categoryLabel = category ? resolveCategoryLabel(category, t) : t("common.unknown");
+  const periodLabel =
+    budget.period === "daily"
+      ? t("budgets.daily")
+      : budget.period === "weekly"
+        ? t("budgets.weekly")
+        : t("budgets.monthly");
+  const statusLabel =
+    budget.status === "completed"
+      ? t("budgets.completed")
+      : isExceeded
+        ? t("budgets.exceeded")
+        : isNearLimit
+          ? t("budgets.near_limit")
+          : t("budgets.on_track");
+  const percent = Math.round(progress * 100);
+  const accessibilityLabel = [
+    categoryLabel,
+    periodLabel,
+    `${t("budgets.spent")} ${formatCurrency(budget.spent, currency)}`,
+    `${t("budgets.remaining")} ${formatCurrency(Math.max(0, budget.limit - budget.spent), currency)}`,
+    `${t("budgets.total")} ${formatCurrency(budget.limit, currency)}`,
+    `${percent}%`,
+    statusLabel,
+  ].join(", ");
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -58,6 +84,8 @@ export const BudgetCard = ({
     return (
       <Animated.View style={[styles.swipeActionsContainer, { transform: [{ translateX }] }]}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.duplicate")}
           style={[styles.swipeAction, styles.duplicateAction]}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -67,13 +95,15 @@ export const BudgetCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="copy-outline" size={24} color="#fff" />
+          <Ionicons name="copy-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.duplicate")}
           </ThemedText>
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.edit")}
           style={[styles.swipeAction, styles.editAction]}
           onPress={() => {
             if (onEdit) {
@@ -82,13 +112,15 @@ export const BudgetCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="create-outline" size={24} color="#fff" />
+          <Ionicons name="create-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.edit")}
           </ThemedText>
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.delete")}
           style={[styles.swipeAction, styles.deleteAction]}
           onPress={() => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -98,7 +130,7 @@ export const BudgetCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="trash-outline" size={24} color="#fff" />
+          <Ionicons name="trash-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.delete")}
           </ThemedText>
@@ -161,7 +193,14 @@ export const BudgetCard = ({
         rightThreshold={40}
         friction={2}
       >
-        <TouchableOpacity activeOpacity={0.7} onPress={handlePress} disabled={!onPress}>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={handlePress}
+          disabled={!onPress}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={{ disabled: !onPress }}
+        >
           <Card style={{ ...styles.container, marginBottom: 12 }}>
             {/* En-tête */}
             <View style={styles.header}>
@@ -175,24 +214,25 @@ export const BudgetCard = ({
                   ]}
                 />
                 <ThemedText weight="semibold" style={{ fontSize: 16 }}>
-                  {category ? resolveCategoryLabel(category, t) : t("common.unknown")}
+                  {categoryLabel}
                 </ThemedText>
               </View>
               <View style={styles.headerRight}>
                 <View style={[styles.periodBadge, { backgroundColor: theme.colors.muted }]}>
                   <ThemedText variant="xs" color="mutedForeground">
-                    {budget.period === "daily"
-                      ? t("budgets.daily")
-                      : budget.period === "weekly"
-                        ? t("budgets.weekly")
-                        : t("budgets.monthly")}
+                    {periodLabel}
                   </ThemedText>
                 </View>
               </View>
             </View>
 
             {/* Progression */}
-            <View style={styles.progressContainer}>
+            <View
+              style={styles.progressContainer}
+              accessibilityRole="progressbar"
+              accessibilityLabel={`${categoryLabel} ${percent}%`}
+              accessibilityValue={{ min: 0, max: 100, now: percent }}
+            >
               <View
                 style={[
                   styles.progressBar,

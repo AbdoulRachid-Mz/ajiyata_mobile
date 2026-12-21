@@ -31,6 +31,7 @@ import ThemedText from "@/components/ui/text";
 import TextInput from "@/components/ui/text-input";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView } from "@/components/ui";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 const CURRENCIES = ["XOF", "XAF", "EUR", "USD", "NGN", "GHS", "MAD", "DZD"] as const;
 
@@ -322,6 +323,7 @@ export default function OnboardingConfig() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="profile_config" />
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,

@@ -38,6 +38,7 @@ import Card from "@/components/ui/card";
 import TextInput from "@/components/ui/text-input";
 import Spacer from "@/components/ui/spacer";
 import type { Account } from "@/types";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 const SCREEN_W = Dimensions.get("window").width - 64;
 const PRESETS: StatsPeriodPreset[] = ["7d", "30d", "90d", "6m", "year", "custom", "all"];
@@ -187,6 +188,7 @@ export default function StatsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="stats" />
       {/* Fixed Header */}
       <ThemedView
         style={{

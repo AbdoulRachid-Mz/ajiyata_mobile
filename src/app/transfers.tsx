@@ -15,6 +15,7 @@ import ThemedText from "@/components/ui/text";
 import Card from "@/components/ui/card";
 import Button from "@/components/ui/button";
 import Badge from "@/components/ui/badge";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function TransfersHistoryScreen() {
   const { t } = useTranslation();
@@ -60,6 +61,7 @@ export default function TransfersHistoryScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transfers" />
       <View
         style={{
           flexDirection: "row",

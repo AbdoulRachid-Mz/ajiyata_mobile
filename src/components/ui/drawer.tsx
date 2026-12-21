@@ -1,12 +1,9 @@
 import { useTheme } from "@/contexts/theme-context";
 import { ReactNode, forwardRef, useMemo } from "react";
 import { Modal as RNModal, StyleSheet, TouchableWithoutFeedback, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
+import { useOverlayLifecycle } from "@/hooks/use-overlay-lifecycle";
+import { isOverlayInteractive } from "@/features/ui/overlay-lifecycle";
 
 interface DrawerProps {
   children: ReactNode;
@@ -17,20 +14,19 @@ interface DrawerProps {
 
 const Drawer = forwardRef<RNModal, DrawerProps>(({ children, visible, onClose, style }, ref) => {
   const { theme } = useTheme();
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(500);
-
-  const handleShow = () => {
-    opacity.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) });
-    translateY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.quad) });
-  };
+  const { progress, isMounted, phase, reducedMotion } = useOverlayLifecycle(visible, 280);
+  const overlayInteractive = isOverlayInteractive(phase);
 
   const overlayAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
+    opacity: reducedMotion ? progress.value : interpolate(progress.value, [0, 1], [0, 1]),
   }));
 
   const contentAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
+    transform: [
+      {
+        translateY: reducedMotion ? 0 : interpolate(progress.value, [0, 1], [460, 0]),
+      },
+    ],
   }));
 
   const styles = useMemo(
@@ -38,13 +34,15 @@ const Drawer = forwardRef<RNModal, DrawerProps>(({ children, visible, onClose, s
       StyleSheet.create({
         overlay: {
           flex: 1,
-          backgroundColor: "rgba(0, 0, 0, 0.5)",
+          backgroundColor: "rgba(2, 6, 23, 0.55)",
           justifyContent: "flex-end",
         },
         content: {
           backgroundColor: theme.colors.card,
           borderTopLeftRadius: theme.borderRadius.xl,
           borderTopRightRadius: theme.borderRadius.xl,
+          borderTopWidth: theme.borders.thin,
+          borderColor: theme.colors.border,
           width: "100%",
           maxHeight: "90%",
           overflow: "hidden",
@@ -63,25 +61,48 @@ const Drawer = forwardRef<RNModal, DrawerProps>(({ children, visible, onClose, s
     [theme]
   );
 
+  const contentAccessibility = {
+    accessibilityViewIsModal: true,
+    importantForAccessibility: "yes" as const,
+  };
+
   return (
     <RNModal
       ref={ref}
-      visible={visible}
+      visible={isMounted}
       transparent
       animationType="none"
-      onShow={handleShow}
+      statusBarTranslucent
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <Animated.View style={[styles.overlay, overlayAnimatedStyle]}>
-          <TouchableWithoutFeedback>
-            <Animated.View style={[styles.content, style, contentAnimatedStyle]}>
-              <View style={styles.handle} />
-              {children}
-            </Animated.View>
-          </TouchableWithoutFeedback>
+      {overlayInteractive ? (
+        <TouchableWithoutFeedback onPress={onClose}>
+          <Animated.View
+            accessible={false}
+            style={[styles.overlay, overlayAnimatedStyle]}
+          >
+            <TouchableWithoutFeedback>
+              <Animated.View
+                {...contentAccessibility}
+                style={[styles.content, style, contentAnimatedStyle]}
+              >
+                <View accessible={false} importantForAccessibility="no" style={styles.handle} />
+                {children}
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </Animated.View>
+        </TouchableWithoutFeedback>
+      ) : (
+        <Animated.View accessible={false} style={[styles.overlay, overlayAnimatedStyle]}>
+          <Animated.View
+            {...contentAccessibility}
+            style={[styles.content, style, contentAnimatedStyle]}
+          >
+            <View accessible={false} importantForAccessibility="no" style={styles.handle} />
+            {children}
+          </Animated.View>
         </Animated.View>
-      </TouchableWithoutFeedback>
+      )}
     </RNModal>
   );
 });

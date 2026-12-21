@@ -32,6 +32,7 @@ import ThemedText from "@/components/ui/text";
 import TextInput from "@/components/ui/text-input";
 import Button from "@/components/ui/button";
 import type { Attachment, Category } from "@/types";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function TransactionEdit() {
   const { t } = useTranslation();
@@ -169,6 +170,7 @@ export default function TransactionEdit() {
   if (!initialized) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transaction_edit" />
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
@@ -180,6 +182,7 @@ export default function TransactionEdit() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transaction_edit" />
       {/* Fixed Header */}
       <View
         style={{

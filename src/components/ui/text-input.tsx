@@ -1,5 +1,6 @@
 // @/components/ui/text-input.tsx
 import { useTheme } from "@/contexts/theme-context";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { ReactNode, forwardRef, useMemo } from "react";
 import {
   Platform,
@@ -46,11 +47,14 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
       onFocus,
       onBlur,
       label,
+      accessibilityLabel,
+      accessibilityHint,
       ...props
     },
     ref
   ) => {
     const { theme } = useTheme();
+    const reducedMotion = useReducedMotion();
     const borderWidth = useSharedValue(1);
     const borderColor = useSharedValue(theme.colors.input);
 
@@ -63,6 +67,11 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
           ? theme.colors.ring
           : theme.colors.input;
       const targetWidth = focused || error ? 2 : 1;
+      if (reducedMotion) {
+        borderColor.value = targetColor;
+        borderWidth.value = targetWidth;
+        return;
+      }
       borderColor.value = withTiming(targetColor, {
         duration: 200,
         easing: Easing.inOut(Easing.quad),
@@ -130,14 +139,21 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
             ref={ref}
             style={[styles.input, style] as StyleProp<TextStyle>} // Les props style passées prennent la priorité
             placeholderTextColor={theme.colors.mutedForeground}
+            {...props}
             onFocus={handleFocus}
             onBlur={handleBlur}
-            {...props}
+            accessibilityLabel={accessibilityLabel ?? label}
+            accessibilityHint={error && errorMessage ? errorMessage : accessibilityHint}
           />
           {rightIcon}
         </Animated.View>
         {error && errorMessage ? (
-          <ThemedText variant="xs" color="destructive">
+          <ThemedText
+            variant="xs"
+            color="destructive"
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+          >
             {errorMessage}
           </ThemedText>
         ) : null}

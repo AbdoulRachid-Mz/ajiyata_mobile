@@ -3,6 +3,7 @@ import { transactionRepository } from "./repositories";
 import { invalidateFinancialCaches, queryKeys } from "@/lib/query-keys";
 import { refreshCurrentAccountInStore } from "@/features/accounts/hooks";
 import { useAppStore } from "@/stores/app-store";
+import { ratingRepository } from "@/features/rating/rating.repository";
 import type {
   GetAllTransactionsOptions,
   GetByIdOptions,
@@ -50,6 +51,7 @@ export const useCreateTransaction = () => {
         invalidateFinancialCaches(queryClient, variables.accountId, userId),
         refreshCurrentAccountInStore(variables.accountId),
       ]);
+      void ratingRepository.incrementPositiveAction().catch(() => undefined);
     },
   });
 };

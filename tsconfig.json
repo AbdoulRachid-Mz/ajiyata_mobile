@@ -16,5 +16,5 @@
     "nativewind-env.d.ts",
     "src/configs/toast-config.tsx"
   ],
-  "exclude": ["**/node_modules", "tests", "scripts"]
+  "exclude": ["**/node_modules", "tests", "scripts", "functions"]
 }

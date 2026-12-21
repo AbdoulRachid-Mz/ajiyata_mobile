@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ajiya_widget_summary_label">Ajiya Ta · Résumé financier</string>
+  <string name="ajiya_widget_summary_description">Solde du compte sélectionné et patrimoine total. Les montants restent masqués jusqu\'à leur activation dans Paramètres → Confidentialité.</string>
+  <string name="ajiya_widget_budget_label">Ajiya Ta · Budget principal</string>
+  <string name="ajiya_widget_budget_description">Budget actif le plus utilisé avec sa progression. Les montants restent masqués jusqu\'à leur activation dans Paramètres → Confidentialité.</string>
+</resources>

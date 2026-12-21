@@ -39,9 +39,16 @@ import { SavingGoalWithRelations } from "@/types";
 import { ScrollView, TextInput } from "@/components/ui";
 import Toast from "react-native-toast-message";
 import { goalIntelligence, GoalSuggestion } from "@/services/goal-intelligence.service";
+import {
+  getSuggestionUiState,
+  hideSuggestionItem,
+  loadSuggestionsOncePerSession,
+  setSuggestionDismissed,
+} from "@/features/suggestions/session-cache";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
 import { Storage } from "@/lib/storage";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 type GoalStatusFilter = "all" | "active" | "completed" | "paused";
 
@@ -88,22 +95,36 @@ export default function GoalsScreen() {
   // Suggestions
   const [suggestions, setSuggestions] = useState<GoalSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [, setIsLoadingSuggestions] = useState(false);
 
-  // Charger les suggestions
+  // Charger les suggestions (une seule fois par session et par compte)
   const loadSuggestions = useCallback(async () => {
     if (!accountId) return;
+    const ui = getSuggestionUiState(accountId, "goals");
+    if (ui.dismissed) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
     setIsLoadingSuggestions(true);
     try {
-      const result = await goalIntelligence.suggestGoals(accountId);
-      setSuggestions(result);
-      setShowSuggestions(result.length > 0);
-      console.log(`📊 Suggestions d'objectifs chargées: ${result.length}`);
+      const entry = await loadSuggestionsOncePerSession<GoalSuggestion>(accountId, "goals", () =>
+        goalIntelligence.suggestGoals(accountId)
+      );
+      const currentUi = getSuggestionUiState(accountId, "goals");
+      const visible = entry.data.filter((s) => !currentUi.hiddenIds.includes(s.title));
+      setSuggestions(visible);
+      setShowSuggestions(visible.length > 0 && !currentUi.dismissed);
     } catch (error) {
       console.error("Error loading goal suggestions:", error);
     } finally {
       setIsLoadingSuggestions(false);
     }
+  }, [accountId]);
+
+  const dismissSuggestions = useCallback(() => {
+    if (accountId) setSuggestionDismissed(accountId, "goals", true);
+    setShowSuggestions(false);
   }, [accountId]);
 
   // Charger les suggestions au montage
@@ -162,6 +183,7 @@ export default function GoalsScreen() {
         Toast.show({ type: "success", text1: t("goals.create_success") });
 
         // Retirer la suggestion
+        if (accountId) hideSuggestionItem(accountId, "goals", suggestion.title);
         setSuggestions((prev) => prev.filter((s) => s.title !== suggestion.title));
         if (suggestions.length <= 1) {
           setShowSuggestions(false);
@@ -173,7 +195,7 @@ export default function GoalsScreen() {
         Toast.show({ type: "error", text1: t("errors.create_failed") });
       }
     },
-    [currentAccount, createGoal, refetch, t, suggestions.length]
+    [currentAccount, accountId, createGoal, refetch, t, suggestions.length]
   );
 
   // Gestion du scroll
@@ -390,6 +412,7 @@ export default function GoalsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="goals" />
       <ThemedView style={{ flex: 1 }}>
         {/* Header */}
         <ThemedView
@@ -596,7 +619,10 @@ export default function GoalsScreen() {
                 >
                   💡 {t("goals.suggestions")}
                 </ThemedText>
-                <TouchableOpacity onPress={() => setShowSuggestions(false)}>
+                <TouchableOpacity
+                  onPress={dismissSuggestions}
+                  accessibilityLabel={t("suggestions.dismiss")}
+                >
                   <Ionicons name="close" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
@@ -646,7 +672,7 @@ export default function GoalsScreen() {
 
               {suggestions.length > 3 && (
                 <TouchableOpacity
-                  onPress={() => setShowSuggestions(false)}
+                  onPress={dismissSuggestions}
                   style={{ marginTop: theme.spacing.sm }}
                 >
                   <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>
@@ -831,7 +857,9 @@ export default function GoalsScreen() {
               onChangeText={setAmountInput}
               style={{ marginBottom: theme.spacing.lg }}
             />
-            <View style={{ flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
+            <View
+              style={{ flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.md }}
+            >
               <Button variant="outline" style={{ flex: 1 }} onPress={() => setIsModalOpen(false)}>
                 {t("common.cancel")}
               </Button>

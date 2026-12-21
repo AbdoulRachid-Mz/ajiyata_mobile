@@ -3,6 +3,7 @@ import { savingGoalRepository } from "./repositories";
 import { invalidateFinancialCaches, queryKeys } from "@/lib/query-keys";
 import { refreshCurrentAccountInStore } from "@/features/accounts/hooks";
 import { useAppStore } from "@/stores/app-store";
+import { ratingRepository } from "@/features/rating/rating.repository";
 import type { GetAllGoalsOptions, GetByIdOptions, NewSavingGoal, SavingGoal } from "@/types";
 
 export const useSavingGoals = (accountId: string, options?: GetAllGoalsOptions) => {
@@ -27,6 +28,7 @@ export const useCreateSavingGoal = () => {
     mutationFn: (newGoal: NewSavingGoal) => savingGoalRepository.create(newGoal),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.savingGoals(variables.accountId) });
+      void ratingRepository.incrementPositiveAction().catch(() => undefined);
     },
     onError: (error) => {
       console.error("Error creating saving goal:", error);

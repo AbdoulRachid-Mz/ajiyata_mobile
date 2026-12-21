@@ -12,6 +12,7 @@ import {
 import { accountRepository } from "@/features/accounts/repositories";
 import { pickSelectedAccount } from "@/features/accounts/account-scope";
 import { useAppStore } from "@/stores/app-store";
+import { clearWidgetSnapshot } from "@/features/widgets/widget-snapshot.service";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { db } from "@/db";
@@ -180,6 +181,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     try {
       const response = await authService.login(credentials);
+      if (!response.success && !useAppStore.getState().currentUser) {
+        // A failed login must not leave a previous session's widget snapshot.
+        void clearWidgetSnapshot();
+      }
       if (response.success && response.data) {
         setUser(response.data as AuthUser);
         await applyHydratedState(response.data as AuthUser);
@@ -196,6 +201,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     try {
       const response = await authService.register(data);
+      if (!response.success && !useAppStore.getState().currentUser) {
+        // A failed registration must not leave a previous session's widget snapshot.
+        void clearWidgetSnapshot();
+      }
       if (response.success && response.data) {
         setUser(response.data as AuthUser);
         await applyHydratedState(response.data as AuthUser);
@@ -227,6 +236,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setCurrentAccount(null);
         setIsBiometricEnabled(false);
         queryClient?.clear?.();
+        // Logout must drop the persisted native widget snapshot.
+        void clearWidgetSnapshot();
       }
       return response;
     } finally {
@@ -242,6 +253,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     try {
       const response = await authService.loginWithGoogle();
+      if (!response.success && !useAppStore.getState().currentUser) {
+        // A failed Google sign-in must not leave a previous session's widget snapshot.
+        void clearWidgetSnapshot();
+      }
       if (response.success && response.data) {
         setUser(response.data as AuthUser);
         await applyHydratedState(response.data as AuthUser);
@@ -323,6 +338,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setCurrentUser(null);
       setCurrentAccount(null);
       setIsBiometricEnabled(false);
+      queryClient?.clear?.();
+      // Account deletion must also drop the persisted native widget snapshot.
+      void clearWidgetSnapshot();
     }
     return response;
   };

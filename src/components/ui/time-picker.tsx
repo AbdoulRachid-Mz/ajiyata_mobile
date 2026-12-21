@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import { View, Modal, TouchableOpacity, FlatList, StyleSheet } from "react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/theme-context";
 import ThemedText from "@/components/ui/text";
 import ThemedView from "@/components/ui/view";
@@ -20,14 +21,21 @@ function WheelPicker({
   data,
   selected,
   onSelect,
+  label,
 }: {
   data: string[];
   selected: string;
   onSelect: (val: string) => void;
+  label: string;
 }) {
   const { theme } = useTheme();
   const listRef = useRef<FlatList>(null);
   const selectedIndex = data.indexOf(selected);
+
+  const step = (direction: 1 | -1) => {
+    const nextIndex = Math.max(0, Math.min(data.length - 1, selectedIndex + direction));
+    onSelect(data[nextIndex]);
+  };
 
   useEffect(() => {
     if (listRef.current && selectedIndex >= 0) {
@@ -54,7 +62,18 @@ function WheelPicker({
   };
 
   return (
-    <View style={{ height: ITEM_HEIGHT * 5, width: 80, overflow: "hidden" }}>
+    <View
+      style={{ height: ITEM_HEIGHT * 5, width: 80, overflow: "hidden" }}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: selected }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === "increment") step(1);
+        if (event.nativeEvent.actionName === "decrement") step(-1);
+      }}
+    >
       <View
         pointerEvents="none"
         style={[
@@ -106,6 +125,7 @@ function WheelPicker({
 
 export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const [hour, setHour] = useState("08");
   const [minute, setMinute] = useState("00");
 
@@ -128,7 +148,12 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
+      <TouchableOpacity
+        style={styles.backdrop}
+        activeOpacity={1}
+        onPress={onClose}
+        accessible={false}
+      />
       <View style={styles.centeredContainer} pointerEvents="box-none">
         <ThemedView
           style={[
@@ -140,13 +165,24 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
             } as const,
           ]}
         >
-          <ThemedText variant="lg" weight="bold" style={{ marginBottom: 16, textAlign: "center" }}>
-            Sélectionner l'heure
+          <ThemedText
+            variant="lg"
+            weight="bold"
+            accessibilityRole="header"
+            style={{ marginBottom: 16, textAlign: "center" }}
+          >
+            {t("time_picker.select_time", "Sélectionner l'heure")}
           </ThemedText>
 
           <View style={styles.wheelRow}>
-            <WheelPicker data={HOURS} selected={hour} onSelect={setHour} />
+            <WheelPicker
+              data={HOURS}
+              selected={hour}
+              onSelect={setHour}
+              label={t("time_picker.hours", "Heures")}
+            />
             <ThemedText
+              accessible={false}
               style={{
                 fontSize: 28,
                 fontWeight: "700",
@@ -157,7 +193,12 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
             >
               :
             </ThemedText>
-            <WheelPicker data={MINUTES} selected={minute} onSelect={setMinute} />
+            <WheelPicker
+              data={MINUTES}
+              selected={minute}
+              onSelect={setMinute}
+              label={t("time_picker.minutes", "Minutes")}
+            />
           </View>
 
           <ThemedText
@@ -175,6 +216,8 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
           <View style={styles.buttons}>
             <TouchableOpacity
               onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.cancel", "Annuler")}
               style={[
                 styles.btn,
                 {
@@ -183,10 +226,12 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
                 },
               ]}
             >
-              <ThemedText weight="semibold">Annuler</ThemedText>
+              <ThemedText weight="semibold">{t("common.cancel", "Annuler")}</ThemedText>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={handleConfirm}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.confirm", "Confirmer")}
               style={[
                 styles.btn,
                 {
@@ -196,7 +241,7 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
               ]}
             >
               <ThemedText weight="semibold" style={{ color: "#fff" }}>
-                Confirmer
+                {t("common.confirm", "Confirmer")}
               </ThemedText>
             </TouchableOpacity>
           </View>
@@ -249,7 +294,9 @@ const styles = StyleSheet.create({
   },
   btn: {
     flex: 1,
+    minHeight: 48,
     paddingVertical: 12,
     alignItems: "center",
+    justifyContent: "center",
   },
 });

@@ -1,19 +1,9 @@
 // @/components/ui/confirm.tsx
 import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  StyleSheet,
-  Dimensions,
-  Animated,
-  Pressable,
-  Platform,
-} from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Dimensions, Platform } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
+import ThemedModal from "./modal";
 
-// Confirmation types
 export type ConfirmType = "dialog" | "drawer" | "alert";
 
 interface ConfirmOptions {
@@ -36,91 +26,73 @@ const ConfirmContext = createContext<ConfirmContextType | undefined>(undefined);
 
 export const useConfirm = () => {
   const context = useContext(ConfirmContext);
-  if (!context === undefined) {
+  if (!context) {
     throw new Error("useConfirm must be used within a ConfirmProvider");
   }
   return context;
 };
 
-const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const [visible, setVisible] = useState(false);
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
-  const slideAnim = useState(new Animated.Value(0))[0];
 
-  const showConfirm = useCallback(
-    (newOptions: ConfirmOptions) => {
-      setOptions({
-        ...newOptions,
-        type: newOptions.type || "dialog",
-        confirmText: newOptions.confirmText || "Confirm",
-        cancelText: newOptions.cancelText || "Cancel",
-      });
-      setVisible(true);
-      Animated.spring(slideAnim, {
-        toValue: 1,
-        useNativeDriver: true,
-        tension: 80,
-        friction: 25,
-      }).start();
-    },
-    [slideAnim]
-  );
+  const showConfirm = useCallback((newOptions: ConfirmOptions) => {
+    setOptions({
+      ...newOptions,
+      type: newOptions.type || "dialog",
+      confirmText: newOptions.confirmText || "Confirm",
+      cancelText: newOptions.cancelText || "Cancel",
+    });
+    setVisible(true);
+  }, []);
 
   const hideConfirm = useCallback(() => {
-    Animated.timing(slideAnim, {
-      toValue: 0,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      setVisible(false);
-      setOptions(null);
-    });
-  }, [slideAnim]);
+    setVisible(false);
+  }, []);
 
   const handleConfirm = useCallback(() => {
-    if (options?.onConfirm) {
-      options.onConfirm();
-    }
-    hideConfirm();
-  }, [options, hideConfirm]);
+    options?.onConfirm?.();
+    setVisible(false);
+  }, [options]);
 
   const handleCancel = useCallback(() => {
-    if (options?.onCancel) {
-      options.onCancel();
-    }
-    hideConfirm();
-  }, [options, hideConfirm]);
+    options?.onCancel?.();
+    setVisible(false);
+  }, [options]);
 
-  if (!options) return <>{children}</>;
-
-  const renderAlert = () => (
+  const renderAlert = (opts: ConfirmOptions) => (
     <View style={[styles.alertContainer, { backgroundColor: theme.colors.card }]}>
-      <Text style={[styles.title, { color: theme.colors.foreground }]}>{options.title}</Text>
-      {options.message && (
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, { color: theme.colors.foreground }]}
+      >
+        {opts.title}
+      </Text>
+      {opts.message ? (
         <Text style={[styles.message, { color: theme.colors.mutedForeground }]}>
-          {options.message}
+          {opts.message}
         </Text>
-      )}
+      ) : null}
       <View style={styles.alertButtons}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.button, { borderColor: theme.colors.border }]}
           onPress={handleCancel}
         >
           <Text style={[styles.buttonText, { color: theme.colors.foreground }]}>
-            {options.cancelText}
+            {opts.cancelText}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[
             styles.button,
             styles.confirmButton,
             {
-              backgroundColor: options.isDestructive
-                ? theme.colors.destructive
-                : theme.colors.primary,
+              backgroundColor: opts.isDestructive ? theme.colors.destructive : theme.colors.primary,
             },
           ]}
           onPress={handleConfirm}
@@ -129,162 +101,152 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
             style={[
               styles.buttonText,
               {
-                color: options.isDestructive
+                color: opts.isDestructive
                   ? theme.colors.destructiveForeground
                   : theme.colors.primaryForeground,
               },
             ]}
           >
-            {options.confirmText}
+            {opts.confirmText}
           </Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 
-  const renderDialog = () => (
+  const renderDialog = (opts: ConfirmOptions) => (
     <View style={[styles.dialogContainer, { backgroundColor: theme.colors.card }]}>
-      <Text style={[styles.title, { color: theme.colors.foreground }]}>{options.title}</Text>
-      {options.message && (
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, { color: theme.colors.foreground }]}
+      >
+        {opts.title}
+      </Text>
+      {opts.message ? (
         <Text style={[styles.message, { color: theme.colors.mutedForeground }]}>
-          {options.message}
+          {opts.message}
         </Text>
-      )}
-      <View style={styles.divider} />
+      ) : null}
+      <View style={[styles.divider, { backgroundColor: theme.colors.border }]} />
       <View style={styles.dialogButtons}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.dialogButton, { borderRightColor: theme.colors.border }]}
           onPress={handleCancel}
         >
           <Text style={[styles.dialogButtonText, { color: theme.colors.foreground }]}>
-            {options.cancelText}
+            {opts.cancelText}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.dialogButton} onPress={handleConfirm}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.dialogButton, { borderRightWidth: 0 }]}
+          onPress={handleConfirm}
+        >
           <Text
             style={[
               styles.dialogButtonText,
-              {
-                color: options.isDestructive ? theme.colors.destructive : theme.colors.primary,
-              },
+              { color: opts.isDestructive ? theme.colors.destructive : theme.colors.primary },
             ]}
           >
-            {options.confirmText}
+            {opts.confirmText}
           </Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 
-  const renderDrawer = () => {
-    const translateY = slideAnim.interpolate({
-      inputRange: [0, 1],
-      outputRange: [SCREEN_HEIGHT * 0.4, 0],
-    });
-
-    return (
-      <Animated.View
+  const renderDrawer = (opts: ConfirmOptions) => (
+    <View
+      style={[
+        styles.drawerContainer,
+        { backgroundColor: theme.colors.card, borderRadius: theme.borderRadius.xl },
+      ]}
+    >
+      <View
+        accessible={false}
+        importantForAccessibility="no"
+        style={[styles.drawerHandle, { backgroundColor: theme.colors.border }]}
+      />
+      <Text
+        accessibilityRole="header"
+        style={[styles.drawerTitle, { color: theme.colors.foreground }]}
+      >
+        {opts.title}
+      </Text>
+      {opts.message ? (
+        <Text style={[styles.drawerMessage, { color: theme.colors.mutedForeground }]}>
+          {opts.message}
+        </Text>
+      ) : null}
+      <TouchableOpacity
+        accessibilityRole="button"
         style={[
-          styles.drawerContainer,
+          styles.drawerAction,
           {
-            backgroundColor: theme.colors.card,
-            transform: [{ translateY }],
+            backgroundColor: opts.isDestructive ? theme.colors.destructive : theme.colors.primary,
           },
         ]}
+        onPress={handleConfirm}
       >
-        <View style={[styles.drawerHandle, { backgroundColor: theme.colors.border }]} />
-        <Text style={[styles.drawerTitle, { color: theme.colors.foreground }]}>
-          {options.title}
-        </Text>
-        {options.message && (
-          <Text style={[styles.drawerMessage, { color: theme.colors.mutedForeground }]}>
-            {options.message}
-          </Text>
-        )}
-        <TouchableOpacity
+        <Text
           style={[
-            styles.drawerAction,
+            styles.drawerActionText,
             {
-              backgroundColor: options.isDestructive
-                ? theme.colors.destructive
-                : theme.colors.primary,
+              color: opts.isDestructive
+                ? theme.colors.destructiveForeground
+                : theme.colors.primaryForeground,
             },
           ]}
-          onPress={handleConfirm}
         >
-          <Text
-            style={[
-              styles.drawerActionText,
-              {
-                color: options.isDestructive
-                  ? theme.colors.destructiveForeground
-                  : theme.colors.primaryForeground,
-              },
-            ]}
-          >
-            {options.confirmText}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.drawerAction, { backgroundColor: theme.colors.secondary }]}
-          onPress={handleCancel}
-        >
-          <Text style={[styles.drawerActionText, { color: theme.colors.secondaryForeground }]}>
-            {options.cancelText}
-          </Text>
-        </TouchableOpacity>
-      </Animated.View>
-    );
-  };
+          {opts.confirmText}
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={[styles.drawerAction, { backgroundColor: theme.colors.secondary }]}
+        onPress={handleCancel}
+      >
+        <Text style={[styles.drawerActionText, { color: theme.colors.secondaryForeground }]}>
+          {opts.cancelText}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
 
-  const renderContent = () => {
-    switch (options.type) {
-      case "alert":
-        return renderAlert();
-      case "drawer":
-        return renderDrawer();
-      case "dialog":
-      default:
-        return renderDialog();
-    }
-  };
+  const type = options?.type ?? "dialog";
 
   return (
-    <>
+    <ConfirmContext.Provider value={{ showConfirm, hideConfirm }}>
       {children}
-      <Modal
-        visible={visible}
-        transparent
-        animationType="none"
-        statusBarTranslucent
-        onRequestClose={hideConfirm}
+      <ThemedModal
+        visible={visible && !!options}
+        onClose={handleCancel}
+        dismissOnOverlayPress
+        overlayStyle={type === "drawer" ? styles.drawerOverlay : undefined}
+        style={type === "drawer" ? styles.drawerModal : undefined}
       >
-        <Pressable style={styles.overlay} onPress={handleCancel}>
-          <View
-            style={[styles.centeredContainer, options.type === "drawer" && styles.drawerWrapper]}
-          >
-            <Pressable>{renderContent()}</Pressable>
-          </View>
-        </Pressable>
-      </Modal>
-    </>
+        {options
+          ? type === "alert"
+            ? renderAlert(options)
+            : type === "drawer"
+              ? renderDrawer(options)
+              : renderDialog(options)
+          : null}
+      </ThemedModal>
+    </ConfirmContext.Provider>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+  drawerOverlay: {
     justifyContent: "flex-end",
-  },
-  centeredContainer: {
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  drawerWrapper: {
-    justifyContent: "flex-end",
+    alignItems: "stretch",
     padding: 0,
+  },
+  drawerModal: {
+    maxWidth: "100%",
+    backgroundColor: "transparent",
   },
   alertContainer: {
     width: Math.min(SCREEN_WIDTH - 48, 320),
@@ -297,21 +259,17 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.25,
         shadowRadius: 10,
       },
-      android: {
-        elevation: 5,
-      },
+      android: { elevation: 5 },
     }),
   },
   dialogContainer: {
     width: Math.min(SCREEN_WIDTH - 48, 340),
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 20,
     overflow: "hidden",
   },
   drawerContainer: {
-    width: SCREEN_WIDTH,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    width: "100%",
     padding: 24,
     paddingBottom: Platform.OS === "ios" ? 40 : 24,
   },
@@ -344,11 +302,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     textAlign: "center",
-    marginBottom: 28,
+    marginBottom: 24,
   },
   divider: {
     height: 1,
-    backgroundColor: "#e5e7eb",
     marginVertical: 16,
     marginHorizontal: -20,
   },
@@ -359,10 +316,12 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
+    minHeight: 44,
     paddingVertical: 12,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: "center",
+    justifyContent: "center",
   },
   confirmButton: {
     borderWidth: 0,
@@ -377,8 +336,10 @@ const styles = StyleSheet.create({
   },
   dialogButton: {
     flex: 1,
-    paddingVertical: 8,
+    minHeight: 44,
+    paddingVertical: 12,
     alignItems: "center",
+    justifyContent: "center",
     borderRightWidth: 1,
   },
   dialogButtonText: {
@@ -387,9 +348,11 @@ const styles = StyleSheet.create({
   },
   drawerAction: {
     width: "100%",
+    minHeight: 48,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
+    justifyContent: "center",
     marginBottom: 10,
   },
   drawerActionText: {

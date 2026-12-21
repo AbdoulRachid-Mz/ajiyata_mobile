@@ -39,6 +39,20 @@ export const SavingGoalCard = ({
   const progress = Math.min(goal.currentAmount / goal.targetAmount, 1);
   const isCompleted = goal.status === "completed";
   const isPaused = goal.status === "paused";
+  const currency = goal.account.currency || "XOF";
+  const percent = Math.round(progress * 100);
+  const statusLabel = isCompleted
+    ? t("saving_goal_card.completed")
+    : isPaused
+      ? t("saving_goal_card.paused")
+      : t("saving_goal_card.active");
+  const accessibilityLabel = [
+    goal.title,
+    statusLabel,
+    `${t("saving_goal_card.saved")} ${formatCurrency(goal.currentAmount, currency)}`,
+    `${t("saving_goal_card.goal")} ${formatCurrency(goal.targetAmount, currency)}`,
+    `${t("saving_goal_card.progress")} ${percent}%`,
+  ].join(", ");
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -57,6 +71,8 @@ export const SavingGoalCard = ({
     return (
       <Animated.View style={[styles.swipeActionsContainer, { transform: [{ translateX }] }]}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("saving_goal_card.add_funds")}
           style={[styles.swipeAction, styles.addFundsAction]}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -66,13 +82,15 @@ export const SavingGoalCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="add-circle-outline" size={24} color="#fff" />
+          <Ionicons name="add-circle-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.add")}
           </ThemedText>
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.edit")}
           style={[styles.swipeAction, styles.editAction]}
           onPress={() => {
             if (onEdit) {
@@ -81,13 +99,15 @@ export const SavingGoalCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="create-outline" size={24} color="#fff" />
+          <Ionicons name="create-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.edit")}
           </ThemedText>
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.delete")}
           style={[styles.swipeAction, styles.deleteAction]}
           onPress={() => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -97,7 +117,7 @@ export const SavingGoalCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="trash-outline" size={24} color="#fff" />
+          <Ionicons name="trash-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.delete")}
           </ThemedText>
@@ -115,7 +135,14 @@ export const SavingGoalCard = ({
         rightThreshold={40}
         friction={2}
       >
-        <TouchableOpacity activeOpacity={0.7} onPress={handlePress} disabled={!onPress}>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={handlePress}
+          disabled={!onPress}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={{ disabled: !onPress }}
+        >
           <Card style={StyleSheet.flatten([styles.container, { marginBottom: 12 }])}>
             {/* En-tête */}
             <View style={styles.header}>
@@ -177,17 +204,18 @@ export const SavingGoalCard = ({
                     color: isCompleted ? "#fff" : isPaused ? theme.colors.mutedForeground : "#fff",
                   }}
                 >
-                  {isCompleted
-                    ? t("saving_goal_card.completed")
-                    : isPaused
-                      ? t("saving_goal_card.paused")
-                      : t("saving_goal_card.active")}
+                  {statusLabel}
                 </ThemedText>
               </View>
             </View>
 
             {/* Progression */}
-            <View style={styles.progressContainer}>
+            <View
+              style={styles.progressContainer}
+              accessibilityRole="progressbar"
+              accessibilityLabel={`${goal.title} ${percent}%`}
+              accessibilityValue={{ min: 0, max: 100, now: percent }}
+            >
               <View
                 style={[
                   styles.progressBar,
@@ -238,7 +266,7 @@ export const SavingGoalCard = ({
                         : theme.financialColors.saving,
                   }}
                 >
-                  {Math.round(progress * 100)}%
+                  {percent}%
                 </ThemedText>
               </View>
             </View>
@@ -247,6 +275,8 @@ export const SavingGoalCard = ({
             {!isCompleted && !isPaused && onAddFunds && (
               <View style={styles.quickActions}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t("saving_goal_card.add_funds")}
                   style={[
                     styles.quickAction,
                     {
@@ -261,7 +291,12 @@ export const SavingGoalCard = ({
                     }
                   }}
                 >
-                  <Ionicons name="add" size={20} color={theme.financialColors.saving} />
+                  <Ionicons
+                    name="add"
+                    size={20}
+                    color={theme.financialColors.saving}
+                    accessible={false}
+                  />
                   <ThemedText variant="sm" style={{ color: theme.financialColors.saving }}>
                     {t("saving_goal_card.add_funds")}
                   </ThemedText>
@@ -269,6 +304,8 @@ export const SavingGoalCard = ({
 
                 {onWithdraw && (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={t("saving_goal_card.withdraw")}
                     style={[
                       styles.quickAction,
                       {
@@ -283,7 +320,12 @@ export const SavingGoalCard = ({
                       }
                     }}
                   >
-                    <Ionicons name="remove" size={20} color={theme.colors.destructive} />
+                    <Ionicons
+                      name="remove"
+                      size={20}
+                      color={theme.colors.destructive}
+                      accessible={false}
+                    />
                     <ThemedText variant="sm" style={{ color: theme.colors.destructive }}>
                       {t("saving_goal_card.withdraw")}
                     </ThemedText>

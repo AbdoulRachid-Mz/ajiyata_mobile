@@ -3,31 +3,19 @@ import { Storage } from "@/lib/storage";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
   sendPasswordResetEmail,
   updateProfile,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   User as FirebaseUser,
   reload,
-  updateEmail,
   updatePassword,
   deleteUser,
   reauthenticateWithCredential,
   EmailAuthProvider,
 } from "firebase/auth";
-import {
-  doc,
-  setDoc,
-  getDoc,
-  updateDoc,
-  serverTimestamp,
-  collection,
-  query,
-  where,
-  getDocs,
-} from "firebase/firestore";
+import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { resolveOrCreateUserProfile } from "@/features/users/profile.service";
 import { AuthUser, AuthCredentials, AuthRegisterData, AuthResponse } from "@/features/auth/types";
 
 export class FirebaseAuthService {
@@ -103,26 +91,16 @@ export class FirebaseAuthService {
    */
   private async saveUserToFirestore(user: FirebaseUser): Promise<void> {
     try {
-      const userRef = doc(firestore, "users", user.uid);
-      const userDoc = await getDoc(userRef);
-
-      if (!userDoc.exists()) {
-        await setDoc(userRef, {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName || "Utilisateur",
-          photoURL: user.photoURL || null,
-          phoneNumber: user.phoneNumber || null,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          isActive: true,
-        });
-      } else {
-        await updateDoc(userRef, {
-          lastLoginAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
+      // Centralized canonical resolution (users/{firebaseUid}); see
+      // features/users/profile.service. Never create by local UUID.
+      await resolveOrCreateUserProfile({
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        phoneNumber: user.phoneNumber,
+        emailVerified: user.emailVerified,
+      });
     } catch (error) {
       console.error("Erreur lors de la sauvegarde de l'utilisateur:", error);
     }

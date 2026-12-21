@@ -86,6 +86,26 @@ export function toSyncPayload(record: unknown): Record<string, unknown> {
   return JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
 }
 
+/**
+ * Remote document id for a pushed entity. Every entity is keyed by its local
+ * id EXCEPT `users`: the canonical profile document is `users/{firebaseUid}`,
+ * so a fresh local UUID after a data wipe (or on a second device) can never
+ * spawn a duplicate profile document for the same Firebase identity.
+ */
+export function resolveRemoteDocId(
+  entity: string,
+  entityId: string,
+  payload?: Record<string, unknown> | null
+): string {
+  if (entity !== "users") return entityId;
+  const source = payload ?? {};
+  for (const key of ["firebaseUid", "uid", "userId"] as const) {
+    const value = source[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return entityId;
+}
+
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return String(error);

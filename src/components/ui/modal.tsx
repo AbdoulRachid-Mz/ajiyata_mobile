@@ -2,12 +2,9 @@
 import { useTheme } from "@/contexts/theme-context";
 import { ReactNode, forwardRef, useMemo } from "react";
 import { ModalProps, Modal as RNModal, StyleSheet, TouchableWithoutFeedback } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
+import { useOverlayLifecycle } from "@/hooks/use-overlay-lifecycle";
+import { isOverlayInteractive } from "@/features/ui/overlay-lifecycle";
 
 interface ThemedModalProps extends ModalProps {
   children: ReactNode;
@@ -26,7 +23,7 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
       children,
       visible,
       onClose,
-      animationDuration = 300,
+      animationDuration = 260,
       dismissOnOverlayPress = true,
       overlayStyle,
       style,
@@ -35,55 +32,35 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
     ref
   ) => {
     const { theme } = useTheme();
-    const opacity = useSharedValue(0);
-    const scale = useSharedValue(0.9);
-    const translateY = useSharedValue(20);
-
-    const handleShow = () => {
-      opacity.value = withTiming(1, {
-        duration: animationDuration,
-        easing: Easing.out(Easing.quad),
-      });
-      scale.value = withTiming(1, {
-        duration: animationDuration,
-        easing: Easing.out(Easing.quad),
-      });
-      translateY.value = withTiming(0, {
-        duration: animationDuration,
-        easing: Easing.out(Easing.quad),
-      });
-    };
-
-    const handleHide = () => {
-      opacity.value = withTiming(0, {
-        duration: animationDuration,
-        easing: Easing.in(Easing.quad),
-      });
-      scale.value = withTiming(0.9, {
-        duration: animationDuration,
-        easing: Easing.in(Easing.quad),
-      });
-      translateY.value = withTiming(20, {
-        duration: animationDuration,
-        easing: Easing.in(Easing.quad),
-      });
-    };
+    const { progress, isMounted, phase, reducedMotion } = useOverlayLifecycle(
+      visible,
+      animationDuration
+    );
+    const overlayInteractive = isOverlayInteractive(phase);
 
     const overlayAnimatedStyle = useAnimatedStyle(() => ({
-      opacity: opacity.value,
+      opacity: reducedMotion ? progress.value : interpolate(progress.value, [0, 1], [0, 1]),
     }));
 
-    const contentAnimatedStyle = useAnimatedStyle(() => ({
-      transform: [{ scale: scale.value }, { translateY: translateY.value }],
-      opacity: opacity.value,
-    }));
+    const contentAnimatedStyle = useAnimatedStyle(() => {
+      if (reducedMotion) {
+        return { opacity: progress.value };
+      }
+      return {
+        opacity: interpolate(progress.value, [0, 0.35, 1], [0, 0.9, 1]),
+        transform: [
+          { scale: interpolate(progress.value, [0, 1], [0.94, 1]) },
+          { translateY: interpolate(progress.value, [0, 1], [22, 0]) },
+        ],
+      };
+    });
 
     const styles = useMemo(
       () =>
         StyleSheet.create({
           overlay: {
             flex: 1,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            backgroundColor: "rgba(2, 6, 23, 0.55)",
             justifyContent: "center",
             alignItems: "center",
             padding: theme.spacing.lg,
@@ -91,6 +68,8 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
           content: {
             backgroundColor: theme.colors.card,
             borderRadius: theme.borderRadius.lg,
+            borderWidth: theme.borders.hairline,
+            borderColor: theme.colors.border,
             width: "100%",
             maxWidth: 500,
             maxHeight: "90%",
@@ -100,25 +79,51 @@ const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
       [theme]
     );
 
+    const contentAccessibility = {
+      accessibilityViewIsModal: true,
+      importantForAccessibility: "yes" as const,
+    };
+
     return (
       <RNModal
         ref={ref}
-        visible={visible}
+        visible={isMounted}
         transparent
         animationType="none"
-        onShow={handleShow}
+        statusBarTranslucent
         onRequestClose={onClose}
         {...props}
       >
-        <TouchableWithoutFeedback onPress={dismissOnOverlayPress ? onClose : undefined}>
-          <Animated.View style={[styles.overlay, overlayStyle, overlayAnimatedStyle]}>
-            <TouchableWithoutFeedback>
-              <Animated.View style={[styles.content, style, contentAnimatedStyle]}>
-                {children}
-              </Animated.View>
-            </TouchableWithoutFeedback>
+        {overlayInteractive ? (
+          <TouchableWithoutFeedback onPress={dismissOnOverlayPress ? onClose : undefined}>
+            <Animated.View
+              accessible={false}
+              style={[styles.overlay, overlayStyle, overlayAnimatedStyle]}
+            >
+              <TouchableWithoutFeedback>
+                <Animated.View
+                  {...contentAccessibility}
+                  style={[styles.content, style, contentAnimatedStyle]}
+                >
+                  {children}
+                </Animated.View>
+              </TouchableWithoutFeedback>
+            </Animated.View>
+          </TouchableWithoutFeedback>
+        ) : (
+          <Animated.View
+            accessible={false}
+            pointerEvents="none"
+            style={[styles.overlay, overlayStyle, overlayAnimatedStyle]}
+          >
+            <Animated.View
+              {...contentAccessibility}
+              style={[styles.content, style, contentAnimatedStyle]}
+            >
+              {children}
+            </Animated.View>
           </Animated.View>
-        </TouchableWithoutFeedback>
+        )}
       </RNModal>
     );
   }

@@ -1,0 +1,7 @@
+{
+  "name": "ajiya-widgets",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ajiya Ta native home-screen widgets (Android Glance)",
+  "main": "index.ts"
+}

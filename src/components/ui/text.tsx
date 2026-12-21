@@ -1,6 +1,13 @@
 // @/components/ui/text.tsx
-import { StyleSheet, StyleProp, TextStyle, Text as RNText } from "react-native";
+import {
+  StyleSheet,
+  StyleProp,
+  Text as RNText,
+  TextProps as RNTextProps,
+  TextStyle,
+} from "react-native";
 import { useTheme } from "@/contexts/theme-context";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { ReactNode, forwardRef, useEffect, useMemo } from "react";
 import Animated, {
   useAnimatedStyle,
@@ -36,6 +43,15 @@ interface TextProps {
   animateColorChange?: boolean;
   animationDuration?: number;
   adjustsFontSizeToFit?: boolean;
+  accessibilityRole?: RNTextProps["accessibilityRole"];
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  accessibilityLiveRegion?: RNTextProps["accessibilityLiveRegion"];
+  accessibilityState?: RNTextProps["accessibilityState"];
+  importantForAccessibility?: RNTextProps["importantForAccessibility"];
+  accessibilityElementsHidden?: boolean;
+  accessible?: boolean;
+  testID?: string;
 }
 
 const ThemedText = forwardRef<RNText, TextProps>(
@@ -52,10 +68,20 @@ const ThemedText = forwardRef<RNText, TextProps>(
       animateColorChange = true,
       animationDuration = 200,
       adjustsFontSizeToFit,
+      accessibilityRole,
+      accessibilityLabel,
+      accessibilityHint,
+      accessibilityLiveRegion,
+      accessibilityState,
+      importantForAccessibility,
+      accessibilityElementsHidden,
+      accessible,
+      testID,
     },
     ref
   ) => {
     const { theme } = useTheme();
+    const reducedMotion = useReducedMotion();
 
     const staticStyles = useMemo(
       () =>
@@ -89,11 +115,15 @@ const ThemedText = forwardRef<RNText, TextProps>(
     const colorValue = useSharedValue(theme.colors[color]);
 
     useEffect(() => {
+      if (reducedMotion || !animateColorChange) {
+        colorValue.value = theme.colors[color];
+        return;
+      }
       colorValue.value = withTiming(theme.colors[color], {
         duration: animationDuration,
         easing: Easing.inOut(Easing.quad),
       });
-    }, [theme.colors, color, animationDuration]);
+    }, [theme.colors, color, animationDuration, animateColorChange, reducedMotion]);
 
     const animatedStyle = useAnimatedStyle(() => {
       return {
@@ -111,6 +141,15 @@ const ThemedText = forwardRef<RNText, TextProps>(
         selectable={selectable}
         onPress={onPress}
         adjustsFontSizeToFit={adjustsFontSizeToFit}
+        accessibilityRole={accessibilityRole}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        accessibilityLiveRegion={accessibilityLiveRegion}
+        accessibilityState={accessibilityState}
+        importantForAccessibility={importantForAccessibility}
+        accessibilityElementsHidden={accessibilityElementsHidden}
+        accessible={accessible}
+        testID={testID}
       >
         {children}
       </Animated.Text>

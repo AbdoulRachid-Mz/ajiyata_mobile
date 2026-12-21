@@ -61,7 +61,8 @@
     "contacts": "Lambobin tuntuba",
     "contact_support": "Tuntubi tallafi",
     "today": "Yau",
-    "total": "Jimilla"
+    "total": "Jimilla",
+    "clear": "Share"
   },
   "notifications": {
     "title": "Sanarwa",
@@ -103,7 +104,8 @@
       "view_transactions": "📋 Duba bayanan baya",
       "edit_budget": "✏️ Gyara tsari",
       "add_savings": "💰 Yi ajiya",
-      "view_goals": "🎯 Duba maqasudai"
+      "view_goals": "🎯 Duba maqasudai",
+      "view_dashboard": "Buɗe"
     },
     "categories": {
       "budget_reminder": "Tunatarwa kan tsari",
@@ -123,16 +125,97 @@
     "tips_label": "Shawarwari kan kudi",
     "tips_desc": "Dabarun tafiyar da kudi cikin nasara",
     "test_button": "Gwada tura sanarwa",
-    "sound_title": "Sautin sanarwa"
+    "sound_title": "Sautin sanarwa",
+    "variants": {
+      "daily_reminder": {
+        "variant_1": {
+          "title": "💰 Ajiya Ta - Dubawan Kullum",
+          "body": "Lokacin lissafi ya yi! Duba tsarin kudinka, maqasudai da abubuwan da ka kashe a yau."
+        },
+        "variant_2": {
+          "title": "📊 Hoton ranarka",
+          "body": "Daƙiƙa kaɗan sun isa ka ci gaba da sabunta kudinka yau."
+        }
+      },
+      "savings_daily": {
+        "variant_1": {
+          "title": "💾 Tunatarwar Ajiyar Kuɗi",
+          "body": "Kada ka manta ka ƙara wa burin ajiyarka yau."
+        },
+        "variant_2": {
+          "title": "🌱 Ƙaramin mataki ga ajiyarka",
+          "body": "Ko kaɗan yana kusantar da kai ga maqasudan ajiya."
+        }
+      },
+      "budget_alert": {
+        "variant_1": {
+          "title": "⚠️ An wuce iyakar Tsari!",
+          "body": "Ka wuce tsarin kudin '{{categoryName}}' da kashi {{percentage}}%."
+        },
+        "variant_2": {
+          "title": "🚨 Kula da tsarinka",
+          "body": "Tsarin {{categoryName}} ya wuce iyaka da kashi {{percentage}}%."
+        }
+      },
+      "budget_warning": {
+        "variant_1": {
+          "title": "⚡ Kusan cika tsari",
+          "body": "Ka yi amfani da {{percentage}}% na tsarin kudin {{categoryName}}."
+        },
+        "variant_2": {
+          "title": "📉 Tsarinka ya kusa iyaka",
+          "body": "{{categoryName}} ya kai {{percentage}}% na iyakarsa."
+        }
+      },
+      "goal_achieved": {
+        "variant_1": {
+          "title": "🎉 An cika Maqasudi!",
+          "body": "Barka! Ka cika maqasudinka: \"{{goalTitle}}\" da {{amount}}."
+        },
+        "variant_2": {
+          "title": "🏆 Madalla, an kammala maqasudi",
+          "body": "Maqasudinka \"{{goalTitle}}\" ya cika da {{amount}}."
+        }
+      }
+    },
+    "policy_title": "Yawan da lokacin aikawa",
+    "policy_desc": "Ajiya Ta na iyakance sanarwa kai tsaye don guje wa yawan aikawa. Waɗannan sun shafi duk sanarwa.",
+    "categories_title": "Rukunin sanarwa",
+    "frequency_title": "Iyakokin aikawa",
+    "quiet_hours": "Sa'o'in shiru",
+    "quiet_hours_desc": "Babu sanarwa nan take a wannan lokacin.",
+    "quiet_start": "Farko",
+    "quiet_end": "Ƙarshe",
+    "max_per_day": "Mafi yawa a rana",
+    "max_per_week": "Mafi yawa a mako",
+    "min_interval": "Mafi ƙarancin tazara (minti)",
+    "recent_activity": "Tsallake idan manhaja tana aiki tun (minti)",
+    "per_day_short": "a rana",
+    "per_week_short": "a mako",
+    "minutes_short": "minti",
+    "category_sync": "Hadewa",
+    "category_tips": "Shawarwari",
+    "policy_saved": "An adana zaɓin sanarwa",
+    "policy_note": "Ana matsar da tunatarwar kullum bayan sa'o'in shiru.",
+    "goal_alerts_label": "Cimma maqasudai",
+    "goal_alerts_desc": "Sanarwa idan an cimma maqasudin ajiya"
   },
   "onboarding": {
     "welcome": {
       "title": "Barka da zuwa Ajiya Ta",
       "description": "Tafiyar da kudadenka cikin sauki, a duk inda kake."
     },
+    "language": {
+      "title": "Zaɓi harshenka",
+      "description": "Manhajar tana amfani da harshen wayarka ta asali. Kana iya canza shi kowane lokaci.",
+      "selected": "An zaɓa",
+      "phone_default": "Harshen waya",
+      "cta_continue": "Ci gaba",
+      "hint": "Za ka iya canza harshe daga baya a cikin saituna."
+    },
     "track": {
-      "title": "Bi diddigin kudin da ka kashe",
-      "description": "Rikita abubuwan da ka siya da kudaden da ka samu cikin sauri."
+      "title": "Bi diddigin kowane kashewa",
+      "description": "Rikita harkokinka cikin daƙiƙa ka kuma ga inda kudinka yake."
     },
     "categories": {
       "title": "Raba rukuni cikin fasaha",
@@ -145,7 +228,38 @@
     "start": {
       "title": "A shirye kake mu fara?",
       "description": "Saita asusunka cikin minti 1 ka fara tanadi daga yau."
-    }
+    },
+    "accounts": {
+      "title": "Asusu da yawa, manhaja ɗaya",
+      "description": "Sarrafa asusunka na kai, iyali da kasuwanci da bayanai daban."
+    },
+    "insights": {
+      "title": "Shawarwari masu amfani",
+      "description": "Sami shawarwarin tsari da maqasudai bisa halayenka."
+    },
+    "privacy": {
+      "title": "Bayanan ka naka ne",
+      "description": "Yana aiki ba intanet, babu talla, hadewa na zaɓi mai aminci."
+    },
+    "cta_start": "Fara",
+    "cta_next": "Na gaba",
+    "cta_skip": "Tsallake",
+    "footer_hint": "Za ka iya amfani da manhajar ba intanet yanzu.",
+    "setup_title": "Ƙirƙiri asusunka na farko",
+    "setup_subtitle": "Zaɓi sunanka, asusunka na farko da ma'auninsa na farko. Za ka iya shiga daga baya idan kana so.",
+    "setup_initial_balance_hint": "Na zaɓi ne: bar shi 0 domin farawa daga bakin komi. Za ka iya gyara shi daga baya da ciniki.",
+    "setup_login": "Ina da asusu riga",
+    "setup_account_preview": "Duban farko",
+    "setup_default_account_name_personal": "Asusun kai",
+    "setup_default_account_name_family": "Asusun iyali",
+    "setup_default_account_name_business": "Asusun kasuwanci",
+    "setup_default_account_name_cash": "Kuɗi",
+    "setup_default_account_name_bank": "Asusun banki",
+    "setup_default_account_name_card": "Kati",
+    "setup_default_account_name_savings": "Ajiya",
+    "setup_default_account_name_mobile_money": "Kuɗin waya",
+    "setup_default_account_name_investment": "Zuba jari",
+    "setup_default_account_name_crypto": "Crypto"
   },
   "categories": {
     "income": {
@@ -312,7 +426,10 @@
       "google_cancelled": "An soke shiga ta Google",
       "google_developer_error": "Kuskuren saitin Google Sign-In"
     },
-    "skip": "Tsallake"
+    "skip": "Tsallake",
+    "continue_offline": "Ci gaba ba asusu",
+    "guest_account_name": "Walat na",
+    "local_init_failed": "An kasa shirya wurin aiki na gida."
   },
   "app_lock": {
     "title": "Manhajar tana rufe",
@@ -378,11 +495,56 @@
     "support_copy_number": "Kwafi lambar",
     "support_copied": "An kwafi lambar!",
     "support_share_app": "Raba manhaja",
-    "support_thanks": "Mungode da taimakonku mai muhimmanci! 🙏"
+    "support_thanks": "Mungode da taimakonku mai muhimmanci! 🙏",
+    "features_title": "Fasali",
+    "features": {
+      "offline": {
+        "title": "Ba intanet",
+        "description": "Duba ka gyara bayananka ba tare da intanet ba."
+      },
+      "accounts": {
+        "title": "Asusu daban",
+        "description": "Asusun kai, iyali da kasuwanci a ware."
+      },
+      "budgets": {
+        "title": "Tsare-tsare masu wayo",
+        "description": "Iyaka ga kowane rukuni da sanarwa a lokacin da ya dace."
+      },
+      "savings": {
+        "title": "Maqasudan ajiya",
+        "description": "Bi ci gaban kowane maqasudi ka ƙara masa."
+      },
+      "insights": {
+        "title": "Bincike da shawara",
+        "description": "Yanayi, manyan rukuni da shawarwari masu amfani."
+      },
+      "privacy": {
+        "title": "Sirri",
+        "description": "Babu talla, hadewa na zaɓi mai aminci."
+      }
+    },
+    "version_history": "Tarihin siga",
+    "version_history_empty": "Babu sigar da aka wallafa tukuna.",
+    "licenses": "Lasisin buɗaɗɗen tushe",
+    "licenses_note": "Ajiya Ta na amfani da ɗakunan karatu na buɗaɗɗen tushe. Cikakken rubutun lasisi yana cikin ajiyar aikin.",
+    "copyright": "© 2026 Ajiya Ta. Duk haƙƙoƙi a tanade.",
+    "rate_app": "Yi wa manhaja ƙima",
+    "rate_app_desc": "Ra'ayinka yana taimaka mana inganta Ajiya Ta.",
+    "rate_thanks": "Na gode da ra'ayinka!",
+    "build": "Gini",
+    "platform": "Dandali",
+    "channel": "Tashar",
+    "contact_title": "Taimako da tuntuɓa",
+    "share_message": "Gano Ajiya Ta - manhaja mai sauƙi don bin diddigin kudinka da cimma maqasudan ajiya.",
+    "privacy_note": "Bayanan kuɗinka suna kan na'urarka sai ka kunna hadewa.",
+    "terms_note": "Yi amfani da manhaja cikin alhaki ka adana bayananka.",
+    "support_email": "rashwrightmz@gmail.com"
   },
   "dashboard": {
     "title": "Babban shafi",
     "hello": "Sannu,",
+    "hide_balance": "Boye kudi",
+    "show_balance": "Nuna kudi",
     "press_back_again": "Danna baya kuma domin fita",
     "monthly_stats": "Lissafin wannan watan",
     "avg_daily_expense": "Maitaidain kashewa/ranar",
@@ -396,7 +558,8 @@
     "add_first_transaction": "Shigar da aikina na farko",
     "welcome": "Sannu da zuwa, {{name}}",
     "quick_actions": "Ayyukan sauri",
-    "view_all": "Duba duka"
+    "view_all": "Duba duka",
+    "balance_hidden": "An ɓoye ma'aunin"
   },
   "budgets": {
     "title": "Kasafin kudi",
@@ -485,6 +648,10 @@
     "currency": "Nau'in kudi",
     "theme": "Kalon shafi",
     "dark_mode": "Mawuyacin duhu (Dark mode)",
+    "theme_light": "Haske",
+    "theme_system": "Tsarin waya",
+    "toggle_theme_label": "Canza salo, yanzu: {{mode}}. Danna don juya zuwa {{nextMode}}.",
+    "toggle_theme_hint": "Danna tsawon lokaci don zagaya haske, duhu da tsarin waya.",
     "app_lock": "Kulle manhaja",
     "lock_timeout": "Tsawon lokacin kullewa",
     "minutes": "Minti",
@@ -549,10 +716,15 @@
     "version": "Sigar",
     "terms_of_use": "Sharuɗɗan amfani",
     "privacy_policy": "Manufar sirri",
+    "privacy": "Sirri",
+    "widget_amounts_visible": "Nuna kudade a widget",
+    "widget_amounts_hint": "A kashe shi da asali: widget suna nuna •••• maimakon kuɗi da kasafin ku.",
     "categories": "Rukuni",
     "account_switch_error": "Ba a iya canja asusu ba.",
     "active_account": "Asusun da ke aiki",
-    "switch_account": "Canja asusu"
+    "switch_account": "Canja asusu",
+    "notification_policy": "Zaɓin sanarwa",
+    "notification_policy_desc": "Rukuni, yawan aikawa, sa'o'in shiru da hana yawan aikawa."
   },
   "transactions": {
     "delete_title": "Goge aikin kudi",
@@ -873,7 +1045,9 @@
     "limit_title": "An kai iyaka",
     "limit_body": "Ba za ka iya ƙara abubuwan haɗi sama da {{count}} ba.",
     "pick_image_error": "Ba a iya zaɓar hoton ba.",
-    "title": "Haɗe-haɗe"
+    "title": "Haɗe-haɗe",
+    "add_image": "Ƙara hoto",
+    "remove_image": "Cire hoto"
   },
   "accounts": {
     "title": "Asusuna",
@@ -905,7 +1079,10 @@
     "type_crypto": "Crypto",
     "type_investment": "Zuba jari",
     "type_mobile_money": "Mobile Money",
-    "type_savings": "Ajiya"
+    "type_savings": "Ajiya",
+    "activate": "Kunna",
+    "deactivate": "Kashe",
+    "swipe_hint": "Ja don sarrafawa"
   },
   "stats": {
     "title": "Ƙididdiga",
@@ -940,7 +1117,8 @@
   },
   "wallet": {
     "swipe_hint": "Gungura a tsaye don sauya asusu",
-    "manage": "Sarrafa"
+    "manage": "Sarrafa",
+    "account_switcher_label": "Asusu na {{current}} cikin {{total}}: {{name}}"
   },
   "categories_manage": {
     "title": "Rukuni",
@@ -1006,5 +1184,509 @@
     "status_cancelled": "An soke",
     "empty": "Babu tarihin canja wuri",
     "new": "Sabon canja wuri"
+  },
+  "app_management": {
+    "access_denied_desc": "Ba a ba asusunka izinin shiga sashen gudanarwa ba.",
+    "access_denied_title": "An hana shiga",
+    "add_admin": "Ƙara mai gudanarwa",
+    "add_admin_hint": "UID na Firebase shi ne kawai tushen izini. Imel da aka rubuta a nan ba ya isa.",
+    "admin_active": "Yana aiki",
+    "admin_display_name": "Sunan da ake nunawa",
+    "admin_email": "Imel",
+    "admin_inactive": "Ba ya aiki",
+    "admin_role": "Matsayi",
+    "admin_saved": "An adana mai gudanarwa.",
+    "admin_subtitle": "Gudanar da manhaja a wuri ɗaya",
+    "admin_title": "Gudanarwa",
+    "admin_uid_required": "Ana buƙatar UID na Firebase.",
+    "announcement_desc_label": "Bayanin sanarwa",
+    "announcement_dismiss": "Ɓoye sanarwa",
+    "announcement_enabled": "Kunna sanarwar gabaɗaya",
+    "announcement_required": "Ana buƙatar take da bayani.",
+    "announcement_saved": "An adana sanarwa.",
+    "announcement_title_label": "Taken sanarwa",
+    "announcement_type": "Nau'in sanarwa",
+    "build_number": "Lambar gini",
+    "channel": "Tasha",
+    "check_update_failed": "An kasa duba sabuntawa.",
+    "check_updates": "Duba sabuntawa",
+    "checking_updates": "Ana dubawa…",
+    "delete_announcement_title": "Share wannan sanarwa?",
+    "delete_version_title": "Share wannan sigar?",
+    "disabled": "A kashe",
+    "dismissible": "Mai amfani na iya ɓoyewa",
+    "download_url": "Hanyar saukewa",
+    "draft": "Daftari",
+    "edit_announcement": "Gyara sanarwa",
+    "edit_version": "Gyara sigar",
+    "enabled": "A kunne",
+    "end_date": "Ranar ƙarshe (YYYY-MM-DDTHH:mm)",
+    "existing_admins": "Masu gudanarwa da ke akwai",
+    "existing_announcements": "Sanarwar da ke akwai",
+    "existing_versions": "Sigar da ke akwai",
+    "firebase_uid": "UID na Firebase",
+    "force_update": "Tilasta sabuntawa",
+    "is_mandatory": "Sabuntawa ta wajibi",
+    "is_published": "An buga",
+    "latest_version_label": "Sabuwar sigar da aka sanar",
+    "maintenance_allow_admin": "Fice wa masu gudanarwa",
+    "maintenance_allow_offline": "Ba da izinin bayanan gida ba tare da intanet ba",
+    "maintenance_default_desc": "Manhajar ba ta samuwa na ɗan lokaci. Don Allah a sake gwadawa daga baya.",
+    "maintenance_desc_label": "Bayanin gyaran",
+    "maintenance_enabled": "Kunna gyaran",
+    "maintenance_estimated_end": "Ƙarshen da ake tsammani",
+    "maintenance_features_desc": "Wasu fasalolin kan layi an dakatar da su na ɗan lokaci. Bayananka na gida suna nan.",
+    "maintenance_mode": "Yanayin gyaran",
+    "maintenance_sync_desc": "An dakatar da daidaitawa ta girgije. Bayananka na gida suna nan.",
+    "maintenance_sync_title": "Daidaitawa na gyaran",
+    "maintenance_title": "Ana gyaran",
+    "maintenance_title_label": "Taken gyaran",
+    "mandatory": "Wajibi",
+    "minimum_supported_version": "Mafi ƙarancin sigar da ake goyon baya",
+    "minimum_version": "Mafi ƙarancin sigar da ake goyon baya",
+    "mode_features": "Fasalolin kan layi",
+    "mode_full": "Cikakke",
+    "mode_sync": "Daidaitawa",
+    "new_announcement": "Sabuwar sanarwa",
+    "new_version": "Sabuwar siga",
+    "no_announcements": "Babu sanarwa",
+    "no_versions": "Babu sigar da aka adana",
+    "overview_account": "Asusun mai gudanarwa",
+    "overview_active_users": "Masu amfani masu aiki",
+    "overview_email": "Imel",
+    "overview_installations": "Shigarwa",
+    "overview_installed": "Sigar da aka shigar",
+    "overview_last_stats": "Ƙarshewar sabunta ƙididdiga",
+    "overview_latest": "Sigar da aka buga ta ƙarshe",
+    "overview_maintenance": "Gyaran",
+    "overview_pending_usage": "Abubuwan amfani da ke jiran (wannan na'urar)",
+    "overview_registered_users": "Masu amfani da suka yi rajista",
+    "overview_release": "Siga da fitarwa",
+    "overview_role": "Matsayi",
+    "overview_source": "Tushen tabbatarwa",
+    "overview_statistics": "Ƙididdiga ta gabaɗaya (ajiye)",
+    "overview_uid": "UID",
+    "overview_update_status": "Matsayin sabuntawa",
+    "platform": "Dandali",
+    "priority": "Fifiko",
+    "privacy_url": "Hanyar manufar sirri",
+    "publish": "Buga",
+    "published": "An buga",
+    "refresh_data": "Sabunta bayanai",
+    "release_date": "Ranar fitarwa (YYYY-MM-DD)",
+    "release_description": "Bayani",
+    "release_title": "Taken fitarwa",
+    "remove_admin": "Cire",
+    "remove_admin_title": "Cire wannan mai gudanarwa?",
+    "restore_points_short": "Wuraren dawo da bayanai",
+    "retry": "Sake gwadawa",
+    "role_analytics_viewer": "Mai kallon nazari",
+    "role_app_manager": "Manajan manhaja",
+    "role_super_admin": "Babban mai gudanarwa",
+    "role_support_admin": "Taimako",
+    "save_admin": "Adana mai gudanarwa",
+    "save_announcement": "Adana sanarwa",
+    "save_settings": "Adana saiti",
+    "save_version": "Adana siga",
+    "section_global_announcement": "Sanarwar gabaɗaya",
+    "section_links": "Hanyoyi da taimako",
+    "section_maintenance": "Gyaran",
+    "section_updates": "Sabuntawa",
+    "settings_saved": "An adana saiti.",
+    "start_date": "Ranar farawa (YYYY-MM-DDTHH:mm)",
+    "store_url": "Hanyar shago",
+    "support_email": "Imel na taimako",
+    "support_url": "Hanyar taimako",
+    "tab_admins": "Masu gudanarwa",
+    "tab_announcements": "Sanarwa",
+    "tab_overview": "Bayani na gabaɗaya",
+    "tab_settings": "Saiti",
+    "tab_versions": "Sigar",
+    "terms_url": "Hanyar sharuɗɗa",
+    "type_feature": "Fasali",
+    "type_important": "Muhimmi",
+    "type_info": "Bayani",
+    "type_maintenance": "Gyaran",
+    "type_security": "Tsaro",
+    "type_update": "Sabuntawa",
+    "unpublish": "Cire bugawa",
+    "up_to_date": "Kana amfani da sabuwar sigar.",
+    "update_available_message": "Siga {{version}} tana nan.",
+    "update_current": "Sigar da aka shigar",
+    "update_later": "Daga baya",
+    "update_latest": "Sabuwar siga",
+    "update_message": "Sabuwar siga ta fito. Don Allah a sabunta domin ci gaba.",
+    "update_message_label": "Saƙon sabuntawa",
+    "update_now": "Sabunta yanzu",
+    "update_optional_title": "Sabuntawa tana nan",
+    "update_title": "Ana buƙatar sabuntawa",
+    "update_unavailable": "Hanyar sabuntawa ba ta samuwa. Duba shagon manhajarka.",
+    "update_unsupported": "Sigar da ba a goyon baya",
+    "version_number": "Lambar siga (semver)",
+    "version_saved": "An adana sigar."
+  },
+  "restore_points": {
+    "cloud_created_message": "An ƙirƙiri ajiyar girgije ({{chunks}} sassa, {{count}} bayanai).",
+    "cloud_downloaded_title": "An sauke wurin girgije",
+    "cloud_required_desc": "Shiga asusun girgije don amfani da ajiyar girgije.",
+    "cloud_required_title": "Ana buƙatar shiga",
+    "cloud_section": "Wuraren girgije",
+    "cloud_signin_hint": "Shiga don ƙirƙira da sauke wuraren girgije.",
+    "create_cloud": "Ajiya a girgije",
+    "create_hint": "Ƙirƙiri cikakken kwafin bayananka na gida.",
+    "create_local": "Ƙirƙira a gida",
+    "create_section": "Ƙirƙirar ajiya",
+    "created_message": "An ƙirƙiri wurin dawowa da bayanai {{count}}.",
+    "delete": "Share",
+    "delete_confirm": "Za a share fayil ɗin gida mai alaƙa. Ba za a iya soke wannan ba.",
+    "delete_title": "Share wannan wurin?",
+    "download_cloud": "Sauke da rajista",
+    "empty_cloud": "Babu wuraren girgije",
+    "empty_local": "Babu wuraren dawowan gida",
+    "export": "Raba",
+    "exported_title": "An raba wurin dawowa",
+    "import_file": "Shigo da fayil ɗin ZIP",
+    "imported_message": "An ƙirƙira ranar {{date}} · {{records}} bayanai. Yanzu za ka iya dawo da shi a fili.",
+    "imported_title": "An shigo da ajiya",
+    "invalid_title": "Wuri mara inganci",
+    "local_section": "Wuraren gida",
+    "mode_merge": "Haɗa",
+    "mode_replace": "Musanya",
+    "operation_failed": "Aikin ya gaza.",
+    "pending_warning": "Ya ƙunshi canje-canjen gida da ba a daidaita ba",
+    "recovery_hint": "An gano ajiyoyi amma ba a yi musu rajista ba tukuna. Duba su kafin dawowa.",
+    "recovery_inspect": "Bincika",
+    "recovery_kind_incomplete_registry": "Rajista mara cikawa",
+    "recovery_kind_last_export": "Fitarwar ƙarshe",
+    "recovery_kind_unregistered_file": "Fayil mara rajista",
+    "recovery_section": "Ajiyoyin da za a iya dawo da su",
+    "recovery_unavailable_desc": "Fayil ɗin ba ya samuwa kuma.",
+    "recovery_unavailable_title": "Ajiya ba ta samuwa",
+    "refresh": "Sabunta",
+    "replace_confirm_desc": "Za a maye gurbin bayanan gida na yanzu bayan an ƙirƙiri wurin tsaro ta atomatik. Ba a share bayanan girgije ba.",
+    "replace_confirm_title": "Maye gurbin bayanan gida?",
+    "restore": "Dawo da",
+    "restore_choose_mode": "Zaɓi yanayin dawowa.",
+    "restore_done_message": "An saka: {{inserted}}\nAn sabunta: {{updated}}\nAn tsallake: {{skipped}}\nAn share: {{deleted}}\nRikice-rikice: {{conflicts}}",
+    "restore_done_title": "An gama dawowa",
+    "restore_title": "Dawo da wannan wurin?",
+    "safety_created": "An ƙirƙiri wurin tsaro ta atomatik kafin dawowa.",
+    "scope_current_account": "Iyakance ga asusu: {{account}}",
+    "security_note": "Manhajar ba ta ɓoye bayanan ajiyar ba; kare fayilolinka.",
+    "status_corrupted": "Lalace",
+    "status_creating": "Ana ƙirƙira",
+    "status_failed": "Ya gaza",
+    "status_incomplete": "Bai cika ba",
+    "status_ready": "Shirye",
+    "status_restoring": "Ana dawowa",
+    "status_validating": "Ana tabbatarwa",
+    "subtitle": "Ajiyoyin gida da girgije",
+    "summary_meta": "{{records}} bayanai · {{accounts}} asusu · {{size}}",
+    "title": "Wuraren dawo da bayanai",
+    "valid_message": "An tabbatar da ingancin ajiyar.",
+    "valid_title": "Wuri mai inganci",
+    "validate": "Tabbatar",
+    "auto_title": "Ajiyar atomatik",
+    "auto_hint": "Yana ƙirƙirar wurin dawowa na gida ta atomatik bisa Mitar da ka zaɓa. Ana duba a lokacin buɗewa da lokacin komawa cikin manhaja.",
+    "auto_every_2_days": "Kowace kwana 2",
+    "auto_weekly": "Kowane mako",
+    "auto_monthly": "Kowane wata",
+    "auto_last_success": "Ajiyar da ta yi nasara ta ƙarshe",
+    "auto_next_due": "Ajiyar gaba da aka tsara",
+    "auto_last_status": "Matsayi na ƙarshe",
+    "auto_status_idle": "Jira",
+    "auto_status_success": "An yi nasara",
+    "auto_status_failed": "Ya gaza",
+    "auto_status_skipped": "An tsallake",
+    "auto_disabled": "An kashe",
+    "auto_background_note": "A wayar hannu, ba a tabbatar da aikin baya a takamaiman lokaci ba. Ajiya Ta zai rama ajiyar a lokacin buɗewa ko komawa gaba.",
+    "auto_run_now": "Duba yanzu"
+  },
+  "rating": {
+    "title": "Yaya kake jin daɗin manhajar?",
+    "subtitle": "Ra'ayinka yana taimaka mana inganta Ajiya Ta.",
+    "stars": {
+      "1": "Mai wahala ƙwarai",
+      "2": "Mai wahala",
+      "3": "Matsakaici",
+      "4": "Mai kyau ƙwarai",
+      "5": "Madalla"
+    },
+    "comment_placeholder": "Wani sharhi? (na zaɓi)",
+    "submit": "Aika ra'ayina",
+    "not_now": "Daga baya",
+    "thanks_title": "Na gode da ra'ayinka",
+    "thanks_desc": "An adana ra'ayinka. Za a daidaita shi da zarar an samu dama.",
+    "rate_native": "Yi ƙima a store",
+    "store_fallback": "Buɗe shafin store",
+    "manual_title": "Yi wa Ajiya Ta ƙima",
+    "manual_desc": "Faɗa mana ra'ayinka, sannan ka yi wa manhaja ƙima a store idan kana so.",
+    "error": "An kasa adana ra'ayinka yanzu.",
+    "stars_label": "Ƙima"
+  },
+  "suggestions": {
+    "dismiss": "Ɓoye shawarwari"
+  },
+  "time_picker": {
+    "select_time": "Zaɓi lokaci",
+    "hours": "Awa",
+    "minutes": "Mintuna"
+  },
+  "screen_guides": {
+    "badge": "Gano wannan allo",
+    "action_understood": "Na gane",
+    "section_can_do": "Abin da za ka iya yi",
+    "section_tip": "Shawara",
+    "dashboard": {
+      "title": "Gida",
+      "intro": "Allon gida yana nuna maka taƙaitaccen halin kuɗin ka na asusun da aka zaɓa.",
+      "items": [
+        "Duba ragowar kuɗi da ayyukan baya-bayan nan.",
+        "Bibiyar kasafin kuɗi da manufofi masu gudana.",
+        "Kai wa ga muhimman ayyuka cikin sauri."
+      ],
+      "tip": "Fara daga nan don duba halin kuɗinka kafin ƙara sabuwar ma'amala."
+    },
+    "transactions": {
+      "title": "Ma'amaloli",
+      "intro": "Wannan allo yana nuna kuɗin shiga da kuɗin fita na asusun da aka zaɓa.",
+      "items": [
+        "Duba jerin ma'amaloli.",
+        "Tace, nema ko tsara ma'amaloli.",
+        "Buɗe ma'amala don ganin cikakkun bayanai.",
+        "Ƙara sabuwar ma'amala."
+      ],
+      "tip": "Yi amfani da tacewa don samun wani kuɗin fita ko shiga cikin sauri."
+    },
+    "transaction_create": {
+      "title": "Sabuwar ma'amala",
+      "intro": "Ƙara kuɗin fita, kuɗin shiga ko dawowar kuɗi a nan.",
+      "items": [
+        "Zaɓi nau'in ma'amala.",
+        "Shigar da adadi, kwanan wata da rukuni.",
+        "Ƙara bayanin kula ko haɗe-haɗe idan ana bukata.",
+        "Ajiye ma'amalar a asusun da aka zaɓa."
+      ],
+      "tip": "Duba asusu da rukuni kafin adanawa."
+    },
+    "transaction_edit": {
+      "title": "Gyara ma'amala",
+      "intro": "Wannan allo yana ba ka damar gyara ma'amalar da ke akwai.",
+      "items": [
+        "Canja adadi, kwanan wata, rukuni ko bayanin kula.",
+        "Sabunta haɗe-haɗe idan an buƙata.",
+        "Ajiye canje-canje."
+      ],
+      "tip": "Gyara ma'amala a nan maimakon ƙirƙirar kwafi."
+    },
+    "transaction_details": {
+      "title": "Bayanin ma'amala",
+      "intro": "Duba duk bayanan ma'amala a nan.",
+      "items": [
+        "Duba adadi, kwanan wata, rukuni da asusu.",
+        "Karanta bayanin kula kuma buɗe haɗe-haɗe.",
+        "Gyara ko goge ma'amala idan an buƙata."
+      ],
+      "tip": "Duba bayanai kafin goge ma'amala."
+    },
+    "transfers": {
+      "title": "Canja wuri",
+      "intro": "Wannan allo yana nuna tarihin canja kuɗi tsakanin asusunka.",
+      "items": [
+        "Duba canja wurin da aka yi.",
+        "Ganin asusun tushe da wanda aka tura wa.",
+        "Ƙirƙiri sabon canja wuri."
+      ],
+      "tip": "Canja wuri yana motsa kuɗi tsakanin asusu, ba kashe kuɗi ba."
+    },
+    "transfer_create": {
+      "title": "Sabon canja wuri",
+      "intro": "Matsar da kuɗi daga wannan asusu zuwa wani.",
+      "items": [
+        "Zaɓi asusun tushe da asusun da za a tura wa.",
+        "Shigar da adadin da za a canja.",
+        "Yi amfani da farashin musaya idan kuɗaɗe sun bambanta.",
+        "Tabbatar da canja wurin."
+      ],
+      "tip": "Duba asusu da adadi sosai kafin tabbatarwa."
+    },
+    "budgets": {
+      "title": "Kasafin kuɗi",
+      "intro": "Kasafin kuɗi yana taimaka maka saita iyakar kashe kuɗi da bibiyar ci gaba.",
+      "items": [
+        "Ƙirƙiri kasafi don rukuni.",
+        "Saita adadi da lokaci.",
+        "Bibiyar kashe kuɗi da ragowar adadi.",
+        "Gyara ko duba kasafin da ke akwai."
+      ],
+      "tip": "Duba kasafin kuɗinka akai-akai don guje wa wuce gona da iri."
+    },
+    "budget_create": {
+      "title": "Sabon kasafi",
+      "intro": "Ƙirƙiri kasafi don sarrafa kashe kuɗi a rukuni.",
+      "items": [
+        "Zaɓi rukunin da ya dace.",
+        "Saita iyakar adadi.",
+        "Zaɓi lokacin kasafin.",
+        "Ajiye kasafin don fara bibiyarsa."
+      ],
+      "tip": "Saita adadi mai yiwuwa domin bibiyar ta kasance mai amfani."
+    },
+    "budget_edit": {
+      "title": "Gyara kasafi",
+      "intro": "Daidaita kasafin da ke akwai don ya dace da bukatunka.",
+      "items": [
+        "Canja rukuni, adadi ko lokaci.",
+        "Sabunta kasafi ba tare da rasa bibiyarsa ba.",
+        "Ajiye canje-canje."
+      ],
+      "tip": "Sabunta kasafi idan yadda kake kashe kuɗi ya canja."
+    },
+    "goals": {
+      "title": "Manufofin ajiya",
+      "intro": "Wannan allo yana taimaka maka tsara da bibiyar manufofin ajiyarka.",
+      "items": [
+        "Ƙirƙiri manufa da adadin da kake son kaiwa.",
+        "Bibiyar ci gaban kowane manufa.",
+        "Ƙara motsin ajiya.",
+        "Duba manufofin da ke gudana ko waɗanda aka kammala."
+      ],
+      "tip": "Manufa bayyananna tana sauƙaƙa ajiyar kuɗi akai-akai."
+    },
+    "saving_goal_create": {
+      "title": "Sabuwar manufa",
+      "intro": "Saita manufar ajiya domin ba kuɗinka manufa bayyananna.",
+      "items": [
+        "Sanya wa manufarka suna.",
+        "Saita adadin da kake son kaiwa.",
+        "Zaɓi bayanan da za su taimaka wajen bibiyarta.",
+        "Ajiye manufar."
+      ],
+      "tip": "Zaɓi adadi mai yiwuwa don ka kasance da ƙwazo."
+    },
+    "saving_goal_edit": {
+      "title": "Gyara manufa",
+      "intro": "Sabunta manufar ajiya da ke akwai.",
+      "items": [
+        "Canja suna ko adadin manufa.",
+        "Daidaita bayanan bibiyarta.",
+        "Ajiye canje-canje."
+      ],
+      "tip": "Gyara manufa idan fifikonka ko ƙarfin ajiyarka ya canja."
+    },
+    "accounts": {
+      "title": "Asusu",
+      "intro": "Sarrafa asusun da kake amfani da su a Ajiya Ta.",
+      "items": [
+        "Duba jerin asusunka.",
+        "Ƙirƙiri sabon asusu.",
+        "Gyara ko duba asusun da ke akwai.",
+        "Zaɓi asusun da kake aiki da shi yanzu."
+      ],
+      "tip": "Raba asusun sirri, iyali da kasuwanci don bibiyar kuɗi ta fi bayyana."
+    },
+    "categories": {
+      "title": "Rukuni",
+      "intro": "Rukuni suna tsara kuɗin fita, kuɗin shiga da sauran motsi.",
+      "items": [
+        "Duba rukunan da ake da su.",
+        "Ƙirƙiri rukuni da ya dace da bukatunka.",
+        "Gyara rukuni da ke akwai.",
+        "Yi amfani da rukuni a kasafi da kididdiga."
+      ],
+      "tip": "Rukuni masu sauƙi kuma daidai suna sa rahotanni su fi sauƙin fahimta."
+    },
+    "stats": {
+      "title": "Tarihi da kididdiga",
+      "intro": "Bincika kuɗinka ta tarihin ma'amaloli da jadawali.",
+      "items": [
+        "Duba kuɗin shiga da fita bisa lokaci.",
+        "Kwatanta rukuni da yadda adadi ke canzawa.",
+        "Gane inda kuɗinka yake tafiya."
+      ],
+      "tip": "Yi amfani da kididdiga don gyara kasafi da halayenka."
+    },
+    "settings": {
+      "title": "Saituna",
+      "intro": "Daidaita Ajiya Ta kuma sarrafa muhimman zaɓuɓɓukan asusunka.",
+      "items": [
+        "Gyara bayanin martaba da zaɓuɓɓukan manhaja.",
+        "Sarrafa harshe, jigo da tsaro.",
+        "Shiga ajiyar bayanai, sanarwa da kayan aiki.",
+        "Duba bayanan manhaja."
+      ],
+      "tip": "Ƙauki lokaci ka saita harshe, tsaro da ajiyar bayanai."
+    },
+    "restore_points": {
+      "title": "Ajiya da maidowa",
+      "intro": "Wannan allo yana taimaka maka kare bayanan gida da dawo da su idan an buƙata.",
+      "items": [
+        "Ƙirƙiri wurin dawowa na gida ko na gajimare.",
+        "Kunna ajiyar atomatik bisa Mitar da ka zaɓa.",
+        "Shigo, fitar ko maido wurin dawowa da ke akwai.",
+        "Duba halin ajiyar atomatik."
+      ],
+      "tip": "Ƙirƙiri ajiya kafin wani muhimmin aiki ko kafin canjin waya."
+    },
+    "currency_converter": {
+      "title": "Mai canja kuɗi",
+      "intro": "Canja adadi daga kuɗi ɗaya zuwa wani cikin sauri.",
+      "items": [
+        "Zaɓi kuɗin asali da kuɗin da ake son canjawa zuwa gare shi.",
+        "Shigar da adadin da za a canja.",
+        "Duba sakamakon bisa farashin da ake da shi."
+      ],
+      "tip": "Duba farashin da aka yi amfani da shi kafin tabbatar da canja kuɗi."
+    },
+    "calculator": {
+      "title": "Kalkuleta",
+      "intro": "Kayan aiki mai sauri don lissafi ba tare da barin manhaja ba.",
+      "items": [
+        "Yi lissafi masu sauƙi.",
+        "Duba adadi kafin ajiye shi.",
+        "Ajiye lokaci yayin shigar da bayanai."
+      ],
+      "tip": "Yi amfani da kalkuleta don tabbatar da jimla kafin ma'amala."
+    },
+    "receipt_scanner": {
+      "title": "Na'urar duba rasiti",
+      "intro": "Duba rasiti don taimakawa wajen cike ma'amala da sauri.",
+      "items": [
+        "Ƙauki ko shigo hoton rasiti.",
+        "Ciro bayanai masu amfani daga rasiti.",
+        "Duba kuma cika filaye kafin adanawa."
+      ],
+      "tip": "Koyaushe duba adadin da aka gano kafin ajiye ma'amala."
+    },
+    "export_data": {
+      "title": "Fitarwa",
+      "intro": "Fitar da bayananka don adanawa ko rabawa a wajen manhaja.",
+      "items": [
+        "Zaɓi nau'in fitarwa da ake da shi.",
+        "Ƙirƙiri fayil daga bayananka.",
+        "Raba ko ajiye fayil ɗin da aka fitar."
+      ],
+      "tip": "Ajiye fayilolin da aka fitar a wuri mai aminci."
+    },
+    "about": {
+      "title": "Game da app",
+      "intro": "Samun bayanai masu amfani game da Ajiya Ta a nan.",
+      "items": [
+        "Duba bayanan manhaja.",
+        "Shiga hanyoyin haɗi masu amfani da tallafi.",
+        "Duba bayanin sigar manhaja."
+      ],
+      "tip": "Wannan shafi yana da amfani idan kana son tuntuɓar tallafi ko duba sigar da aka girka."
+    },
+    "profile_config": {
+      "title": "Bayanin martaba da saiti",
+      "intro": "Wannan allo yana taimaka maka saita ainihin bayanan martabarka.",
+      "items": [
+        "Sabunta bayanan martaba.",
+        "Saita zaɓuɓɓukan farko masu amfani.",
+        "Shirya manhaja yadda kake amfani da ita."
+      ],
+      "tip": "Bayanin martaba da aka saita da kyau yana sa amfani ya fi dacewa da kai."
+    }
   }
 }

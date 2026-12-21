@@ -13,6 +13,7 @@ import { fr } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 import { ActivityIndicator, FlatList, Modal, TouchableOpacity, View } from "react-native";
 
 const CURRENCY_NAMES: Record<string, { name: string; flag: string }> = {
@@ -157,9 +158,11 @@ export default function CurrencyConverter() {
   const renderKey = (key: string) => (
     <TouchableOpacity
       key={key}
+      accessibilityRole="button"
+      accessibilityLabel={key}
       style={{
         flex: 1,
-        aspectRatio: 1.5,
+        height: 52,
         justifyContent: "center",
         alignItems: "center",
         backgroundColor: theme.colors.card,
@@ -170,9 +173,9 @@ export default function CurrencyConverter() {
       }}
       onPress={() => handleKeyPress(key)}
     >
-      <ThemedText style={{ fontSize: 24, fontWeight: "600" }}>
+      <ThemedText style={{ fontSize: 20, fontWeight: "600" }}>
         {key === "DEL" ? (
-          <Ionicons name="backspace-outline" size={24} color={theme.colors.foreground} />
+          <Ionicons name="backspace-outline" size={20} color={theme.colors.foreground} />
         ) : (
           key
         )}
@@ -182,6 +185,7 @@ export default function CurrencyConverter() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="currency_converter" />
       {/* Header */}
       <ThemedView
         style={{
@@ -494,17 +498,19 @@ export default function CurrencyConverter() {
           />
         </View>
 
-        {/* Keyboard */}
-        <View style={{ flex: 1, justifyContent: "flex-end", paddingBottom: theme.spacing.md }}>
+        {/* Keyboard (compact: fixed row heights so the pad never overflows) */}
+        <View style={{ flex: 1, justifyContent: "flex-end", paddingBottom: theme.spacing.sm }}>
           <View style={{ flexDirection: "row" }}>{["7", "8", "9"].map(renderKey)}</View>
           <View style={{ flexDirection: "row" }}>{["4", "5", "6"].map(renderKey)}</View>
           <View style={{ flexDirection: "row" }}>{["1", "2", "3"].map(renderKey)}</View>
           <View style={{ flexDirection: "row" }}>{["C", "0", "."].map(renderKey)}</View>
           <View style={{ flexDirection: "row", marginTop: 2 }}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="DEL"
               style={{
                 flex: 1,
-                aspectRatio: 3,
+                height: 44,
                 justifyContent: "center",
                 alignItems: "center",
                 backgroundColor: theme.colors.destructive,
@@ -513,7 +519,7 @@ export default function CurrencyConverter() {
               }}
               onPress={() => handleKeyPress("DEL")}
             >
-              <Ionicons name="backspace-outline" size={28} color="#fff" />
+              <Ionicons name="backspace-outline" size={22} color="#fff" />
             </TouchableOpacity>
           </View>
         </View>

@@ -3,6 +3,7 @@ import { lightTheme } from "@/constants/theme";
 import { useTheme } from "@/contexts/theme-context";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 // import { useTheme } from '@/constants/theme';
 
 // Types for Tabs component
@@ -82,6 +83,7 @@ export const TabsList = ({ children, className = "" }: TabsListProps) => {
   return (
     <View
       style={[styles.tabsList, { backgroundColor: theme.colors.secondary }]}
+      accessibilityRole="tablist"
       className={className}
     >
       {children}
@@ -106,6 +108,7 @@ export const TabsTrigger = ({
   const { activeTab, setActiveTab, registerTab } = useTabs()!;
   const { theme } = useTheme();
   const isActive = activeTab === value;
+  const reducedMotion = useReducedMotion();
   const [anim] = useState(new Animated.Value(isActive ? 1 : 0));
 
   // Register tab on mount
@@ -113,15 +116,19 @@ export const TabsTrigger = ({
     registerTab(value);
   }, [value]);
 
-  // Animate when active state changes
+  // Animate when active state changes (snap when reduce-motion is on)
   useEffect(() => {
+    if (reducedMotion) {
+      anim.setValue(isActive ? 1 : 0);
+      return;
+    }
     Animated.spring(anim, {
       toValue: isActive ? 1 : 0,
       useNativeDriver: false,
       friction: 8,
       tension: 50,
     }).start();
-  }, [isActive]);
+  }, [isActive, reducedMotion]);
 
   const handlePress = () => {
     if (!disabled) {
@@ -135,6 +142,8 @@ export const TabsTrigger = ({
     <Pressable
       onPress={handlePress}
       disabled={disabled}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: isActive, disabled }}
       style={[styles.tabTrigger, disabled && { opacity: 0.5 }]}
       className={className}
     >
@@ -206,6 +215,7 @@ const createStyles = (theme: typeof lightTheme) =>
     },
     tabTrigger: {
       flex: 1,
+      minHeight: 44,
       alignItems: "center",
       justifyContent: "center",
       paddingVertical: theme.spacing.sm,

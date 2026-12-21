@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ajiya_widget_summary_label">Ajiya Ta · Financial summary</string>
+  <string name="ajiya_widget_summary_description">Selected account balance and total wealth. Amounts stay hidden until you enable them in Settings → Privacy.</string>
+  <string name="ajiya_widget_budget_label">Ajiya Ta · Main budget</string>
+  <string name="ajiya_widget_budget_description">Most-used active budget with progress. Amounts stay hidden until you enable them in Settings → Privacy.</string>
+</resources>

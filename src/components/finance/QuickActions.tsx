@@ -1,6 +1,7 @@
 import React from "react";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/theme-context";
+import { useAdmin } from "@/contexts/admin-context";
 import { ActionsGrid, ActionItem } from "@/components/ui/actions-grid";
 import { useTranslation } from "react-i18next";
 
@@ -22,6 +23,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   const { t } = useTranslation();
   const { theme } = useTheme();
   const router = useRouter();
+  const { isAdmin } = useAdmin();
 
   const defaultActions: ActionItem[] = [
     {
@@ -103,7 +105,27 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       color: theme.financialColors.categories,
       backgroundColor: theme.financialColors.categories + "25",
       onPress: () => router.push("/categories"),
-    }
+    },
+    {
+      id: "restore-points",
+      label: t("app_management.restore_points_short"),
+      icon: "archive-outline",
+      color: "#0EA5E9",
+      backgroundColor: "#0EA5E925",
+      onPress: () => router.push("/restore-points" as any),
+    },
+    ...(isAdmin
+      ? [
+          {
+            id: "admin",
+            label: t("app_management.admin_title"),
+            icon: "shield-checkmark-outline",
+            color: "#7C3AED",
+            backgroundColor: "#7C3AED25",
+            onPress: () => router.push("/admin" as any),
+          } as ActionItem,
+        ]
+      : []),
   ];
 
   const actions = customActions || defaultActions;

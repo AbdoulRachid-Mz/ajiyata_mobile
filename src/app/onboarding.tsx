@@ -1,387 +1,490 @@
 // src/app/onboarding.tsx
+// Short, capability-driven onboarding. Skip and finish both mark the slides
+// as seen and hand off to first-account setup (guest/local mode or auth).
 
-import React, { useRef, useState, useCallback } from "react";
-import { View, TouchableOpacity, Dimensions, StyleSheet, Platform } from "react-native";
+import React, { useCallback, useRef, useState } from "react";
+import { View, TouchableOpacity, Dimensions, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import Animated, {
-  useSharedValue,
+  Extrapolation,
+  interpolate,
+  runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
-  withSpring,
-  withTiming,
-  interpolate,
-  Extrapolate,
-  runOnJS,
-  useDerivedValue,
+  useSharedValue,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-
-// Hooks et contextes
-import { useTheme } from "@/contexts/theme-context";
-import { backIconName, forwardIconName } from "@/lib/rtl";
-
-// Composants UI
-import ThemedSafeAreaView from "@/components/ui/safe-area-view";
-import ThemedText from "@/components/ui/text";
-
-// Constantes
-import { ONBOARDING_SLIDES } from "@/constants/onboarding-slides";
-
-// i18n
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+import { useTheme } from "@/contexts/theme-context";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { useLanguage } from "@/hooks/use-language";
+import { backIconName, forwardIconName, isRTLLayout } from "@/lib/rtl";
+import {
+  getDeviceLanguage,
+  LANGUAGE_FLAGS,
+  LANGUAGE_NAMES,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from "@/configs/i18n";
+import ThemedSafeAreaView from "@/components/ui/safe-area-view";
+import ThemedText from "@/components/ui/text";
+import Button from "@/components/ui/button";
+import {
+  ONBOARDING_SLIDES,
+  ONBOARDING_SLIDES_SEEN_KEY,
+  resolveOnboardingExitRoute,
+} from "@/features/onboarding/onboarding-flow";
 
-// Composant de pagination
-const Pagination = ({
-  length,
-  activeIndex,
-  theme,
-}: {
-  length: number;
-  activeIndex: number;
-  theme: any;
-}) => {
-  return (
-    <View style={styles.paginationContainer}>
-      {Array.from({ length }).map((_, index) => (
-        <View
-          key={index}
-          style={[
-            styles.paginationDot,
-            {
-              backgroundColor: index === activeIndex ? theme.colors.primary : theme.colors.border,
-              width: index === activeIndex ? 24 : 8,
-            },
-          ]}
-        />
-      ))}
-    </View>
-  );
-};
-
-// Composant de bouton "Suivant" avec animation
-const NextButton = ({
-  onPress,
-  isLastSlide,
-  theme,
-}: {
-  onPress: () => void;
-  isLastSlide: boolean;
-  theme: any;
-}) => {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[
-        styles.nextButton,
-        {
-          backgroundColor: isLastSlide ? theme.financialColors.income : theme.colors.primary,
-        },
-      ]}
-      activeOpacity={0.8}
-    >
-      <Ionicons
-        name={isLastSlide ? "checkmark-outline" : (forwardIconName() as any)}
-        size={24}
-        color="#FFFFFF"
-      />
-    </TouchableOpacity>
-  );
-};
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 export default function Onboarding() {
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const router: any = useRouter();
-
+  const { currentLanguage, changeLanguage } = useLanguage();
+  const router = useRouter();
+  const reducedMotion = useReducedMotion();
   const scrollRef = useRef<Animated.ScrollView>(null);
+  const [step, setStep] = useState<"language" | "slides">("language");
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(false);
-
-  // Valeurs partagées pour les animations
+  const [finishing, setFinishing] = useState(false);
+  const [deviceLanguage] = useState<SupportedLanguage>(() => getDeviceLanguage());
   const scrollX = useSharedValue(0);
-  const isLastSlide = currentIndex === ONBOARDING_SLIDES.length - 1;
+  const slideCount = ONBOARDING_SLIDES.length;
+  const isLastSlide = currentIndex === slideCount - 1;
 
-  // Gestionnaire du scroll
+  const handleSelectLanguage = useCallback(
+    (lang: SupportedLanguage) => {
+      if (lang === currentLanguage) return;
+      // Applies i18n + persists the choice immediately; the grid and all
+      // onboarding labels re-render in the selected language right away.
+      void changeLanguage(lang);
+    },
+    [changeLanguage, currentLanguage]
+  );
+
+  const finishOnboarding = useCallback(async () => {
+    if (finishing) return;
+    setFinishing(true);
+    try {
+      await AsyncStorage.setItem(ONBOARDING_SLIDES_SEEN_KEY, "true");
+      router.replace(resolveOnboardingExitRoute() as any);
+    } catch (error) {
+      console.error("Onboarding completion failed:", error);
+      setFinishing(false);
+    }
+  }, [finishing, router]);
+
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollX.value = event.contentOffset.x;
     },
     onMomentumEnd: (event) => {
-      const index = Math.round(event.contentOffset.x / SCREEN_WIDTH);
-      runOnJS(setCurrentIndex)(index);
+      const index = Math.round(Math.abs(event.contentOffset.x) / SCREEN_WIDTH);
+      runOnJS(setCurrentIndex)(Math.max(0, Math.min(slideCount - 1, index)));
     },
   });
 
-  // Navigation vers la slide suivante
-  const goToNextSlide = useCallback(() => {
+  const goToIndex = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(slideCount - 1, index));
+      scrollRef.current?.scrollTo({ x: clamped * SCREEN_WIDTH, animated: !reducedMotion });
+      setCurrentIndex(clamped);
+    },
+    [reducedMotion, slideCount]
+  );
+
+  const goNext = useCallback(() => {
     if (isLastSlide) {
-      // Dernière slide -> aller à l'étape de configuration
-      handleStart();
+      void finishOnboarding();
       return;
     }
+    goToIndex(currentIndex + 1);
+  }, [currentIndex, finishOnboarding, goToIndex, isLastSlide]);
 
-    const nextIndex = currentIndex + 1;
-    scrollRef.current?.scrollTo({
-      x: nextIndex * SCREEN_WIDTH,
-      animated: true,
-    });
-    setCurrentIndex(nextIndex);
-  }, [currentIndex, isLastSlide]);
-
-  // Navigation vers la slide précédente
-  const goToPreviousSlide = useCallback(() => {
-    if (currentIndex === 0) return;
-    const prevIndex = currentIndex - 1;
-    scrollRef.current?.scrollTo({
-      x: prevIndex * SCREEN_WIDTH,
-      animated: true,
-    });
-    setCurrentIndex(prevIndex);
-  }, [currentIndex]);
-
-  // Démarrage de l'application
-  const handleStart = async () => {
-    try {
-      setLoading(true);
-      // Rediriger vers la page de configuration
-      router.push("/onboarding-config");
-    } catch (error) {
-      console.error("Onboarding error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Rendu d'une slide
-  const renderSlide = (slide: (typeof ONBOARDING_SLIDES)[0], index: number) => {
-    // Animations d'entrée/sortie
-    const inputRange = [
-      (index - 1) * SCREEN_WIDTH,
-      index * SCREEN_WIDTH,
-      (index + 1) * SCREEN_WIDTH,
-    ];
-
-    const imageScale = useDerivedValue(() => {
-      return interpolate(scrollX.value, inputRange, [0.6, 1, 0.6], Extrapolate.CLAMP);
-    });
-
-    const imageTranslateY = useDerivedValue(() => {
-      return interpolate(scrollX.value, inputRange, [40, 0, 40], Extrapolate.CLAMP);
-    });
-
-    const titleOpacity = useDerivedValue(() => {
-      return interpolate(scrollX.value, inputRange, [0.3, 1, 0.3], Extrapolate.CLAMP);
-    });
-
-    const titleTranslateY = useDerivedValue(() => {
-      return interpolate(scrollX.value, inputRange, [30, 0, 30], Extrapolate.CLAMP);
-    });
-
-    const imageAnimatedStyle = useAnimatedStyle(() => ({
-      transform: [{ scale: imageScale.value }, { translateY: imageTranslateY.value }],
-    }));
-
-    const titleAnimatedStyle = useAnimatedStyle(() => ({
-      opacity: titleOpacity.value,
-      transform: [{ translateY: titleTranslateY.value }],
-    }));
-
-    const isActive = index === currentIndex;
-
-    return (
-      <View key={slide.id} style={[styles.slide, { width: SCREEN_WIDTH }]}>
-        {/* Arrière-plan avec gradient */}
-        <LinearGradient
-          colors={[slide.color + "20", slide.color + "05"]}
-          style={styles.backgroundGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        />
-
-        {/* Illustration */}
-        <Animated.View style={[styles.illustrationContainer, imageAnimatedStyle]}>
-          <View
-            style={[
-              styles.illustrationCircle,
-              {
-                backgroundColor: slide.color + "15",
-                borderColor: slide.color + "30",
-              },
-            ]}
-          >
-            <Ionicons
-              name={slide.icon as any}
-              size={80}
-              color={slide.color}
-              style={styles.illustrationIcon}
-            />
-          </View>
-        </Animated.View>
-
-        {/* Texte - Utiliser les traductions */}
-        <Animated.View style={[styles.textContainer, titleAnimatedStyle]}>
-          <ThemedText variant="3xl" weight="bold" style={[styles.title, { color: slide.color }]}>
-            {t(`onboarding.${slide.id}.title`)}
-          </ThemedText>
-
-          <ThemedText variant="lg" color="mutedForeground" style={styles.description}>
-            {t(`onboarding.${slide.id}.description`)}
-          </ThemedText>
-        </Animated.View>
-      </View>
-    );
-  };
+  const goBack = useCallback(() => {
+    if (currentIndex > 0) goToIndex(currentIndex - 1);
+  }, [currentIndex, goToIndex]);
 
   return (
-    <ThemedSafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {/* Skip button */}
-      <TouchableOpacity style={styles.skipButton} onPress={() => router.push("/onboarding-config")}>
-        <ThemedText variant="sm" color="mutedForeground">
-          {t("common.skip")}
-        </ThemedText>
-      </TouchableOpacity>
-
-      {/* ScrollView des slides */}
-      <Animated.ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        style={styles.scrollView}
+    <ThemedSafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          paddingHorizontal: theme.spacing.lg,
+          paddingTop: theme.spacing.sm,
+        }}
       >
-        {ONBOARDING_SLIDES.map((slide, index) => renderSlide(slide, index))}
-      </Animated.ScrollView>
-
-      {/* Footer avec pagination et boutons */}
-      <View style={styles.footer}>
-        <Pagination length={ONBOARDING_SLIDES.length} activeIndex={currentIndex} theme={theme} />
-
-        <View style={styles.footerButtons}>
-          {currentIndex > 0 && (
-            <TouchableOpacity
-              style={[styles.prevButton, { borderColor: theme.colors.border }]}
-              onPress={goToPreviousSlide}
-            >
-              <Ionicons name={backIconName() as any} size={20} color={theme.colors.foreground} />
-            </TouchableOpacity>
-          )}
-
-          <NextButton onPress={goToNextSlide} isLastSlide={isLastSlide} theme={theme} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 15,
+              backgroundColor: theme.colors.primary,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ionicons name="wallet-outline" size={17} color="#FFFFFF" />
+          </View>
+          <ThemedText variant="base" weight="bold">
+            Ajiya Ta
+          </ThemedText>
         </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.skip")}
+          disabled={finishing}
+          onPress={() => void finishOnboarding()}
+          style={{ paddingHorizontal: 10, paddingVertical: 8 }}
+        >
+          <ThemedText variant="sm" weight="semibold" color="mutedForeground">
+            {t("common.skip")}
+          </ThemedText>
+        </TouchableOpacity>
+      </View>
+
+      {step === "language" ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: "center",
+            paddingHorizontal: theme.spacing.lg,
+            paddingVertical: theme.spacing.lg,
+            gap: theme.spacing.lg,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={{ alignItems: "center", gap: theme.spacing.sm }}>
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 32,
+                backgroundColor: theme.colors.primary + "18",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons name="language-outline" size={32} color={theme.colors.primary} />
+            </View>
+            <ThemedText
+              variant="3xl"
+              weight="bold"
+              accessibilityRole="header"
+              style={{ textAlign: "center", lineHeight: 36 }}
+            >
+              {t("onboarding.language.title")}
+            </ThemedText>
+            <ThemedText
+              variant="lg"
+              color="mutedForeground"
+              style={{ textAlign: "center", lineHeight: 26 }}
+            >
+              {t("onboarding.language.description")}
+            </ThemedText>
+          </View>
+
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              rowGap: theme.spacing.sm,
+            }}
+          >
+            {SUPPORTED_LANGUAGES.map((lang) => {
+              const isSelected = lang === currentLanguage;
+              const isDeviceLanguage = lang === deviceLanguage;
+              return (
+                <TouchableOpacity
+                  key={lang}
+                  accessibilityRole="button"
+                  accessibilityLabel={LANGUAGE_NAMES[lang]}
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => handleSelectLanguage(lang)}
+                  style={{
+                    width: "48%",
+                    minHeight: 84,
+                    padding: theme.spacing.md,
+                    borderRadius: theme.borderRadius.lg,
+                    borderWidth: isSelected ? 2 : 1,
+                    borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                    backgroundColor: isSelected ? theme.colors.primary + "14" : theme.colors.card,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: theme.spacing.sm,
+                  }}
+                >
+                  <ThemedText style={{ fontSize: 28 }}>{LANGUAGE_FLAGS[lang]}</ThemedText>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <ThemedText weight={isSelected ? "bold" : "semibold"} numberOfLines={1}>
+                      {LANGUAGE_NAMES[lang]}
+                    </ThemedText>
+                    {isSelected ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={14}
+                          color={theme.colors.primary}
+                          accessible={false}
+                        />
+                        <ThemedText
+                          variant="xs"
+                          weight="semibold"
+                          style={{ color: theme.colors.primary }}
+                          numberOfLines={1}
+                        >
+                          {t("onboarding.language.selected")}
+                        </ThemedText>
+                      </View>
+                    ) : isDeviceLanguage ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                        <Ionicons
+                          name="phone-portrait-outline"
+                          size={13}
+                          color={theme.colors.mutedForeground}
+                          accessible={false}
+                        />
+                        <ThemedText variant="xs" color="mutedForeground" numberOfLines={1}>
+                          {t("onboarding.language.phone_default")}
+                        </ThemedText>
+                      </View>
+                    ) : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </ScrollView>
+      ) : (
+        <Animated.ScrollView
+          ref={scrollRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
+          style={{ flex: 1 }}
+        >
+          {ONBOARDING_SLIDES.map((slide, index) => {
+            const input = [
+              (index - 1) * SCREEN_WIDTH,
+              index * SCREEN_WIDTH,
+              (index + 1) * SCREEN_WIDTH,
+            ];
+            const illustrationStyle = useAnimatedStyle(() => {
+              if (reducedMotion) return { opacity: 1, transform: [{ scale: 1 }] };
+              return {
+                opacity: interpolate(scrollX.value, input, [0.35, 1, 0.35], Extrapolation.CLAMP),
+                transform: [
+                  {
+                    scale: interpolate(scrollX.value, input, [0.82, 1, 0.82], Extrapolation.CLAMP),
+                  },
+                ],
+              };
+            });
+            const textStyle = useAnimatedStyle(() => {
+              if (reducedMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
+              return {
+                opacity: interpolate(scrollX.value, input, [0.2, 1, 0.2], Extrapolation.CLAMP),
+                transform: [
+                  {
+                    translateY: interpolate(scrollX.value, input, [24, 0, 24], Extrapolation.CLAMP),
+                  },
+                ],
+              };
+            });
+            return (
+              <View
+                key={slide.id}
+                style={{
+                  width: SCREEN_WIDTH,
+                  paddingHorizontal: theme.spacing.xl,
+                  justifyContent: "center",
+                  alignItems: "center",
+                  gap: theme.spacing.xl,
+                }}
+              >
+                <Animated.View style={[{ width: "100%", alignItems: "center" }, illustrationStyle]}>
+                  <LinearGradient
+                    colors={[slide.accent + "26", slide.accent + "05"]}
+                    style={{
+                      width: 228,
+                      height: 228,
+                      borderRadius: 114,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderWidth: 1,
+                      borderColor: slide.accent + "33",
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 132,
+                        height: 132,
+                        borderRadius: 66,
+                        backgroundColor: slide.accent + "22",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Ionicons name={slide.icon as any} size={68} color={slide.accent} />
+                    </View>
+                  </LinearGradient>
+                </Animated.View>
+
+                <Animated.View
+                  style={[
+                    { width: "100%", alignItems: "center", gap: theme.spacing.md },
+                    textStyle,
+                  ]}
+                >
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: theme.borderRadius.full,
+                      backgroundColor: slide.accent + "18",
+                    }}
+                  >
+                    <ThemedText variant="xs" weight="bold" style={{ color: slide.accent }}>
+                      {String(index + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}
+                    </ThemedText>
+                  </View>
+                  <ThemedText
+                    variant="3xl"
+                    weight="bold"
+                    style={{ textAlign: "center", lineHeight: 36 }}
+                  >
+                    {t(`onboarding.${slide.id}.title`)}
+                  </ThemedText>
+                  <ThemedText
+                    variant="lg"
+                    color="mutedForeground"
+                    style={{ textAlign: "center", lineHeight: 26 }}
+                  >
+                    {t(`onboarding.${slide.id}.description`)}
+                  </ThemedText>
+                </Animated.View>
+              </View>
+            );
+          })}
+        </Animated.ScrollView>
+      )}
+
+      <View
+        style={{
+          paddingHorizontal: theme.spacing.xl,
+          paddingBottom: theme.spacing.lg,
+          gap: theme.spacing.md,
+        }}
+      >
+        {step === "language" ? (
+          <>
+            <Button
+              isFullWidth
+              disabled={finishing}
+              onPress={() => setStep("slides")}
+              style={{ borderRadius: theme.borderRadius.full, height: 52 }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <ThemedText weight="bold" style={{ color: theme.colors.primaryForeground }}>
+                  {t("onboarding.language.cta_continue")}
+                </ThemedText>
+                <Ionicons
+                  name={forwardIconName() as any}
+                  size={19}
+                  color={theme.colors.primaryForeground}
+                />
+              </View>
+            </Button>
+            <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>
+              {t("onboarding.language.hint")}
+            </ThemedText>
+          </>
+        ) : (
+          <>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              {ONBOARDING_SLIDES.map((slide, index) => (
+                <View
+                  key={slide.id}
+                  style={{
+                    width: index === currentIndex ? 26 : 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor:
+                      index === currentIndex ? theme.colors.primary : theme.colors.border,
+                  }}
+                />
+              ))}
+            </View>
+
+            <View style={{ flexDirection: "row", gap: theme.spacing.sm, alignItems: "center" }}>
+              {currentIndex > 0 ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.back")}
+                  onPress={goBack}
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 26,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderWidth: 1,
+                    borderColor: theme.colors.border,
+                    backgroundColor: theme.colors.card,
+                  }}
+                >
+                  <Ionicons
+                    name={(isRTLLayout() ? forwardIconName() : backIconName()) as any}
+                    size={22}
+                    color={theme.colors.foreground}
+                  />
+                </TouchableOpacity>
+              ) : null}
+              <View style={{ flex: 1 }}>
+                <Button
+                  isFullWidth
+                  loading={finishing}
+                  disabled={finishing}
+                  onPress={goNext}
+                  style={{ borderRadius: theme.borderRadius.full, height: 52 }}
+                >
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <ThemedText weight="bold" style={{ color: theme.colors.primaryForeground }}>
+                      {isLastSlide ? t("onboarding.cta_start") : t("onboarding.cta_next")}
+                    </ThemedText>
+                    <Ionicons
+                      name={(isLastSlide ? "checkmark" : forwardIconName()) as any}
+                      size={19}
+                      color={theme.colors.primaryForeground}
+                    />
+                  </View>
+                </Button>
+              </View>
+            </View>
+
+            <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>
+              {t("onboarding.footer_hint")}
+            </ThemedText>
+          </>
+        )}
       </View>
     </ThemedSafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  slide: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 32,
-  },
-  backgroundGradient: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  skipButton: {
-    position: "absolute",
-    top: Platform.OS === "ios" ? 60 : 40,
-    right: 24,
-    zIndex: 10,
-    padding: 8,
-  },
-  illustrationContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 40,
-  },
-  illustrationCircle: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 4,
-  },
-  illustrationIcon: {
-    marginLeft: 4,
-  },
-  textContainer: {
-    alignItems: "center",
-    maxWidth: 340,
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: 12,
-    letterSpacing: -0.5,
-  },
-  description: {
-    textAlign: "center",
-    lineHeight: 26,
-    opacity: 0.8,
-  },
-  footer: {
-    paddingHorizontal: 32,
-    paddingBottom: Platform.OS === "ios" ? 40 : 24,
-    paddingTop: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  paginationContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  paginationDot: {
-    height: 8,
-    borderRadius: 4,
-    transitionDuration: "300ms",
-  },
-  footerButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  prevButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nextButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 8,
-      },
-    }),
-  },
-});

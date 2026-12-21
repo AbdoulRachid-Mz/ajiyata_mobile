@@ -40,9 +40,20 @@ export function EmptyState({
           marginBottom: theme.spacing.xs,
         }}
       >
-        <Ionicons name={icon} size={28} color={theme.colors.mutedForeground} />
+        <Ionicons
+          name={icon}
+          size={28}
+          color={theme.colors.mutedForeground}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
       </View>
-      <ThemedText variant="base" weight="bold" style={{ textAlign: "center" }}>
+      <ThemedText
+        variant="base"
+        weight="bold"
+        style={{ textAlign: "center" }}
+        accessibilityRole="header"
+      >
         {title}
       </ThemedText>
       {description ? (
@@ -70,7 +81,11 @@ export function LoadingState({ label }: { label?: string }) {
         gap: theme.spacing.sm,
       }}
     >
-      <ActivityIndicator size="large" color={theme.colors.primary} />
+      <ActivityIndicator
+        size="large"
+        color={theme.colors.primary}
+        accessibilityLabel={label}
+      />
       {label ? (
         <ThemedText variant="sm" color="mutedForeground">
           {label}
@@ -95,6 +110,7 @@ export function ErrorState({
   return (
     <Card
       variant="outlined"
+      accessibilityLabel={title}
       style={{
         padding: theme.spacing.xl,
         alignItems: "center",
@@ -102,8 +118,20 @@ export function ErrorState({
         borderColor: theme.colors.destructive + "55",
       }}
     >
-      <Ionicons name="alert-circle-outline" size={36} color={theme.colors.destructive} />
-      <ThemedText variant="base" weight="bold" style={{ textAlign: "center" }}>
+      <Ionicons
+        name="alert-circle-outline"
+        size={36}
+        color={theme.colors.destructive}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+      <ThemedText
+        variant="base"
+        weight="bold"
+        style={{ textAlign: "center" }}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+      >
         {title}
       </ThemedText>
       {description ? (

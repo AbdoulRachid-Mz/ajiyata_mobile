@@ -1,6 +1,6 @@
 // src/app/(tabs)/transactions.tsx
 
-import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/theme-context";
 import SafeAreaView from "@/components/ui/safe-area-view";
@@ -32,9 +32,15 @@ import {
   transactionIntelligence,
   TransactionInsight,
 } from "@/services/transaction-intelligence.service";
+import {
+  getSuggestionUiState,
+  loadSuggestionsOncePerSession,
+  setSuggestionDismissed,
+} from "@/features/suggestions/session-cache";
 import Toast from "react-native-toast-message";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function TransactionsScreen() {
   const { t } = useTranslation();
@@ -61,22 +67,37 @@ export default function TransactionsScreen() {
   // États pour les insights
   const [insights, setInsights] = useState<TransactionInsight[]>([]);
   const [showInsights, setShowInsights] = useState(true);
-  const [isLoadingInsights, setIsLoadingInsights] = useState(false);
+  const [, setIsLoadingInsights] = useState(false);
 
-  // Charger les insights
+  // Charger les insights (une seule fois par session et par compte)
   const loadInsights = useCallback(async () => {
     if (!accountId) return;
+    const ui = getSuggestionUiState(accountId, "transactions");
+    if (ui.dismissed) {
+      setInsights([]);
+      setShowInsights(false);
+      return;
+    }
     setIsLoadingInsights(true);
     try {
-      const result = await transactionIntelligence.generateInsights(accountId);
-      setInsights(result);
-      setShowInsights(result.length > 0);
-      console.log(`📊 Insights chargés: ${result.length}`);
+      const entry = await loadSuggestionsOncePerSession<TransactionInsight>(
+        accountId,
+        "transactions",
+        () => transactionIntelligence.generateInsights(accountId)
+      );
+      const currentUi = getSuggestionUiState(accountId, "transactions");
+      setInsights(entry.data);
+      setShowInsights(entry.data.length > 0 && !currentUi.dismissed);
     } catch (error) {
       console.error("Error loading insights:", error);
     } finally {
       setIsLoadingInsights(false);
     }
+  }, [accountId]);
+
+  const dismissInsights = useCallback(() => {
+    if (accountId) setSuggestionDismissed(accountId, "transactions", true);
+    setShowInsights(false);
   }, [accountId]);
 
   // Charger les insights au montage
@@ -316,6 +337,7 @@ export default function TransactionsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transactions" />
       <ThemedView style={{ flex: 1 }}>
         {/* Header */}
         <ThemedView
@@ -458,7 +480,10 @@ export default function TransactionsScreen() {
               <ThemedText variant="sm" weight="bold" style={{ color: theme.colors.primary }}>
                 💡 {t("transactions.insights")}
               </ThemedText>
-              <TouchableOpacity onPress={() => setShowInsights(false)}>
+              <TouchableOpacity
+                onPress={dismissInsights}
+                accessibilityLabel={t("suggestions.dismiss")}
+              >
                 <Ionicons name="close" size={20} color={theme.colors.mutedForeground} />
               </TouchableOpacity>
             </View>
@@ -466,7 +491,7 @@ export default function TransactionsScreen() {
               {insights.slice(0, 3).map(renderInsight)}
             </ScrollView>
             {insights.length > 3 && (
-              <TouchableOpacity onPress={() => setShowInsights(false)}>
+              <TouchableOpacity onPress={dismissInsights}>
                 <ThemedText
                   variant="xs"
                   color="mutedForeground"

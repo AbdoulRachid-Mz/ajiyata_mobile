@@ -15,6 +15,7 @@ import Card from "@/components/ui/card";
 // Contexts & Hooks
 import { useTheme } from "@/contexts/theme-context";
 import { useLocalStorage } from "@/hooks/use-local-storage"; // Ton hook local storage
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 interface CalculationHistory {
   id: string;
@@ -213,6 +214,7 @@ export default function Calculator() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="calculator" />
       <ThemedView style={{ flex: 1, padding: theme.spacing.md }}>
         {/* Header avec action Historique */}
         <ThemedView

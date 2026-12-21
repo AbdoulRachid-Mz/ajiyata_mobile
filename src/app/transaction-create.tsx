@@ -23,6 +23,7 @@ import ThemedText from "@/components/ui/text";
 import TextInput from "@/components/ui/text-input";
 import Button from "@/components/ui/button";
 import type { Attachment, Category } from "@/types";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function TransactionCreate() {
   const { t } = useTranslation();
@@ -150,6 +151,7 @@ export default function TransactionCreate() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transaction_create" />
       {/* Fixed Header */}
       <View
         style={{

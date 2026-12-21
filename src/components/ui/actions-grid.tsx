@@ -79,13 +79,9 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
           card: {
             backgroundColor: theme.colors.card,
             borderRadius: theme.borderRadius.lg,
-            borderWidth: 1,
+            borderWidth: theme.borders.hairline,
             borderColor: theme.colors.border,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.06,
-            shadowRadius: 10,
-            elevation: 4,
+            ...theme.shadows.sm,
           },
           iconContainer: {
             backgroundColor: theme.colors.primary + "15",
@@ -146,6 +142,13 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
         onPress={() => handleActionPress(action)}
         disabled={action.disabled}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={
+          action.badge !== undefined && action.badge !== null
+            ? `${action.label}, ${action.badge}`
+            : action.label
+        }
+        accessibilityState={{ disabled: !!action.disabled }}
       >
         <View
           style={[
@@ -199,7 +202,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
         {(title || subtitle) && (
           <View style={styles.header}>
             {title && (
-              <ThemedText variant="lg" weight="bold">
+              <ThemedText variant="lg" weight="bold" accessibilityRole="header">
                 {title}
               </ThemedText>
             )}
@@ -232,7 +235,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
         {(title || subtitle) && (
           <View style={styles.header}>
             {title && (
-              <ThemedText variant="lg" weight="bold">
+              <ThemedText variant="lg" weight="bold" accessibilityRole="header">
                 {title}
               </ThemedText>
             )}
@@ -266,7 +269,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
       {(title || subtitle) && (
         <View style={styles.header}>
           {title && (
-            <ThemedText variant="lg" weight="bold">
+            <ThemedText variant="lg" weight="bold" accessibilityRole="header">
               {title}
             </ThemedText>
           )}
@@ -302,7 +305,9 @@ const styles = StyleSheet.create({
   gridContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    columnGap: 4,
+    // alignItems: "flex-start",
   },
   scrollContainer: {
     paddingHorizontal: 4,

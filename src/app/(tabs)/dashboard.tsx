@@ -5,6 +5,7 @@ import { useTheme } from "@/contexts/theme-context";
 import { PersonalDashboard } from "@/components/screens/dashboard/PersonalDashboard";
 import { BusinessDashboard } from "@/components/screens/dashboard/BusinessDashboard";
 import { FamilyDashboard } from "@/components/screens/dashboard/FamilyDashboard";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function DashboardScreen() {
   const { theme } = useTheme();
@@ -19,5 +20,10 @@ export default function DashboardScreen() {
       <PersonalDashboard />
     );
 
-  return <View style={{ flex: 1, backgroundColor: theme.colors.background }}>{body}</View>;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="dashboard" />
+      {body}
+    </View>
+  );
 }

@@ -2,7 +2,12 @@ import { firestore } from "@/configs/firebase/config";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { syncOutboxRepository } from "./outbox.repository";
-import { decideRemoteAction, type SyncPusher, type SyncRecordLike } from "./sync-engine";
+import {
+  decideRemoteAction,
+  resolveRemoteDocId,
+  type SyncPusher,
+  type SyncRecordLike,
+} from "./sync-engine";
 import type { SyncOutbox } from "@/types";
 import type { SyncEntity } from "./types";
 import { CloudinaryUploadService } from "@/services/cloudinary/upload.service";
@@ -107,9 +112,10 @@ async function withAttachmentCloudUrl(data: Record<string, any>): Promise<Record
 }
 
 /**
- * Idempotent pusher: remote docs are keyed by the local entity id and
- * written with merge semantics, so re-pushing after a crash between the
- * remote write and the local markDone is a no-op rewrite of the same doc.
+ * Idempotent pusher: remote docs are keyed by the local entity id (except
+ * `users`, keyed by Firebase UID — see resolveRemoteDocId) and written with
+ * merge semantics, so re-pushing after a crash between the remote write and
+ * the local markDone is a no-op rewrite of the same doc.
  * Deletes are pushed as tombstones (deletedAt set), never as hard deletes,
  * so other devices can propagate the deletion on pull.
  */
@@ -132,6 +138,23 @@ export function createFirestorePusher(ctx: FirestoreSyncContext): SyncPusher<Syn
         syncedAt: Timestamp.now(),
       };
 
+      // Canonical profile identity: `users` entities always target the
+      // Firebase UID document, never the local SQLite UUID. Without this a
+      // reinstall (new local UUID) or a second device spawns a duplicate
+      // profile document for the same Firebase account.
+      if (entry.entity === "users") {
+        const canonicalUid =
+          typeof data.firebaseUid === "string" && data.firebaseUid.trim()
+            ? data.firebaseUid.trim()
+            : ctx.userId;
+        data.firebaseUid = canonicalUid;
+        data.uid = canonicalUid;
+        data.id = canonicalUid;
+        // Preserve the canonical document's original creation time: a fresh
+        // install's local row must not overwrite it on merge.
+        delete data.createdAt;
+      }
+
       if (entry.op === "delete" && !data.deletedAt) {
         data.deletedAt = Timestamp.fromDate(new Date());
       }
@@ -139,10 +162,13 @@ export function createFirestorePusher(ctx: FirestoreSyncContext): SyncPusher<Syn
       const withAttachment =
         entry.entity === "attachments" ? await withAttachmentCloudUrl(data) : data;
 
+      const remoteDocId = resolveRemoteDocId(entry.entity, entry.entityId, withAttachment);
       await setDoc(
-        doc(firestore, collectionName, entry.entityId),
+        doc(firestore, collectionName, remoteDocId),
         prepareForFirestore(withAttachment),
-        { merge: true }
+        {
+          merge: true,
+        }
       );
     },
   };

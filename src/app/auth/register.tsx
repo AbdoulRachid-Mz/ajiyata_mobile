@@ -10,21 +10,23 @@ import { useTheme } from "@/contexts/theme-context";
 import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import Toast from "react-native-toast-message";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAppStore } from "@/stores/app-store";
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+  ONBOARDING_STORAGE_KEY,
+  shouldRedirectAwayFromAuth,
+} from "@/features/onboarding/onboarding-flow";
+import {
+  ensureGuestLocalWorkspace,
+  ensureLocalWorkspaceForAuthUser,
+} from "@/features/onboarding/local-workspace";
+import { KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, View } from "react-native";
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
 import { Image } from "@/components/ui";
-import Toast from "react-native-toast-message";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const registerSchema = z
   .object({
@@ -45,10 +47,27 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { t } = useTranslation();
 
-  const { register, isLoading, loginWithGoogle } = useAuth();
+  const { register, isLoading, loginWithGoogle, isInitialized, isAuthenticated } = useAuth();
+  const currentUser = useAppStore((s) => s.currentUser);
+  const currentAccount = useAppStore((s) => s.currentAccount);
+  const redirectedRef = useRef(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  useEffect(() => {
+    if (redirectedRef.current) return;
+    if (
+      shouldRedirectAwayFromAuth({
+        isInitialized,
+        isAuthenticated,
+        hasWorkspace: !!(currentUser && currentAccount),
+      })
+    ) {
+      redirectedRef.current = true;
+      router.replace("/(tabs)/dashboard");
+    }
+  }, [isInitialized, isAuthenticated, currentUser, currentAccount, router]);
 
   const {
     control,
@@ -65,16 +84,46 @@ export default function RegisterScreen() {
     },
   });
 
+  const finishAuth = async (authUser: any, fallbackName?: string) => {
+    const workspace = await ensureLocalWorkspaceForAuthUser(authUser, {
+      userName: authUser?.displayName || fallbackName || t("auth.local_user"),
+      accountName: t("auth.guest_account_name"),
+    });
+    if (!workspace) {
+      Toast.show({
+        type: "error",
+        text1: t("common.error"),
+        text2: t("auth.local_init_failed"),
+      });
+      return;
+    }
+    await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+    redirectedRef.current = true;
+    router.replace("/(tabs)/dashboard");
+  };
+
   const handleSkipAuth = async () => {
-    await AsyncStorage.setItem("hasCompletedOnboarding", "true");
+    const workspace = await ensureGuestLocalWorkspace({
+      userName: t("auth.local_user"),
+      accountName: t("auth.guest_account_name"),
+    });
+    if (!workspace) {
+      Toast.show({
+        type: "error",
+        text1: t("common.error"),
+        text2: t("auth.local_init_failed"),
+      });
+      return;
+    }
+    await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+    redirectedRef.current = true;
     router.replace("/(tabs)/dashboard");
   };
 
   const handleGoogleLogin = async () => {
     const response = await loginWithGoogle();
     if (response.success) {
-      await AsyncStorage.setItem("hasCompletedOnboarding", "true");
-      router.replace("/(tabs)/dashboard");
+      await finishAuth(response.data);
     } else {
       const msg = response.error || t("auth.google_login_failed");
       Toast.show({ type: "error", text1: t("common.error"), text2: msg });
@@ -89,8 +138,7 @@ export default function RegisterScreen() {
     });
 
     if (response.success) {
-      await AsyncStorage.setItem("hasCompletedOnboarding", "true");
-      router.replace("/(tabs)/dashboard");
+      await finishAuth(response.data, data.displayName);
     } else {
       const msg = response.error || t("common.error");
       setError("email", { type: "manual", message: msg });
@@ -109,7 +157,14 @@ export default function RegisterScreen() {
           contentContainerStyle={{ flexGrow: 1, padding: theme.spacing.lg }}
           showsVerticalScrollIndicator={false}
         >
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: theme.spacing.lg }}>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: theme.spacing.lg,
+            }}
+          >
             <TouchableOpacity
               onPress={() => router.back()}
               style={{
@@ -123,9 +178,12 @@ export default function RegisterScreen() {
             >
               <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleSkipAuth} style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+            <TouchableOpacity
+              onPress={handleSkipAuth}
+              style={{ paddingHorizontal: 12, paddingVertical: 8 }}
+            >
               <ThemedText variant="sm" weight="semibold" style={{ color: theme.colors.primary }}>
-                {t("auth.skip", "Passer")}
+                {t("auth.continue_offline")}
               </ThemedText>
             </TouchableOpacity>
           </View>

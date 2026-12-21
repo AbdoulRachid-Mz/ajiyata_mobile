@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver
+      android:name="expo.modules.ajiyawidgets.AjiyaSummaryWidgetReceiver"
+      android:exported="true"
+      android:label="@string/ajiya_widget_summary_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajiya_summary_widget_info" />
+    </receiver>
+
+    <receiver
+      android:name="expo.modules.ajiyawidgets.AjiyaBudgetWidgetReceiver"
+      android:exported="true"
+      android:label="@string/ajiya_widget_budget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajiya_budget_widget_info" />
+    </receiver>
+  </application>
+</manifest>

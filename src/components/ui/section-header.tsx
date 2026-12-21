@@ -23,18 +23,26 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
         marginBottom: theme.spacing.xs,
       }}
     >
-      <ThemedText variant="base" weight="bold" numberOfLines={1} style={{ flex: 1 }}>
+      <ThemedText
+        variant="base"
+        weight="bold"
+        numberOfLines={1}
+        style={{ flex: 1 }}
+        accessibilityRole="header"
+      >
         {title}
       </ThemedText>
       {actionLabel && onAction ? (
         <TouchableOpacity
           accessibilityRole="button"
+          accessibilityLabel={actionLabel}
           onPress={onAction}
+          hitSlop={8}
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: 2,
-            minHeight: theme.touchTarget.min,
+            gap: 4,
+            minHeight: theme.touchTarget.comfortable,
             paddingHorizontal: theme.spacing.xs,
           }}
         >

@@ -14,12 +14,12 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
-  Platform,
   LayoutChangeEvent,
   Pressable,
   ViewStyle,
 } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 // Types for tooltip positioning and state
 type TooltipPlacement = "top" | "bottom" | "left" | "right";
@@ -61,7 +61,6 @@ interface TooltipProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   placement?: TooltipPlacement;
-  trigger?: TooltipTrigger;
   delayDuration?: number;
   skipDelayDuration?: number;
 }
@@ -72,7 +71,6 @@ const Tooltip = ({
   open,
   onOpenChange,
   placement = "top",
-  trigger = "press",
   delayDuration = 300,
   skipDelayDuration = 300,
 }: TooltipProps) => {
@@ -107,6 +105,8 @@ const Tooltip = ({
       if (!isControlled) setIsInternalVisible(false);
       onOpenChange?.(false);
     }, skipDelayDuration);
+    // Type-safe assignment for cross-platform compatibility
+    timeoutRef.current = timeoutId as unknown as number;
   }, [isControlled, onOpenChange, skipDelayDuration]);
 
   const toggle = useCallback(() => {
@@ -184,7 +184,14 @@ const TooltipTrigger = ({ children, asChild = false }: TooltipTriggerProps) => {
   }
 
   return (
-    <Pressable onPressIn={show} onPressOut={hide} onLongPress={toggle}>
+    <Pressable
+      onPressIn={show}
+      onPressOut={hide}
+      onLongPress={toggle}
+      accessibilityRole="button"
+      hitSlop={8}
+      style={styles.trigger}
+    >
       {children}
     </Pressable>
   );
@@ -194,39 +201,31 @@ const TooltipTrigger = ({ children, asChild = false }: TooltipTriggerProps) => {
 interface TooltipContentProps {
   children: ReactNode;
   sideOffset?: number;
-  alignOffset?: number;
   style?: ViewStyle;
   className?: string;
 }
 
-const TooltipContent = ({
-  children,
-  sideOffset = 8,
-  alignOffset = 0,
-  style,
-}: TooltipContentProps) => {
+const TooltipContent = ({ children, sideOffset = 8, style }: TooltipContentProps) => {
   const { theme, isDark } = useTheme();
   const { isVisible, resolvedPlacement, setMeasuredDimensions, tooltipWidth, tooltipHeight } =
     useTooltip();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const [layoutMeasured, setLayoutMeasured] = useState(false);
+  const reducedMotion = useReducedMotion();
 
-  // Animate in/out
+  // Animate in/out (snap when OS reduce motion is enabled).
   useEffect(() => {
-    if (isVisible) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 150,
-        useNativeDriver: true,
-      }).start();
+    if (fadeAnim.stopAnimation) fadeAnim.stopAnimation();
+    if (reducedMotion) {
+      fadeAnim.setValue(isVisible ? 1 : 0);
+      return;
     }
-  }, [isVisible, fadeAnim]);
+    Animated.timing(fadeAnim, {
+      toValue: isVisible ? 1 : 0,
+      duration: isVisible ? 200 : 150,
+      useNativeDriver: true,
+    }).start();
+  }, [isVisible, fadeAnim, reducedMotion]);
 
   // Measure tooltip dimensions
   const onLayout = (event: LayoutChangeEvent) => {
@@ -272,6 +271,10 @@ const TooltipContent = ({
   return (
     <Animated.View
       onLayout={onLayout}
+      pointerEvents={isVisible ? "auto" : "none"}
+      accessibilityElementsHidden={!isVisible}
+      importantForAccessibility={isVisible ? "auto" : "no-hide-descendants"}
+      accessibilityLiveRegion="polite"
       style={[
         styles.tooltipContent,
         {
@@ -354,6 +357,12 @@ const TooltipContent = ({
 const styles = StyleSheet.create({
   container: {
     position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  trigger: {
+    minWidth: 44,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
   },

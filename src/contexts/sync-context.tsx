@@ -19,6 +19,9 @@ import { syncOutboxRepository } from "@/features/sync/outbox.repository";
 import { processOutbox } from "@/features/sync/sync-engine";
 import { Storage } from "@/lib/storage";
 import { syncService } from "@/services/sync/SyncService";
+import { syncPendingUsageAggregates } from "@/features/app-management/usage.service";
+import { syncPendingRatingFeedback } from "@/features/rating/rating.repository";
+import { useAppConfig } from "@/contexts/app-config-context";
 import { AppState } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import { eq } from "drizzle-orm";
@@ -86,10 +89,13 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   const [syncEnabled, setSyncEnabledState] = useState(true);
 
   const { user, isAuthenticated } = useAuth();
+  const { policy } = useAppConfig();
   const currentUser = useAppStore((s) => s.currentUser);
   const syncingRef = useRef(false);
   const syncEnabledRef = useRef(true);
   const uidRef = useRef<string | null>(null);
+  const cloudSyncAllowedRef = useRef(policy.allowCloudSync);
+  cloudSyncAllowedRef.current = policy.allowCloudSync;
 
   uidRef.current = isAuthenticated && user?.uid && user.uid !== "local" ? user.uid : null;
   syncEnabledRef.current = syncEnabled;
@@ -183,6 +189,10 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       setStatus("disabled");
       return;
     }
+    // Maintenance "sync"/"full" modes pause cloud sync; local data stays intact.
+    if (!cloudSyncAllowedRef.current) {
+      return;
+    }
 
     const net = await NetInfo.fetch().catch(() => null);
     if (!net?.isConnected) {
@@ -216,6 +226,21 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       );
 
       await pullAndMerge(ctx);
+
+      // Usage analytics use a dedicated aggregated batch step (never the
+      // business outbox). Failures must not block business synchronization.
+      try {
+        await syncPendingUsageAggregates(uid);
+      } catch (usageError) {
+        console.warn("Usage events upload failed", usageError);
+      }
+
+      // In-app rating feedback uses its own owner-scoped doc per submission.
+      try {
+        await syncPendingRatingFeedback(uid);
+      } catch (feedbackError) {
+        console.warn("Rating feedback sync failed", feedbackError);
+      }
 
       const nowIso = new Date().toISOString();
       await Storage.setItem(STORAGE_KEY_LAST_SYNC, nowIso);

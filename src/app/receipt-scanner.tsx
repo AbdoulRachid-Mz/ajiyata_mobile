@@ -98,6 +98,7 @@ import { ExtractedReceiptData, ocrService } from "@/services/ocr/ocr.service";
 import { useDevice } from "@/hooks/use-device";
 import { OCRProgress } from "@/services/ocr/providers/ocr-provider.interface";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function ReceiptScanner() {
   const { t } = useTranslation();
@@ -382,6 +383,7 @@ export default function ReceiptScanner() {
   if (!imageUri) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="receipt_scanner" />
         <View
           style={{
             flexDirection: "row",
@@ -574,6 +576,7 @@ export default function ReceiptScanner() {
   // Phase 2: Formulaire de complétion
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="receipt_scanner" />
       <ScrollView style={{ flex: 1 }}>
         <View
           style={{

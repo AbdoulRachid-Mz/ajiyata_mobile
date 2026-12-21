@@ -13,6 +13,11 @@ import ThemedView from "@/components/ui/view";
 import { useAuth } from "@/contexts/auth-context";
 import { useSync } from "@/contexts/sync-context";
 import { useTheme } from "@/contexts/theme-context";
+import { useAdmin } from "@/contexts/admin-context";
+import { useAppConfig } from "@/contexts/app-config-context";
+import { refreshAndCacheConfig } from "@/features/app-management/settings.service";
+import { evaluateUpdate } from "@/features/app-management/version-core";
+import { Linking } from "react-native";
 import { useAccounts, useSwitchAccount } from "@/features/accounts/hooks";
 import { useUpdateUser } from "@/features/users/hooks";
 import type { Country } from "@/lib/countries";
@@ -26,14 +31,19 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Switch,
   TouchableOpacity,
   View,
 } from "react-native";
+import type { ScrollView as RNScrollView } from "react-native";
 
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
+import { NotificationPolicyCard } from "@/components/settings/NotificationPolicyCard";
+import { getWidgetAmountsVisible } from "@/features/widgets/widget-settings.repository";
+import { syncWidgetAmountsPreference } from "@/features/widgets/widget-snapshot.service";
 import {
   accountTypeAccent,
   accountTypeIcon,
@@ -54,12 +64,34 @@ let Notifications: any = null;
 if (!isExpoGo) {
   try {
     Notifications = require("expo-notifications");
-  } catch (e) {
+  } catch {
     console.log("expo-notifications non disponible");
   }
 }
 
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
+
+type SettingsSectionId =
+  | "profile"
+  | "accounts"
+  | "display"
+  | "application"
+  | "data"
+  | "privacy"
+  | "information"
+  | "account";
+
+const SETTINGS_SECTIONS: ReadonlyArray<{ id: SettingsSectionId; labelKey: string }> = [
+  { id: "profile", labelKey: "settings.profile" },
+  { id: "accounts", labelKey: "settings.financial_accounts" },
+  { id: "display", labelKey: "settings.display_preferences" },
+  { id: "application", labelKey: "settings.application" },
+  { id: "data", labelKey: "settings.data_tools" },
+  { id: "privacy", labelKey: "settings.privacy" },
+  { id: "information", labelKey: "settings.information" },
+  { id: "account", labelKey: "settings.user_account" },
+];
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme();
@@ -122,6 +154,9 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { theme, isDark, toggleTheme } = useTheme();
   const router = useRouter();
+  const { isAdmin } = useAdmin();
+  const { installed } = useAppConfig();
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const {
     currentUser,
     setCurrentUser,
@@ -177,10 +212,32 @@ export default function SettingsScreen() {
   const userAccounts = accountsQuery.data?.data ?? [];
   const accountsCount = userAccounts.length > 0 ? userAccounts.length : null;
   const { setTabBarVisible } = useUIStore();
+  const scrollRef = useRef<RNScrollView>(null);
+  const sectionOffsetsRef = useRef<Partial<Record<SettingsSectionId, number>>>({});
+  const scrollMetricsRef = useRef({ contentHeight: 0, layoutHeight: 0 });
   const lastScrollY = useRef(0);
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>("profile");
+
+  const updateActiveSection = (scrollY: number) => {
+    const offsets = sectionOffsetsRef.current;
+    const threshold = scrollY + 32;
+    let current: SettingsSectionId = SETTINGS_SECTIONS[0].id;
+    for (const section of SETTINGS_SECTIONS) {
+      const offset = offsets[section.id];
+      if (offset != null && offset <= threshold) current = section.id;
+    }
+    // The last section may not reach the top when the content is short:
+    // mark it active once the scroll view is at the bottom.
+    const { contentHeight, layoutHeight } = scrollMetricsRef.current;
+    if (contentHeight > 0 && layoutHeight > 0 && scrollY + layoutHeight >= contentHeight - 24) {
+      current = SETTINGS_SECTIONS[SETTINGS_SECTIONS.length - 1].id;
+    }
+    setActiveSection((prev) => (prev === current ? prev : current));
+  };
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const currentScrollY = event.nativeEvent.contentOffset.y;
+    updateActiveSection(Math.max(0, currentScrollY));
     if (currentScrollY < 0) return;
     if (currentScrollY > lastScrollY.current + 10) {
       setTabBarVisible(false);
@@ -190,12 +247,24 @@ export default function SettingsScreen() {
     lastScrollY.current = currentScrollY;
   };
 
+  const scrollToSection = (id: SettingsSectionId) => {
+    const offset = sectionOffsetsRef.current[id];
+    setActiveSection(id);
+    if (offset == null) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, offset - theme.spacing.md), animated: true });
+  };
+
+  const captureSectionOffset = (id: SettingsSectionId) => (event: LayoutChangeEvent) => {
+    sectionOffsetsRef.current[id] = event.nativeEvent.layout.y;
+  };
+
   // States for modals and editing
   const [isCountryPickerOpen, setIsCountryPickerOpen] = useState(false);
   const [isCurrencyPickerOpen, setIsCurrencyPickerOpen] = useState(false);
   const [isAccountTypePickerOpen, setIsAccountTypePickerOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+  const [widgetAmountsVisible, setWidgetAmountsVisible] = useState(false);
   const [deleteOptions, setDeleteOptions] = useState({
     local: false,
     cloud: false,
@@ -214,6 +283,16 @@ export default function SettingsScreen() {
     getDefaultCountry(initialCountry)
   );
   const [selectedCurrency, setSelectedCurrency] = useState(initialCurrency);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getWidgetAmountsVisible().then((visible) => {
+      if (!cancelled) setWidgetAmountsVisible(visible);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Synchronisation sécurisée dès que currentUser ou Auth User change
   useEffect(() => {
@@ -282,7 +361,10 @@ export default function SettingsScreen() {
       setIsAccountTypePickerOpen(false);
     } catch (error) {
       console.error("Erreur changement de compte:", error);
-      Alert.alert(t("common.error"), t("settings.account_switch_error", "Impossible de changer de compte."));
+      Alert.alert(
+        t("common.error"),
+        t("settings.account_switch_error", "Impossible de changer de compte.")
+      );
     }
   };
 
@@ -325,12 +407,53 @@ export default function SettingsScreen() {
 
             setDeleteOptions({ local: false, cloud: false, account: false });
             Alert.alert(t("common.success"), t("settings.delete_success"));
-          } catch (error) {
+          } catch {
             Alert.alert(t("common.error"), t("settings.delete_error"));
           }
         },
       },
     ]);
+  };
+
+  const handleCheckUpdates = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const snapshot = await refreshAndCacheConfig();
+      const decision = evaluateUpdate(installed, snapshot.versions, snapshot.settings);
+      if (decision.status === "up_to_date") {
+        Alert.alert(t("app_management.check_updates"), t("app_management.up_to_date"));
+        return;
+      }
+      const latest = decision.latest;
+      const url =
+        decision.action === "store"
+          ? latest?.storeUrl
+          : decision.action === "download" || decision.action === "web"
+            ? latest?.downloadUrl
+            : null;
+      if (!url) {
+        Alert.alert(t("app_management.update_title"), t("app_management.update_unavailable"));
+        return;
+      }
+      Alert.alert(
+        t("app_management.update_title"),
+        t("app_management.update_available_message", { version: latest?.version ?? "" }),
+        [
+          { text: t("common.cancel"), style: "cancel" },
+          {
+            text: t("app_management.update_now"),
+            onPress: () => {
+              void Linking.openURL(url).catch(() => {});
+            },
+          },
+        ]
+      );
+    } catch {
+      Alert.alert(t("common.error"), t("app_management.check_update_failed"));
+    } finally {
+      setCheckingUpdate(false);
+    }
   };
 
   const handleBackup = async () => {
@@ -369,6 +492,15 @@ export default function SettingsScreen() {
   };
 
   const currencies = ["XOF", "XAF", "EUR", "USD", "NGN", "GHS", "MAD", "DZD"];
+
+  const handleToggleWidgetAmounts = async (value: boolean) => {
+    setWidgetAmountsVisible(value);
+    try {
+      await syncWidgetAmountsPreference(value);
+    } catch {
+      // Best-effort preference sync; never block the settings toggle.
+    }
+  };
 
   const handleNotificationPermission = async (value: boolean) => {
     if (!value) {
@@ -431,7 +563,67 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="settings" />
+      <View
+        style={{
+          backgroundColor: theme.colors.background,
+          borderBottomWidth: 1,
+          borderBottomColor: theme.colors.border,
+          paddingTop: theme.spacing.sm,
+          gap: theme.spacing.sm,
+        }}
+      >
+        <ThemedText variant="2xl" weight="bold" style={{ paddingHorizontal: theme.spacing.lg }}>
+          {t("settings.title")}
+        </ThemedText>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: theme.spacing.sm,
+            gap: theme.spacing.sm,
+            alignItems: "center",
+          }}
+        >
+          {SETTINGS_SECTIONS.map((section) => {
+            const active = activeSection === section.id;
+            return (
+              <TouchableOpacity
+                key={section.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => scrollToSection(section.id)}
+                style={{
+                  minHeight: theme.touchTarget.comfortable,
+                  paddingHorizontal: theme.spacing.md,
+                  paddingVertical: theme.spacing.xs,
+                  borderRadius: theme.borderRadius.full,
+                  borderWidth: 1,
+                  borderColor: active ? theme.colors.primary : theme.colors.border,
+                  backgroundColor: active ? theme.colors.primary : theme.colors.card,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <ThemedText
+                  variant="sm"
+                  weight={active ? "bold" : "medium"}
+                  numberOfLines={1}
+                  style={{
+                    color: active ? theme.colors.primaryForeground : theme.colors.foreground,
+                  }}
+                >
+                  {t(section.labelKey)}
+                </ThemedText>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{
           padding: theme.spacing.lg,
@@ -440,13 +632,15 @@ export default function SettingsScreen() {
         }}
         onScroll={handleScroll}
         scrollEventThrottle={16}
+        onContentSizeChange={(_width, height) => {
+          scrollMetricsRef.current.contentHeight = height;
+        }}
+        onLayout={(event) => {
+          scrollMetricsRef.current.layoutHeight = event.nativeEvent.layout.height;
+        }}
       >
-        <ThemedText variant="2xl" weight="bold">
-          {t("settings.title")}
-        </ThemedText>
-
         {/* A. Profil */}
-        <View style={{ gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("profile")}>
           <SectionTitle>{t("settings.profile")}</SectionTitle>
           <Card style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.md }}>
@@ -508,7 +702,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* B. Comptes financiers */}
-        <View style={{ gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("accounts")}>
           <SectionTitle>{t("settings.financial_accounts")}</SectionTitle>
           <Card style={{ padding: theme.spacing.md }}>
             <SettingRow
@@ -539,7 +733,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* C. Préférences d'affichage */}
-        <View style={{ gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("display")}>
           <SectionTitle>{t("settings.display_preferences")}</SectionTitle>
           <Card style={{ padding: theme.spacing.md }}>
             <View
@@ -576,7 +770,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* D. Application : notifications, synchro, sécurité */}
-        <View style={{ gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("application")}>
           <SectionTitle>{t("settings.application")}</SectionTitle>
 
           <Card style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
@@ -659,6 +853,8 @@ export default function SettingsScreen() {
               </View>
             </View>
           </Card>
+
+          <NotificationPolicyCard />
 
           <Card style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
             <ThemedText variant="base" weight="bold">
@@ -816,7 +1012,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* E. Données et outils */}
-        <View style={{ gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("data")}>
           <SectionTitle>{t("settings.data_tools")}</SectionTitle>
           <Card style={{ padding: theme.spacing.md }}>
             <SettingRow
@@ -831,6 +1027,12 @@ export default function SettingsScreen() {
               onPress={() => router.push("/categories" as any)}
             />
             <SettingRow
+              icon="archive-outline"
+              label={t("app_management.restore_points_short")}
+              topBorder
+              onPress={() => router.push("/restore-points" as any)}
+            />
+            <SettingRow
               icon="stats-chart-outline"
               label={t("stats.title")}
               topBorder
@@ -839,8 +1041,45 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
+        {/* E-bis. Confidentialité : montants dans les widgets */}
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("privacy")}>
+          <SectionTitle>{t("settings.privacy")}</SectionTitle>
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.xs }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingVertical: theme.spacing.sm,
+                gap: theme.spacing.sm,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: theme.spacing.sm,
+                  flex: 1,
+                }}
+              >
+                <Ionicons name="eye-off-outline" size={20} color={theme.colors.foreground} />
+                <ThemedText style={{ flex: 1 }}>{t("settings.widget_amounts_visible")}</ThemedText>
+              </View>
+              <Switch
+                accessibilityLabel={t("settings.widget_amounts_visible")}
+                value={widgetAmountsVisible}
+                onValueChange={(value) => void handleToggleWidgetAmounts(value)}
+                trackColor={switchTrack}
+              />
+            </View>
+            <ThemedText variant="xs" color="mutedForeground">
+              {t("settings.widget_amounts_hint")}
+            </ThemedText>
+          </Card>
+        </View>
+
         {/* F. Informations */}
-        <View style={{ gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("information")}>
           <SectionTitle>{t("settings.information")}</SectionTitle>
           <Card style={{ padding: theme.spacing.md }}>
             <SettingRow
@@ -851,8 +1090,13 @@ export default function SettingsScreen() {
             <SettingRow
               icon="keypad-outline"
               label={t("settings.version")}
-              value={Constants.expoConfig?.version ?? "2.0.0"}
+              value={
+                checkingUpdate
+                  ? t("app_management.checking_updates")
+                  : `${installed.version}${installed.buildNumber != null ? ` (${installed.buildNumber})` : ""}`
+              }
               topBorder
+              onPress={() => void handleCheckUpdates()}
             />
             <SettingRow
               icon="document-text-outline"
@@ -866,11 +1110,19 @@ export default function SettingsScreen() {
               topBorder
               onPress={() => router.push("/privacy")}
             />
+            {isAdmin ? (
+              <SettingRow
+                icon="shield-checkmark-outline"
+                label={t("app_management.admin_title")}
+                topBorder
+                onPress={() => router.push("/admin" as any)}
+              />
+            ) : null}
           </Card>
         </View>
 
         {/* G. Compte utilisateur */}
-        <View style={{ gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.md }} onLayout={captureSectionOffset("account")}>
           <SectionTitle>{t("settings.user_account")}</SectionTitle>
           <Card style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
             <Button variant="destructive" isFullWidth onPress={() => setIsDeleteModalOpen(true)}>
@@ -955,7 +1207,11 @@ export default function SettingsScreen() {
               <ActivityIndicator color={theme.colors.primary} />
             </View>
           ) : userAccounts.length === 0 ? (
-            <ThemedText variant="sm" color="mutedForeground" style={{ paddingVertical: theme.spacing.md }}>
+            <ThemedText
+              variant="sm"
+              color="mutedForeground"
+              style={{ paddingVertical: theme.spacing.md }}
+            >
               {t("accounts.empty", "Aucun compte disponible")}
             </ThemedText>
           ) : (
@@ -992,11 +1248,7 @@ export default function SettingsScreen() {
                       justifyContent: "center",
                     }}
                   >
-                    <Ionicons
-                      name={accountTypeIcon(acc.type) as any}
-                      size={18}
-                      color={accent}
-                    />
+                    <Ionicons name={accountTypeIcon(acc.type) as any} size={18} color={accent} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <ThemedText weight={isSelected ? "bold" : "semibold"} numberOfLines={1}>
@@ -1005,7 +1257,9 @@ export default function SettingsScreen() {
                     <ThemedText variant="xs" color="mutedForeground" numberOfLines={1}>
                       {accountTypeLabel(acc.type, t)} ·{" "}
                       {formatCurrency(Number(acc.balance) || 0, acc.currency)}
-                      {acc.isActive === false ? ` · ${t("categories_manage.inactive", "Inactif")}` : ""}
+                      {acc.isActive === false
+                        ? ` · ${t("categories_manage.inactive", "Inactif")}`
+                        : ""}
                     </ThemedText>
                   </View>
                   {switchAccount.isPending && isSelected ? (

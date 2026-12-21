@@ -17,6 +17,7 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 import { useTheme } from "@/contexts/theme-context";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import ThemedText from "@/components/ui/text";
 
 // Hoisted at module scope: recreating animated components on every render
@@ -52,6 +53,8 @@ interface CardProps {
   animateEntry?: boolean;
   entryDelay?: number;
   variant?: CardVariant;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 // Main Card Component
@@ -64,15 +67,18 @@ const CardRoot = ({
   animateEntry = true,
   entryDelay = 0,
   variant = "elevated",
+  accessibilityLabel,
+  accessibilityHint,
 }: CardProps) => {
   const { theme, isDark } = useTheme();
+  const reducedMotion = useReducedMotion();
 
-  const progress = useSharedValue(animateEntry ? 0 : 1);
+  const progress = useSharedValue(animateEntry && !reducedMotion ? 0 : 1);
   const scale = useSharedValue(1);
 
   // Entrance animation runs once on mount (never during render).
   useEffect(() => {
-    if (!animateEntry) {
+    if (!animateEntry || reducedMotion) {
       progress.value = 1;
       return;
     }
@@ -83,10 +89,10 @@ const CardRoot = ({
       });
     }, entryDelay);
     return () => clearTimeout(timer);
-  }, [animateEntry, entryDelay, progress]);
+  }, [animateEntry, entryDelay, progress, reducedMotion]);
 
   const handlePressIn = () => {
-    if (!disabled && onPress) {
+    if (!disabled && onPress && !reducedMotion) {
       scale.value = withSpring(0.98, {
         damping: 15,
         stiffness: 300,
@@ -95,6 +101,10 @@ const CardRoot = ({
   };
 
   const handlePressOut = () => {
+    if (reducedMotion) {
+      scale.value = 1;
+      return;
+    }
     scale.value = withSpring(1, {
       damping: 15,
       stiffness: 300,
@@ -152,6 +162,8 @@ const CardRoot = ({
         onPressOut: handlePressOut,
         accessibilityRole: "button" as const,
         accessibilityState: { disabled },
+        accessibilityLabel,
+        accessibilityHint,
       }
     : {};
 
@@ -201,6 +213,7 @@ const CardTitle = ({ children, style }: CardTitleProps) => {
 
   return (
     <ThemedText
+      accessibilityRole="header"
       style={[
         {
           fontSize: theme.typography.xl,

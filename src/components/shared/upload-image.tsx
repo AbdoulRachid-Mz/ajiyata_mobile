@@ -13,6 +13,7 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 
 export interface UploadImageFile {
   uri: string;
@@ -61,6 +62,7 @@ export default function UploadImage({
   size = 90,
   borderRadius = 12,
 }: UploadImageProps) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
 
   const canAddMore = value.length < maxImages;
@@ -195,12 +197,18 @@ export default function UploadImage({
       >
         <Image source={{ uri: item }} style={{ width: "100%", height: "100%", borderRadius }} />
 
-        <Pressable onPress={() => remove(index)} style={styles.removeBtn}>
-          <Ionicons name="close" size={14} color="#fff" />
+        <Pressable
+          onPress={() => remove(index)}
+          accessibilityRole="button"
+          accessibilityLabel={t("attachments.remove_image", "Supprimer l'image")}
+          hitSlop={10}
+          style={styles.removeBtn}
+        >
+          <Ionicons name="close" size={14} color="#fff" accessible={false} />
         </Pressable>
       </View>
     ),
-    [remove, size, borderRadius]
+    [remove, size, borderRadius, t]
   );
 
   // =====================
@@ -210,13 +218,15 @@ export default function UploadImage({
     () => (
       <Pressable
         onPress={pickImage}
+        accessibilityRole="button"
+        accessibilityLabel={t("attachments.add_image", "Ajouter une image")}
         style={[styles.addBox, { width: size, height: size, borderRadius }]}
       >
-        <Ionicons name="add" size={24} color="#999" />
-        <Text style={styles.addText}>Ajouter</Text>
+        <Ionicons name="add" size={24} color="#999" accessible={false} />
+        <Text style={styles.addText}>{t("common.add")}</Text>
       </Pressable>
     ),
-    [pickImage, size]
+    [pickImage, size, t, borderRadius]
   );
 
   return (
@@ -234,16 +244,21 @@ export default function UploadImage({
 
       {/* CAMERA BUTTON */}
       {enableCamera && canAddMore && (
-        <Pressable onPress={takePhoto} style={styles.cameraBtn}>
-          <Ionicons name="camera" size={20} color="#fff" />
-          <Text style={{ color: "#fff", marginLeft: 8 }}>Caméra</Text>
+        <Pressable
+          onPress={takePhoto}
+          accessibilityRole="button"
+          accessibilityLabel={t("attachments.camera")}
+          style={styles.cameraBtn}
+        >
+          <Ionicons name="camera" size={20} color="#fff" accessible={false} />
+          <Text style={{ color: "#fff", marginLeft: 8 }}>{t("attachments.camera")}</Text>
         </Pressable>
       )}
 
       {/* LOADING */}
       {loading && (
         <View style={styles.loading}>
-          <ActivityIndicator />
+          <ActivityIndicator accessibilityLabel={t("common.loading", "Chargement")} />
         </View>
       )}
     </View>
@@ -281,9 +296,13 @@ const styles = StyleSheet.create({
   cameraBtn: {
     marginTop: 12,
     flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     alignSelf: "center",
+    minHeight: 44,
     backgroundColor: "#000",
-    padding: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 8,
   },
   loading: {

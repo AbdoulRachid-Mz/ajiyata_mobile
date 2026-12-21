@@ -21,6 +21,7 @@ import { useUpdateSavingGoal } from "@/features/saving-goals/hooks";
 import { savingGoalRepository } from "@/features/saving-goals/repositories";
 import { SavingGoalFormData, SavingGoalFormInput, savingGoalFormSchema } from "@/lib/validation";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function SavingGoalEdit() {
   const { t } = useTranslation();
@@ -95,6 +96,7 @@ export default function SavingGoalEdit() {
           alignItems: "center",
         }}
       >
+      <ScreenGuide screenId="saving_goal_edit" />
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
     );
@@ -102,6 +104,7 @@ export default function SavingGoalEdit() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="saving_goal_edit" />
       <KeyboardAvoidingView style={{ flex: 1 }}>
         {/* Fixed Header */}
         <ThemedView

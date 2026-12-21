@@ -61,7 +61,8 @@
     "contacts": "Contacts",
     "contact_support": "Contact Support",
     "today": "Today",
-    "total": "Total"
+    "total": "Total",
+    "clear": "Clear"
   },
   "notifications": {
     "title": "Notifications",
@@ -103,7 +104,8 @@
       "view_transactions": "📋 View transactions",
       "edit_budget": "✏️ Edit budget",
       "add_savings": "💰 Add savings",
-      "view_goals": "🎯 View goals"
+      "view_goals": "🎯 View goals",
+      "view_dashboard": "Open"
     },
     "categories": {
       "budget_reminder": "Budget reminders",
@@ -123,16 +125,97 @@
     "tips_label": "Financial tips",
     "tips_desc": "Tips to better manage your money",
     "test_button": "Test notifications",
-    "sound_title": "Notification sound"
+    "sound_title": "Notification sound",
+    "variants": {
+      "daily_reminder": {
+        "variant_1": {
+          "title": "💰 Ajiya Ta - Daily Check-in",
+          "body": "Time for a review! Check your budgets, goals, and today's expenses."
+        },
+        "variant_2": {
+          "title": "📊 Your daily snapshot",
+          "body": "A few seconds are enough to keep your finances up to date today."
+        }
+      },
+      "savings_daily": {
+        "variant_1": {
+          "title": "💾 Savings Reminder",
+          "body": "Don't forget to add to your savings goals today."
+        },
+        "variant_2": {
+          "title": "🌱 A small step for your savings",
+          "body": "Even a small amount brings your savings goals closer."
+        }
+      },
+      "budget_alert": {
+        "variant_1": {
+          "title": "⚠️ Budget Exceeded!",
+          "body": "You have exceeded your '{{categoryName}}' budget by {{percentage}}%."
+        },
+        "variant_2": {
+          "title": "🚨 Watch your budget",
+          "body": "The {{categoryName}} budget is over its limit by {{percentage}}%."
+        }
+      },
+      "budget_warning": {
+        "variant_1": {
+          "title": "⚡ Budget Limit Approaching",
+          "body": "You have used {{percentage}}% of your budget for {{categoryName}}."
+        },
+        "variant_2": {
+          "title": "📉 Your budget is nearing its limit",
+          "body": "{{categoryName}} is at {{percentage}}% of its limit."
+        }
+      },
+      "goal_achieved": {
+        "variant_1": {
+          "title": "🎉 Goal Achieved!",
+          "body": "Congratulations! You reached your goal: \"{{goalTitle}}\" with {{amount}}."
+        },
+        "variant_2": {
+          "title": "🏆 Well done, goal completed",
+          "body": "Your goal \"{{goalTitle}}\" is complete with {{amount}}."
+        }
+      }
+    },
+    "policy_title": "Delivery frequency and timing",
+    "policy_desc": "Ajiya Ta automatically limits notifications to avoid spam. These settings apply to every alert.",
+    "categories_title": "Notification categories",
+    "frequency_title": "Delivery limits",
+    "quiet_hours": "Quiet hours",
+    "quiet_hours_desc": "No immediate notification during this window.",
+    "quiet_start": "Start",
+    "quiet_end": "End",
+    "max_per_day": "Maximum per day",
+    "max_per_week": "Maximum per week",
+    "min_interval": "Minimum interval (minutes)",
+    "recent_activity": "Skip if the app was active for (minutes)",
+    "per_day_short": "per day",
+    "per_week_short": "per week",
+    "minutes_short": "min",
+    "category_sync": "Synchronization",
+    "category_tips": "Tips",
+    "policy_saved": "Notification preferences saved",
+    "policy_note": "Daily reminders are moved automatically outside quiet hours.",
+    "goal_alerts_label": "Goal achievements",
+    "goal_alerts_desc": "Notified when a savings goal is reached"
   },
   "onboarding": {
     "welcome": {
       "title": "Welcome to Ajiya Ta",
       "description": "Take control of your finances easily, wherever you are."
     },
+    "language": {
+      "title": "Choose your language",
+      "description": "The app uses your phone's language by default. You can change it at any time.",
+      "selected": "Selected",
+      "phone_default": "Phone language",
+      "cta_continue": "Continue",
+      "hint": "You can change the language later in settings."
+    },
     "track": {
-      "title": "Track expenses in real time",
-      "description": "Record transactions in seconds and visualize your spending habits."
+      "title": "Track every expense",
+      "description": "Record transactions in seconds and keep a clear view of your money."
     },
     "categories": {
       "title": "Smart categorization",
@@ -145,7 +228,38 @@
     "start": {
       "title": "Ready to get started?",
       "description": "Set up your account in 1 minute and start saving today."
-    }
+    },
+    "accounts": {
+      "title": "Multiple accounts, one app",
+      "description": "Manage personal, family and business accounts with properly separated data."
+    },
+    "insights": {
+      "title": "Advice that actually helps",
+      "description": "Get budget and goal suggestions tailored to your real habits."
+    },
+    "privacy": {
+      "title": "Your data stays yours",
+      "description": "Works offline, without ads, with optional and secure synchronization."
+    },
+    "cta_start": "Get started",
+    "cta_next": "Next",
+    "cta_skip": "Skip",
+    "footer_hint": "You can use the app offline right away.",
+    "setup_title": "Create your first account",
+    "setup_subtitle": "Choose your name, your first account and its initial balance. You can sign in later if you wish.",
+    "setup_initial_balance_hint": "Optional: leave 0 to start from zero. You can adjust it later with a transaction.",
+    "setup_login": "I already have an account",
+    "setup_account_preview": "Preview",
+    "setup_default_account_name_personal": "Personal account",
+    "setup_default_account_name_family": "Family account",
+    "setup_default_account_name_business": "Business account",
+    "setup_default_account_name_cash": "Cash",
+    "setup_default_account_name_bank": "Bank account",
+    "setup_default_account_name_card": "Card",
+    "setup_default_account_name_savings": "Savings",
+    "setup_default_account_name_mobile_money": "Mobile Money",
+    "setup_default_account_name_investment": "Investment",
+    "setup_default_account_name_crypto": "Crypto"
   },
   "categories": {
     "income": {
@@ -312,7 +426,10 @@
       "google_cancelled": "Google sign-in cancelled",
       "google_developer_error": "Google Sign-In configuration error"
     },
-    "skip": "Skip"
+    "skip": "Skip",
+    "continue_offline": "Continue without an account",
+    "guest_account_name": "My wallet",
+    "local_init_failed": "Could not initialize your local workspace."
   },
   "app_lock": {
     "title": "Application Locked",
@@ -378,11 +495,56 @@
     "support_copy_number": "Copy number",
     "support_copied": "Number copied to clipboard!",
     "support_share_app": "Share the app",
-    "support_thanks": "Thank you for your valuable support! 🙏"
+    "support_thanks": "Thank you for your valuable support! 🙏",
+    "features_title": "Features",
+    "features": {
+      "offline": {
+        "title": "Offline first",
+        "description": "View and edit your data without an Internet connection."
+      },
+      "accounts": {
+        "title": "Separate accounts",
+        "description": "Personal, family and business accounts kept isolated."
+      },
+      "budgets": {
+        "title": "Smart budgets",
+        "description": "Category limits and alerts at the right time."
+      },
+      "savings": {
+        "title": "Savings goals",
+        "description": "Track each goal's progress and add funds."
+      },
+      "insights": {
+        "title": "Insights and advice",
+        "description": "Trends, top categories and useful suggestions."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "description": "No ads, optional and secure synchronization."
+      }
+    },
+    "version_history": "Version history",
+    "version_history_empty": "No published version yet.",
+    "licenses": "Open source licenses",
+    "licenses_note": "Ajiya Ta uses open source libraries. Full license texts are available in the project repository.",
+    "copyright": "© 2026 Ajiya Ta. All rights reserved.",
+    "rate_app": "Rate the app",
+    "rate_app_desc": "Your feedback helps us improve Ajiya Ta.",
+    "rate_thanks": "Thank you for your feedback!",
+    "build": "Build",
+    "platform": "Platform",
+    "channel": "Channel",
+    "contact_title": "Support and contact",
+    "share_message": "Discover Ajiya Ta - the simple app to track your finances and reach your savings goals.",
+    "privacy_note": "Your financial data stays on your device unless you enable synchronization.",
+    "terms_note": "Use the app responsibly and keep your data backed up.",
+    "support_email": "rashwrightmz@gmail.com"
   },
   "dashboard": {
     "title": "Dashboard",
     "hello": "Hello,",
+    "hide_balance": "Hide balances",
+    "show_balance": "Show balances",
     "press_back_again": "Press back again to exit",
     "monthly_stats": "Monthly Statistics",
     "avg_daily_expense": "Avg expense/day",
@@ -396,7 +558,8 @@
     "add_first_transaction": "Add my first transaction",
     "welcome": "Welcome, {{name}}",
     "quick_actions": "Quick Actions",
-    "view_all": "View all"
+    "view_all": "View all",
+    "balance_hidden": "Balance hidden"
   },
   "budgets": {
     "title": "Budgets",
@@ -485,6 +648,10 @@
     "currency": "Currency",
     "theme": "Theme",
     "dark_mode": "Dark mode",
+    "theme_light": "Light",
+    "theme_system": "System",
+    "toggle_theme_label": "Toggle theme, currently {{mode}} mode. Tap to switch to {{nextMode}} mode.",
+    "toggle_theme_hint": "Long press to cycle through light, dark, and system themes.",
     "app_lock": "App Lock",
     "lock_timeout": "Lock timeout",
     "minutes": "minutes",
@@ -549,10 +716,15 @@
     "version": "Version",
     "terms_of_use": "Terms of use",
     "privacy_policy": "Privacy policy",
+    "privacy": "Privacy",
+    "widget_amounts_visible": "Show amounts in widgets",
+    "widget_amounts_hint": "Off by default: widgets display •••• instead of your balances and budgets.",
     "categories": "Categories",
     "account_switch_error": "Unable to switch account.",
     "active_account": "Active account",
-    "switch_account": "Switch account"
+    "switch_account": "Switch account",
+    "notification_policy": "Notification preferences",
+    "notification_policy_desc": "Categories, frequency, quiet hours and anti-spam."
   },
   "transactions": {
     "delete_title": "Delete Transaction",
@@ -873,7 +1045,9 @@
     "limit_title": "Limit reached",
     "limit_body": "You cannot add more than {{count}} attachments.",
     "pick_image_error": "Could not select the image.",
-    "title": "Attachments"
+    "title": "Attachments",
+    "add_image": "Add image",
+    "remove_image": "Remove image"
   },
   "accounts": {
     "title": "My accounts",
@@ -905,7 +1079,10 @@
     "type_crypto": "Crypto",
     "type_investment": "Investment",
     "type_mobile_money": "Mobile Money",
-    "type_savings": "Savings"
+    "type_savings": "Savings",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "swipe_hint": "Swipe to manage"
   },
   "stats": {
     "title": "Statistics",
@@ -940,7 +1117,8 @@
   },
   "wallet": {
     "swipe_hint": "Swipe vertically to switch account",
-    "manage": "Manage"
+    "manage": "Manage",
+    "account_switcher_label": "Account {{current}} of {{total}}: {{name}}"
   },
   "categories_manage": {
     "title": "Categories",
@@ -1006,5 +1184,509 @@
     "status_cancelled": "Cancelled",
     "empty": "No transfers recorded",
     "new": "New Transfer"
+  },
+  "app_management": {
+    "access_denied_desc": "Your account is not authorized to access administration.",
+    "access_denied_title": "Access denied",
+    "add_admin": "Add administrator",
+    "add_admin_hint": "Firebase UID is the only source of authorization. An email entered here is never sufficient.",
+    "admin_active": "Active",
+    "admin_display_name": "Display name",
+    "admin_email": "Email",
+    "admin_inactive": "Inactive",
+    "admin_role": "Role",
+    "admin_saved": "Administrator saved.",
+    "admin_subtitle": "Centralized app management",
+    "admin_title": "Administration",
+    "admin_uid_required": "Firebase UID is required.",
+    "announcement_desc_label": "Announcement description",
+    "announcement_dismiss": "Dismiss announcement",
+    "announcement_enabled": "Enable global announcement",
+    "announcement_required": "Title and description are required.",
+    "announcement_saved": "Announcement saved.",
+    "announcement_title_label": "Announcement title",
+    "announcement_type": "Announcement type",
+    "build_number": "Build number",
+    "channel": "Channel",
+    "check_update_failed": "Unable to check for updates.",
+    "check_updates": "Check for updates",
+    "checking_updates": "Checking…",
+    "delete_announcement_title": "Delete this announcement?",
+    "delete_version_title": "Delete this version?",
+    "disabled": "Disabled",
+    "dismissible": "Can be dismissed by user",
+    "download_url": "Download URL",
+    "draft": "Draft",
+    "edit_announcement": "Edit announcement",
+    "edit_version": "Edit version",
+    "enabled": "Enabled",
+    "end_date": "End date (YYYY-MM-DDTHH:mm)",
+    "existing_admins": "Existing administrators",
+    "existing_announcements": "Existing announcements",
+    "existing_versions": "Existing versions",
+    "firebase_uid": "Firebase UID",
+    "force_update": "Force update",
+    "is_mandatory": "Mandatory update",
+    "is_published": "Published",
+    "latest_version_label": "Latest announced version",
+    "maintenance_allow_admin": "Exempt administrators",
+    "maintenance_allow_offline": "Allow local data offline",
+    "maintenance_default_desc": "The application is temporarily unavailable. Please try again later.",
+    "maintenance_desc_label": "Maintenance description",
+    "maintenance_enabled": "Enable maintenance",
+    "maintenance_estimated_end": "Estimated end",
+    "maintenance_features_desc": "Some online features are temporarily suspended. Your local data remains accessible.",
+    "maintenance_mode": "Maintenance mode",
+    "maintenance_sync_desc": "Cloud synchronization is paused. Your local data remains accessible.",
+    "maintenance_sync_title": "Synchronization under maintenance",
+    "maintenance_title": "Maintenance in progress",
+    "maintenance_title_label": "Maintenance title",
+    "mandatory": "Mandatory",
+    "minimum_supported_version": "Minimum supported version",
+    "minimum_version": "Minimum supported version",
+    "mode_features": "Online features",
+    "mode_full": "Full",
+    "mode_sync": "Synchronization",
+    "new_announcement": "New announcement",
+    "new_version": "New version",
+    "no_announcements": "No announcements",
+    "no_versions": "No versions recorded",
+    "overview_account": "Administrator account",
+    "overview_active_users": "Active users",
+    "overview_email": "Email",
+    "overview_installations": "Installations",
+    "overview_installed": "Installed version",
+    "overview_last_stats": "Last statistics update",
+    "overview_latest": "Latest published version",
+    "overview_maintenance": "Maintenance",
+    "overview_pending_usage": "Pending usage events (this device)",
+    "overview_registered_users": "Registered users",
+    "overview_release": "Version and release",
+    "overview_role": "Role",
+    "overview_source": "Verification source",
+    "overview_statistics": "Global statistics (cache)",
+    "overview_uid": "UID",
+    "overview_update_status": "Update status",
+    "platform": "Platform",
+    "priority": "Priority",
+    "privacy_url": "Privacy policy URL",
+    "publish": "Publish",
+    "published": "Published",
+    "refresh_data": "Refresh data",
+    "release_date": "Release date (YYYY-MM-DD)",
+    "release_description": "Description",
+    "release_title": "Release title",
+    "remove_admin": "Remove",
+    "remove_admin_title": "Remove this administrator?",
+    "restore_points_short": "Restore points",
+    "retry": "Retry",
+    "role_analytics_viewer": "Analytics viewer",
+    "role_app_manager": "App manager",
+    "role_super_admin": "Super administrator",
+    "role_support_admin": "Support",
+    "save_admin": "Save administrator",
+    "save_announcement": "Save announcement",
+    "save_settings": "Save settings",
+    "save_version": "Save version",
+    "section_global_announcement": "Global announcement",
+    "section_links": "Links and support",
+    "section_maintenance": "Maintenance",
+    "section_updates": "Updates",
+    "settings_saved": "Settings saved.",
+    "start_date": "Start date (YYYY-MM-DDTHH:mm)",
+    "store_url": "Store URL",
+    "support_email": "Support email",
+    "support_url": "Support URL",
+    "tab_admins": "Administrators",
+    "tab_announcements": "Announcements",
+    "tab_overview": "Overview",
+    "tab_settings": "Settings",
+    "tab_versions": "Versions",
+    "terms_url": "Terms URL",
+    "type_feature": "Feature",
+    "type_important": "Important",
+    "type_info": "Info",
+    "type_maintenance": "Maintenance",
+    "type_security": "Security",
+    "type_update": "Update",
+    "unpublish": "Unpublish",
+    "up_to_date": "You are using the latest version.",
+    "update_available_message": "Version {{version}} is available.",
+    "update_current": "Installed version",
+    "update_later": "Later",
+    "update_latest": "Latest version",
+    "update_message": "A new version is available. Please update to continue.",
+    "update_message_label": "Update message",
+    "update_now": "Update now",
+    "update_optional_title": "Update available",
+    "update_title": "Update required",
+    "update_unavailable": "Update link unavailable. Please check your app store.",
+    "update_unsupported": "Unsupported version",
+    "version_number": "Version number (semver)",
+    "version_saved": "Version saved."
+  },
+  "restore_points": {
+    "cloud_created_message": "Cloud backup created ({{chunks}} chunks, {{count}} records).",
+    "cloud_downloaded_title": "Cloud point downloaded",
+    "cloud_required_desc": "Sign in to a cloud account to use cloud backups.",
+    "cloud_required_title": "Sign-in required",
+    "cloud_section": "Cloud points",
+    "cloud_signin_hint": "Sign in to create and download cloud points.",
+    "create_cloud": "Back up to cloud",
+    "create_hint": "Create a complete snapshot of your local data.",
+    "create_local": "Create locally",
+    "create_section": "Create a backup",
+    "created_message": "Restore point created with {{count}} records.",
+    "delete": "Delete",
+    "delete_confirm": "The associated local file will be deleted. This action cannot be undone.",
+    "delete_title": "Delete this point?",
+    "download_cloud": "Download and register",
+    "empty_cloud": "No cloud points",
+    "empty_local": "No local restore points",
+    "export": "Share",
+    "exported_title": "Restore point shared",
+    "import_file": "Import ZIP file",
+    "imported_message": "Created on {{date}} · {{records}} records. You can now restore it explicitly.",
+    "imported_title": "Backup imported",
+    "invalid_title": "Invalid point",
+    "local_section": "Local points",
+    "mode_merge": "Merge",
+    "mode_replace": "Replace",
+    "operation_failed": "Operation failed.",
+    "pending_warning": "Contains unsynchronized local changes",
+    "recovery_hint": "Backups were detected but are not yet registered. Review them before restoring.",
+    "recovery_inspect": "Inspect",
+    "recovery_kind_incomplete_registry": "Incomplete registration",
+    "recovery_kind_last_export": "Last export",
+    "recovery_kind_unregistered_file": "Unregistered file",
+    "recovery_section": "Recoverable backups",
+    "recovery_unavailable_desc": "The file is no longer accessible.",
+    "recovery_unavailable_title": "Backup unavailable",
+    "refresh": "Refresh",
+    "replace_confirm_desc": "Current local data will be replaced after an automatic safety snapshot is created. Cloud data is not deleted.",
+    "replace_confirm_title": "Replace local data?",
+    "restore": "Restore",
+    "restore_choose_mode": "Choose the restore mode.",
+    "restore_done_message": "Inserted: {{inserted}}\nUpdated: {{updated}}\nSkipped: {{skipped}}\nDeleted: {{deleted}}\nConflicts: {{conflicts}}",
+    "restore_done_title": "Restore complete",
+    "restore_title": "Restore this point?",
+    "safety_created": "An automatic safety snapshot was created before restoring.",
+    "scope_current_account": "Limit to account: {{account}}",
+    "security_note": "Archives are not encrypted by the app; protect your files.",
+    "status_corrupted": "Corrupted",
+    "status_creating": "Creating",
+    "status_failed": "Failed",
+    "status_incomplete": "Incomplete",
+    "status_ready": "Ready",
+    "status_restoring": "Restoring",
+    "status_validating": "Validating",
+    "subtitle": "Local and cloud backups",
+    "summary_meta": "{{records}} records · {{accounts}} account(s) · {{size}}",
+    "title": "Restore points",
+    "valid_message": "The archive integrity is verified.",
+    "valid_title": "Valid point",
+    "validate": "Validate",
+    "auto_title": "Automatic backups",
+    "auto_hint": "Automatically creates a local restore point at the chosen frequency. Checks run on startup and when returning to the app.",
+    "auto_every_2_days": "Every 2 days",
+    "auto_weekly": "Every week",
+    "auto_monthly": "Every month",
+    "auto_last_success": "Last successful backup",
+    "auto_next_due": "Next scheduled backup",
+    "auto_last_status": "Last status",
+    "auto_status_idle": "Waiting",
+    "auto_status_success": "Successful",
+    "auto_status_failed": "Failed",
+    "auto_status_skipped": "Skipped",
+    "auto_disabled": "Disabled",
+    "auto_background_note": "On mobile, background execution is not guaranteed at an exact time. Ajiya Ta catches up on the next app open or when returning to foreground.",
+    "auto_run_now": "Check now"
+  },
+  "rating": {
+    "title": "How is your experience?",
+    "subtitle": "Your feedback helps us improve Ajiya Ta.",
+    "stars": {
+      "1": "Very difficult",
+      "2": "Difficult",
+      "3": "Okay",
+      "4": "Very good",
+      "5": "Excellent"
+    },
+    "comment_placeholder": "Any comment? (optional)",
+    "submit": "Send feedback",
+    "not_now": "Later",
+    "thanks_title": "Thank you for your feedback",
+    "thanks_desc": "Your feedback has been saved. It will sync as soon as possible.",
+    "rate_native": "Rate on the store",
+    "store_fallback": "Open the store page",
+    "manual_title": "Rate Ajiya Ta",
+    "manual_desc": "Tell us what you think, then rate the app on the store if you want.",
+    "error": "Could not save your feedback right now.",
+    "stars_label": "Rating"
+  },
+  "suggestions": {
+    "dismiss": "Hide suggestions"
+  },
+  "time_picker": {
+    "select_time": "Select time",
+    "hours": "Hours",
+    "minutes": "Minutes"
+  },
+  "screen_guides": {
+    "badge": "Discover this screen",
+    "action_understood": "Got it",
+    "section_can_do": "What you can do",
+    "section_tip": "Tip",
+    "dashboard": {
+      "title": "Home",
+      "intro": "Home gives you an overview of your finances for the selected account.",
+      "items": [
+        "See your balance and recent activity.",
+        "Track current budgets and goals.",
+        "Quickly access important actions."
+      ],
+      "tip": "Start here to check your finances before adding a new entry."
+    },
+    "transactions": {
+      "title": "Transactions",
+      "intro": "This screen lists money in and money out for the selected account.",
+      "items": [
+        "Browse your transaction list.",
+        "Filter, search, or sort entries.",
+        "Open a transaction to see its details.",
+        "Add a new transaction."
+      ],
+      "tip": "Use filters to quickly find a specific expense or income."
+    },
+    "transaction_create": {
+      "title": "New transaction",
+      "intro": "Add an expense, income, or refund here.",
+      "items": [
+        "Choose the transaction type.",
+        "Enter the amount, date, and category.",
+        "Add a note or attachment if needed.",
+        "Save the transaction to the selected account."
+      ],
+      "tip": "Check the account and category before saving."
+    },
+    "transaction_edit": {
+      "title": "Edit transaction",
+      "intro": "Use this screen to correct an existing transaction.",
+      "items": [
+        "Change amount, date, category, or note.",
+        "Update attachments when needed.",
+        "Save changes for the selected account."
+      ],
+      "tip": "Edit a transaction here instead of creating a duplicate."
+    },
+    "transaction_details": {
+      "title": "Transaction details",
+      "intro": "See all information for a transaction here.",
+      "items": [
+        "View amount, date, category, and account.",
+        "Read notes and open attachments.",
+        "Edit or delete the transaction when needed."
+      ],
+      "tip": "Review details before deleting an entry."
+    },
+    "transfers": {
+      "title": "Transfers",
+      "intro": "This screen shows transfer history between your accounts.",
+      "items": [
+        "Review completed transfers.",
+        "See source and destination accounts.",
+        "Create a new transfer."
+      ],
+      "tip": "A transfer moves money between accounts without counting as an expense."
+    },
+    "transfer_create": {
+      "title": "New transfer",
+      "intro": "Move money from one account to another.",
+      "items": [
+        "Choose source and destination accounts.",
+        "Enter the amount to transfer.",
+        "Use the exchange rate when currencies differ.",
+        "Confirm the transfer."
+      ],
+      "tip": "Double-check accounts and amount, especially when currencies differ."
+    },
+    "budgets": {
+      "title": "Budgets",
+      "intro": "Budgets help you set spending limits and track your progress.",
+      "items": [
+        "Create a budget for a category.",
+        "Set an amount and a period.",
+        "Track spending and the remaining amount.",
+        "Edit or review an existing budget."
+      ],
+      "tip": "Check your budgets regularly to avoid overspending."
+    },
+    "budget_create": {
+      "title": "New budget",
+      "intro": "Create a budget to control spending in a category.",
+      "items": [
+        "Choose the category.",
+        "Set the spending limit.",
+        "Choose the budget period.",
+        "Save the budget to start tracking it."
+      ],
+      "tip": "Set a realistic amount so tracking stays useful."
+    },
+    "budget_edit": {
+      "title": "Edit budget",
+      "intro": "Adjust an existing budget to match your real needs.",
+      "items": [
+        "Change category, amount, or period.",
+        "Update the budget while keeping its tracking.",
+        "Save your changes."
+      ],
+      "tip": "Update budgets when your usual spending changes."
+    },
+    "goals": {
+      "title": "Savings goals",
+      "intro": "This screen helps you plan and track your savings goals.",
+      "items": [
+        "Create a goal with a target amount.",
+        "Track progress for each goal.",
+        "Add savings movements.",
+        "Review active or completed goals."
+      ],
+      "tip": "A clear goal makes saving easier to follow."
+    },
+    "saving_goal_create": {
+      "title": "New goal",
+      "intro": "Set a savings goal to give your money a clear purpose.",
+      "items": [
+        "Name your goal.",
+        "Set the target amount.",
+        "Choose helpful tracking details.",
+        "Save the goal."
+      ],
+      "tip": "Pick a reachable amount to stay motivated."
+    },
+    "saving_goal_edit": {
+      "title": "Edit goal",
+      "intro": "Update an existing savings goal.",
+      "items": [
+        "Change the name or target amount.",
+        "Adjust tracking details.",
+        "Save your changes."
+      ],
+      "tip": "Adjust the goal when your priorities or savings capacity change."
+    },
+    "accounts": {
+      "title": "Accounts",
+      "intro": "Manage the accounts you use in Ajiya Ta.",
+      "items": [
+        "See your account list.",
+        "Create a new account.",
+        "Edit or review an existing account.",
+        "Choose the active account for your operations."
+      ],
+      "tip": "Separate personal, family, and business accounts for clearer tracking."
+    },
+    "categories": {
+      "title": "Categories",
+      "intro": "Categories organize your expenses, income, and other movements.",
+      "items": [
+        "View available categories.",
+        "Create a category that fits your needs.",
+        "Edit an existing category.",
+        "Use categories for budgets and statistics."
+      ],
+      "tip": "Simple, consistent categories make reports easier to read."
+    },
+    "stats": {
+      "title": "History and statistics",
+      "intro": "Analyze your finances with history and charts.",
+      "items": [
+        "Review income and expenses by period.",
+        "Compare categories and amount trends.",
+        "Understand where your money goes."
+      ],
+      "tip": "Use statistics to adjust your budgets and habits."
+    },
+    "settings": {
+      "title": "Settings",
+      "intro": "Customize Ajiya Ta and manage important account options.",
+      "items": [
+        "Edit profile and app preferences.",
+        "Manage language, theme, and security.",
+        "Access backups, notifications, and tools.",
+        "Review app information."
+      ],
+      "tip": "Take a moment to set up language, security, and backups."
+    },
+    "restore_points": {
+      "title": "Backup and restore",
+      "intro": "This screen helps you protect your local data and recover it when needed.",
+      "items": [
+        "Create a local or cloud restore point.",
+        "Enable automatic backups at a chosen frequency.",
+        "Import, export, or restore an existing point.",
+        "See automatic backup status."
+      ],
+      "tip": "Create a backup before an important action or before changing devices."
+    },
+    "currency_converter": {
+      "title": "Currency converter",
+      "intro": "Quickly convert an amount from one currency to another.",
+      "items": [
+        "Choose source and target currencies.",
+        "Enter an amount to convert.",
+        "See the result based on the available rate."
+      ],
+      "tip": "Check the rate before confirming a transfer between currencies."
+    },
+    "calculator": {
+      "title": "Calculator",
+      "intro": "A quick tool for calculations without leaving the app.",
+      "items": [
+        "Do simple calculations.",
+        "Check an amount before saving it.",
+        "Save time while entering data."
+      ],
+      "tip": "Use the calculator to confirm a total before a transaction."
+    },
+    "receipt_scanner": {
+      "title": "Receipt scanner",
+      "intro": "Scan a receipt to help fill in a transaction faster.",
+      "items": [
+        "Take or import a receipt photo.",
+        "Extract useful information from the receipt.",
+        "Review and complete fields before saving."
+      ],
+      "tip": "Always check detected amounts before saving the transaction."
+    },
+    "export_data": {
+      "title": "Export",
+      "intro": "Export your data to keep or share it outside the app.",
+      "items": [
+        "Choose an available export type.",
+        "Generate a file from your data.",
+        "Share or save the exported file."
+      ],
+      "tip": "Store exports in a safe place, especially if they contain financial information."
+    },
+    "about": {
+      "title": "About",
+      "intro": "Find useful information about Ajiya Ta here.",
+      "items": [
+        "View app information.",
+        "Access useful links and support.",
+        "Check version information."
+      ],
+      "tip": "This page is useful when contacting support or checking the installed version."
+    },
+    "profile_config": {
+      "title": "Profile and setup",
+      "intro": "This screen helps you configure your basic profile information.",
+      "items": [
+        "Update profile information.",
+        "Set up useful initial preferences.",
+        "Prepare the app for your usage."
+      ],
+      "tip": "A well-configured profile makes the app feel more personal and clear."
+    }
   }
 }

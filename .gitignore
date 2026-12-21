@@ -54,3 +54,15 @@ src/services/ajiya-ta-e95905a3868a.json
 
 # EAS local
 .eas/
+
+# Native module build outputs
+modules/*/android/build/
+modules/*/android/.gradle/
+modules/*/android/.cxx/
+modules/*/ios/build/
+functions/node_modules/
+functions/lib/
+
+# Firebase emulator logs
+firebase-debug.log
+firestore-debug.log

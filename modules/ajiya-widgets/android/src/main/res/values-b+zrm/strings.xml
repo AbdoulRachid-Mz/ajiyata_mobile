@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ajiya_widget_summary_label">Ajiya Ta · Nooru takaddasu</string>
+  <string name="ajiya_widget_summary_description">Ayyaŋ suubantahandr nooru nda duk nooru. Nooru ga tugu hal kaŋ ni ga ceba a Sazaa → Sutura.</string>
+  <string name="ajiya_widget_budget_label">Ajiya Ta · Jaŋal nooru</string>
+  <string name="ajiya_widget_budget_description">Nooru kaŋ ga goy nda kulol tiira nda koy ciya. Nooru ga tugu hal kaŋ ni ga ceba a Sazaa → Sutura.</string>
+</resources>

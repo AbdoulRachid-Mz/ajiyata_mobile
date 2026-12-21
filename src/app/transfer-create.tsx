@@ -27,6 +27,7 @@ import ThemedText from "@/components/ui/text";
 import TextInput from "@/components/ui/text-input";
 import Button from "@/components/ui/button";
 import Card from "@/components/ui/card";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function TransferCreateScreen() {
   const { t } = useTranslation();
@@ -146,6 +147,7 @@ export default function TransferCreateScreen() {
   if (step === "done" && completedTransfer) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transfer_create" />
         <View
           style={{
             flex: 1,
@@ -191,6 +193,7 @@ export default function TransferCreateScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transfer_create" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}

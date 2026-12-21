@@ -21,6 +21,7 @@ import { Controller, useForm } from "react-hook-form";
 import { ScrollView, TouchableOpacity, View, Alert } from "react-native";
 import Toast from "react-native-toast-message";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function SavingGoalCreate() {
   const { t } = useTranslation();
@@ -74,6 +75,7 @@ export default function SavingGoalCreate() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="saving_goal_create" />
       <KeyboardAvoidingView style={{ flex: 1 }}>
         {/* Fixed Header */}
         <ThemedView

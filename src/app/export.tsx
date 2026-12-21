@@ -30,6 +30,7 @@ import {
 import { runExport } from "@/lib/export/export-service";
 import { useAppStore } from "@/stores/app-store";
 import { useTranslation } from "react-i18next";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 type ExportType = "all" | "transactions" | "budgets" | "goals";
 type PeriodPreset = "all" | "30d" | "90d" | "ytd";
@@ -233,6 +234,7 @@ export default function ExportScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="export_data" />
       {/* Fixed Header */}
       <ThemedView
         style={{

@@ -109,8 +109,10 @@ function WalletCardFace({
       <View
         style={{ position: "absolute", right: -14, bottom: -18, opacity: 0.07 }}
         pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
       >
-        <Ionicons name={iconName} size={124} color={accent} />
+        <Ionicons name={iconName} size={124} color={accent} accessible={false} />
       </View>
 
       <View
@@ -134,9 +136,22 @@ function WalletCardFace({
               justifyContent: "center",
             }}
           >
-            <Ionicons name={iconName} size={21} color={isCurrent ? "#FFFFFF" : accent} />
+            <Ionicons
+              name={iconName}
+              size={21}
+              color={isCurrent ? "#FFFFFF" : accent}
+              accessible={false}
+            />
           </View>
-          <View style={{ flex: 1 }}>
+          <View
+            style={{ flex: 1 }}
+            accessible
+            accessibilityRole="text"
+            accessibilityLabel={`${account.name}, ${accountTypeLabel(account.type, t)}${
+              isCurrent ? `, ${t("accounts.selected")}` : ""
+            }`}
+            accessibilityState={{ selected: isCurrent }}
+          >
             <ThemedText variant="base" weight="bold" numberOfLines={1}>
               {account.name}
             </ThemedText>
@@ -145,7 +160,11 @@ function WalletCardFace({
             </ThemedText>
           </View>
           {isCurrent ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+              accessible={false}
+              importantForAccessibility="no"
+            >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />
               <ThemedText variant="xs" weight="bold" style={{ color: accent }}>
                 {t("accounts.selected")}
@@ -154,6 +173,10 @@ function WalletCardFace({
           ) : null}
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityLabel={
+              hidden ? t("dashboard.show_balance") : t("dashboard.hide_balance")
+            }
+            accessibilityState={{ checked: hidden }}
             onPress={onToggleHidden}
             hitSlop={10}
             style={{
@@ -169,6 +192,7 @@ function WalletCardFace({
               name={hidden ? "eye-off-outline" : "eye-outline"}
               size={18}
               color={theme.colors.foreground}
+              accessible={false}
             />
           </TouchableOpacity>
           <TouchableOpacity
@@ -185,7 +209,12 @@ function WalletCardFace({
               justifyContent: "center",
             }}
           >
-            <Ionicons name="ellipsis-horizontal" size={19} color={theme.colors.foreground} />
+            <Ionicons
+              name="ellipsis-horizontal"
+              size={19}
+              color={theme.colors.foreground}
+              accessible={false}
+            />
           </TouchableOpacity>
         </View>
 
@@ -196,6 +225,8 @@ function WalletCardFace({
             weight="bold"
             color="mutedForeground"
             style={{ letterSpacing: 1 }}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
           >
             {t("accounts.available").toUpperCase()}
           </ThemedText>
@@ -204,6 +235,11 @@ function WalletCardFace({
             weight="bold"
             numberOfLines={1}
             adjustsFontSizeToFit
+            accessibilityLabel={`${t("accounts.available")}: ${
+              hidden
+                ? t("dashboard.balance_hidden")
+                : formatCurrency(Number(account.balance) || 0, account.currency)
+            }`}
             style={{ fontSize: 30, letterSpacing: -0.5 }}
           >
             {hidden ? "••••••" : formatCurrency(Number(account.balance) || 0, account.currency)}
@@ -231,7 +267,12 @@ function WalletCardFace({
               )
             : null}
           <View style={{ flex: 1 }} />
-          <Ionicons name="swap-vertical-outline" size={14} color={theme.colors.mutedForeground} />
+          <Ionicons
+            name="swap-vertical-outline"
+            size={14}
+            color={theme.colors.mutedForeground}
+            accessible={false}
+          />
         </View>
       </View>
     </View>
@@ -388,13 +429,27 @@ function WalletStack({
         </View>
       </GestureDetector>
       {accounts.length > 1 ? (
-        <ThemedText
-          variant="xs"
-          color="mutedForeground"
-          style={{ textAlign: "center", marginTop: 6 }}
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={t("wallet.account_switcher_label", {
+            current: currentIndex + 1,
+            total: accounts.length,
+            name: accounts[currentIndex]?.name ?? "",
+            defaultValue: `${currentIndex + 1}/${accounts.length}`,
+          })}
+          accessibilityHint={t("wallet.swipe_hint")}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === "increment") switchByDir(1);
+            if (event.nativeEvent.actionName === "decrement") switchByDir(-1);
+          }}
+          style={{ minHeight: 44, justifyContent: "center", marginTop: 6 }}
         >
-          {t("wallet.swipe_hint")}
-        </ThemedText>
+          <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>
+            {t("wallet.swipe_hint")}
+          </ThemedText>
+        </View>
       ) : null}
     </View>
   );
@@ -402,6 +457,7 @@ function WalletStack({
 
 function WalletLoadingPlaceholder() {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   return (
     <View
       style={{
@@ -415,7 +471,7 @@ function WalletLoadingPlaceholder() {
         gap: theme.spacing.sm,
       }}
     >
-      <ActivityIndicator color={theme.colors.primary} />
+      <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t("common.loading")} />
       <View
         style={{ width: "55%", height: 14, borderRadius: 7, backgroundColor: theme.colors.muted }}
       />
@@ -462,10 +518,20 @@ export function DashboardHeader() {
         }}
       >
         <View style={{ flex: 1 }}>
-          <ThemedText variant="xs" color="mutedForeground">
+          <ThemedText
+            variant="xs"
+            color="mutedForeground"
+            accessible
+            accessibilityLabel={t("dashboard.hello")}
+          >
             {t("dashboard.hello")}
           </ThemedText>
-          <ThemedText variant="xl" weight="bold" numberOfLines={1}>
+          <ThemedText
+            variant="xl"
+            weight="bold"
+            numberOfLines={1}
+            accessibilityRole="header"
+          >
             {currentUser?.name || currentAccount?.name || t("dashboard.title")}
           </ThemedText>
         </View>
@@ -488,7 +554,12 @@ export function DashboardHeader() {
               justifyContent: "center",
             }}
           >
-            <Ionicons name="stats-chart-outline" size={19} color={theme.colors.foreground} />
+            <Ionicons
+              name="stats-chart-outline"
+              size={19}
+              color={theme.colors.foreground}
+              accessible={false}
+            />
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
@@ -506,7 +577,12 @@ export function DashboardHeader() {
               justifyContent: "center",
             }}
           >
-            <Ionicons name="settings-outline" size={19} color={theme.colors.foreground} />
+            <Ionicons
+              name="settings-outline"
+              size={19}
+              color={theme.colors.foreground}
+              accessible={false}
+            />
           </TouchableOpacity>
         </View>
       </View>
@@ -516,6 +592,7 @@ export function DashboardHeader() {
       ) : uiState === "empty" ? (
         <TouchableOpacity
           accessibilityRole="button"
+          accessibilityLabel={`${t("accounts.empty")}. ${t("accounts.create")}`}
           onPress={() => router.push("/accounts" as any)}
           style={{
             height: CARD_H,

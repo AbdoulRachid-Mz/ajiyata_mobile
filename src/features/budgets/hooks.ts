@@ -11,20 +11,14 @@ import {
 } from "date-fns";
 import { budgetRepository } from "./repositories";
 import { queryKeys } from "@/lib/query-keys";
+import { ratingRepository } from "@/features/rating/rating.repository";
 
 import { transactionRepository } from "../transactions/repositories";
 import { db } from "@/db";
 import { eq } from "drizzle-orm";
 import { budgets as budgetsTable } from "@/db/schema";
 
-import type {
-  GetAllBudgetsOptions,
-  NewBudget,
-  Budget,
-  BudgetWithRelations,
-  MiniAccount,
-  MiniCategory,
-} from "@/types";
+import type { GetAllBudgetsOptions, NewBudget, Budget } from "@/types";
 
 export const useBudgets = (accountId: string, options?: GetAllBudgetsOptions) => {
   return useQuery({
@@ -126,7 +120,7 @@ export const useBudgetsWithPeriod = (accountId: string, options?: GetAllBudgetsO
 
 export const useExpiredBudgets = (accountId: string) => {
   const queryClient = useQueryClient();
-  const { data: budgetResult, refetch } = useBudgets(accountId);
+  const { data: budgetResult } = useBudgets(accountId);
 
   useEffect(() => {
     if (!budgetResult) return;
@@ -177,6 +171,7 @@ export const useCreateBudget = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.budgets(variables.accountId),
       });
+      void ratingRepository.incrementPositiveAction().catch(() => undefined);
     },
   });
 };

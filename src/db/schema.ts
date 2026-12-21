@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { int, real, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
+import { int, real, sqliteTable, text, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // Shared sync columns base for all tables (sync-first design requirement)
 const baseSyncColumns = {
@@ -345,6 +345,325 @@ export const settings = sqliteTable("settings", {
   biometricEnabled: int("biometric_enabled", { mode: "boolean" }).notNull().default(false),
   syncEnabled: int("sync_enabled", { mode: "boolean" }).notNull().default(true),
 });
+
+// ---------------------------------------------------------------------------
+// Centralized application management, administration, usage analytics and
+// restore points (additive migration 0009). These tables are independent of
+// the business-data outbox: settings/versions/announcements use cache-first
+// refresh, usage events use their own idempotent upload step.
+// ---------------------------------------------------------------------------
+
+export const appSettings = sqliteTable(
+  "app_settings",
+  {
+    id: text("id").primaryKey(),
+    appId: text("app_id").notNull().default("ajiyata"),
+    currentVersion: text("current_version"),
+    latestVersion: text("latest_version"),
+    latestBuildNumber: int("latest_build_number"),
+    // full = whole app blocked, sync = cloud sync unavailable (local OK),
+    // features = optional network features only.
+    maintenanceMode: text("maintenance_mode", {
+      enum: ["full", "sync", "features"],
+    })
+      .notNull()
+      .default("full"),
+    maintenanceEnabled: int("maintenance_enabled", { mode: "boolean" }).notNull().default(false),
+    maintenanceTitle: text("maintenance_title"),
+    maintenanceDescription: text("maintenance_description"),
+    maintenanceStartedAt: int("maintenance_started_at", { mode: "timestamp" }),
+    maintenanceEstimatedEndAt: int("maintenance_estimated_end_at", { mode: "timestamp" }),
+    maintenanceAllowOffline: int("maintenance_allow_offline", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    maintenanceAllowAdmin: int("maintenance_allow_admin", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    globalAnnouncement: text("global_announcement"),
+    announcementTitle: text("announcement_title"),
+    announcementDescription: text("announcement_description"),
+    announcementType: text("announcement_type", {
+      enum: ["info", "important", "maintenance", "feature", "security", "update"],
+    }),
+    announcementEnabled: int("announcement_enabled", { mode: "boolean" }).notNull().default(false),
+    minimumSupportedVersion: text("minimum_supported_version"),
+    forceUpdate: int("force_update", { mode: "boolean" }).notNull().default(false),
+    updateMessage: text("update_message"),
+    privacyPolicyUrl: text("privacy_policy_url"),
+    termsUrl: text("terms_url"),
+    supportEmail: text("support_email"),
+    supportUrl: text("support_url"),
+    // Cached global aggregates (never authoritative; computed by trusted backend).
+    totalRegisteredUsers: int("total_registered_users"),
+    totalInstallations: int("total_installations"),
+    totalActiveUsers: int("total_active_users"),
+    lastStatisticsUpdate: int("last_statistics_update", { mode: "timestamp" }),
+    configVersion: int("config_version").notNull().default(1),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: int("updated_at", { mode: "timestamp" }).notNull(),
+    lastSyncedAt: int("last_synced_at", { mode: "timestamp" }),
+  },
+  (t) => [
+    index("idx_app_settings_app_id").on(t.appId),
+    index("idx_app_settings_last_synced").on(t.lastSyncedAt),
+  ]
+);
+
+export const appVersions = sqliteTable(
+  "app_versions",
+  {
+    id: text("id").primaryKey(),
+    version: text("version").notNull(),
+    buildNumber: int("build_number"),
+    platform: text("platform", {
+      enum: ["android", "ios", "web", "universal"],
+    }).notNull(),
+    releaseChannel: text("release_channel", {
+      enum: ["production", "beta", "preview", "development"],
+    })
+      .notNull()
+      .default("production"),
+    title: text("title").notNull(),
+    description: text("description"),
+    changelog: text("changelog"),
+    newFeatures: text("new_features", { mode: "json" }).$type<string[]>().notNull().default([]),
+    bugFixes: text("bug_fixes", { mode: "json" }).$type<string[]>().notNull().default([]),
+    improvements: text("improvements", { mode: "json" }).$type<string[]>().notNull().default([]),
+    isMandatory: int("is_mandatory", { mode: "boolean" }).notNull().default(false),
+    minimumSupportedVersion: text("minimum_supported_version"),
+    downloadUrl: text("download_url"),
+    storeUrl: text("store_url"),
+    releaseDate: int("release_date", { mode: "timestamp" }),
+    isPublished: int("is_published", { mode: "boolean" }).notNull().default(false),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: int("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [
+    index("idx_app_versions_platform_channel").on(t.platform, t.releaseChannel, t.isPublished),
+    index("idx_app_versions_unique").on(t.version, t.buildNumber, t.platform, t.releaseChannel),
+  ]
+);
+
+export const appAnnouncements = sqliteTable(
+  "app_announcements",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    type: text("type", {
+      enum: ["info", "important", "maintenance", "feature", "security", "update"],
+    })
+      .notNull()
+      .default("info"),
+    priority: int("priority").notNull().default(0),
+    startDate: int("start_date", { mode: "timestamp" }),
+    endDate: int("end_date", { mode: "timestamp" }),
+    isEnabled: int("is_enabled", { mode: "boolean" }).notNull().default(true),
+    targetAudience: text("target_audience").notNull().default("all"),
+    isDismissible: int("is_dismissible", { mode: "boolean" }).notNull().default(true),
+    revision: int("revision").notNull().default(1),
+    createdBy: text("created_by"),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: int("updated_at", { mode: "timestamp" }).notNull(),
+    lastSyncedAt: int("last_synced_at", { mode: "timestamp" }),
+  },
+  (t) => [index("idx_app_announcements_enabled").on(t.isEnabled, t.priority)]
+);
+
+export const announcementDismissals = sqliteTable(
+  "announcement_dismissals",
+  {
+    id: text("id").primaryKey(),
+    announcementId: text("announcement_id").notNull(),
+    revision: int("revision").notNull(),
+    priority: int("priority").notNull().default(0),
+    deviceId: text("device_id").notNull(),
+    dismissedAt: int("dismissed_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [
+    index("idx_announcement_dismissals_unique").on(
+      t.announcementId,
+      t.revision,
+      t.priority,
+      t.deviceId
+    ),
+  ]
+);
+
+export const usersUsages = sqliteTable(
+  "users_usages",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id"),
+    firebaseUid: text("firebase_uid"),
+    installationId: text("installation_id").notNull(),
+    deviceId: text("device_id").notNull(),
+    platform: text("platform", { enum: ["android", "ios", "web"] }).notNull(),
+    appVersion: text("app_version").notNull(),
+    buildNumber: text("build_number"),
+    eventType: text("event_type", {
+      enum: ["app_opened", "app_session", "version_checked"],
+    })
+      .notNull()
+      .default("app_opened"),
+    openedAt: int("opened_at", { mode: "timestamp" }).notNull(),
+    closedAt: int("closed_at", { mode: "timestamp" }),
+    isSynced: int("is_synced", { mode: "boolean" }).notNull().default(false),
+    syncedAt: int("synced_at", { mode: "timestamp" }),
+    syncAttempts: int("sync_attempts").notNull().default(0),
+    lastSyncError: text("last_sync_error"),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [
+    index("idx_users_usages_sync").on(t.isSynced, t.syncAttempts, t.openedAt),
+    index("idx_users_usages_firebase").on(t.firebaseUid, t.openedAt),
+    index("idx_users_usages_installation").on(t.installationId, t.openedAt),
+  ]
+);
+
+/**
+ * Sealed usage-sync batches (one pending batch per user at a time).
+ * Events in `users_usages` are grouped into a batch with a stable id and a
+ * monotone per-user sequence; the batch is applied to the Firestore
+ * aggregate `users_usages/{uid}` in a transaction and only then ACKed
+ * locally (events purged, batch kept as the sequence watermark).
+ */
+export const usageSyncBatches = sqliteTable(
+  "usage_sync_batches",
+  {
+    id: text("id").primaryKey(),
+    firebaseUid: text("firebase_uid").notNull(),
+    sequence: int("sequence").notNull(),
+    state: text("state", { enum: ["pending", "acked"] })
+      .notNull()
+      .default("pending"),
+    opens: int("opens").notNull().default(0),
+    sessions: int("sessions").notNull().default(0),
+    activeDays: text("active_days", { mode: "json" }).$type<string[]>().notNull().default([]),
+    firstSeenAt: int("first_seen_at", { mode: "timestamp" }),
+    lastOpenAt: int("last_open_at", { mode: "timestamp" }).notNull(),
+    lastActiveAt: int("last_active_at", { mode: "timestamp" }).notNull(),
+    byPlatform: text("by_platform", { mode: "json" })
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
+    byVersion: text("by_version", { mode: "json" })
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
+    installationId: text("installation_id").notNull(),
+    platform: text("platform").notNull(),
+    appVersion: text("app_version").notNull(),
+    buildNumber: text("build_number"),
+    eventIds: text("event_ids", { mode: "json" }).$type<string[]>().notNull().default([]),
+    attempts: int("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    ackedAt: int("acked_at", { mode: "timestamp" }),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: int("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_usage_sync_batches_uid_sequence").on(t.firebaseUid, t.sequence),
+    index("idx_usage_sync_batches_state_created").on(t.state, t.createdAt),
+  ]
+);
+
+export const restorePoints = sqliteTable(
+  "restore_points",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    description: text("description"),
+    type: text("type", { enum: ["local", "cloud", "hybrid"] })
+      .notNull()
+      .default("local"),
+    status: text("status", {
+      enum: ["creating", "ready", "validating", "corrupted", "incomplete", "restoring", "failed"],
+    })
+      .notNull()
+      .default("creating"),
+    userId: text("user_id"),
+    firebaseUid: text("firebase_uid"),
+    installationId: text("installation_id"),
+    deviceId: text("device_id"),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: int("updated_at", { mode: "timestamp" }).notNull(),
+    appVersion: text("app_version").notNull(),
+    buildNumber: text("build_number"),
+    schemaVersion: int("schema_version").notNull(),
+    formatVersion: int("format_version").notNull(),
+    totalRecords: int("total_records").notNull().default(0),
+    totalSize: int("total_size").notNull().default(0),
+    checksum: text("checksum"),
+    accountsIncluded: text("accounts_included", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    entitiesIncluded: text("entities_included", { mode: "json" })
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
+    syncState: text("sync_state", {
+      enum: ["local_only", "pending_changes", "fully_synced", "unknown"],
+    })
+      .notNull()
+      .default("local_only"),
+    outboxWatermark: int("outbox_watermark").notNull().default(0),
+    cloudRevision: text("cloud_revision"),
+    parentRestorePointId: text("parent_restore_point_id"),
+    storageLocation: text("storage_location"),
+    isAutomatic: int("is_automatic", { mode: "boolean" }).notNull().default(false),
+    isProtected: int("is_protected", { mode: "boolean" }).notNull().default(false),
+    lastValidationAt: int("last_validation_at", { mode: "timestamp" }),
+    validationError: text("validation_error"),
+  },
+  (t) => [
+    index("idx_restore_points_created").on(t.createdAt),
+    index("idx_restore_points_type_status").on(t.type, t.status),
+    index("idx_restore_points_user").on(t.userId),
+  ]
+);
+
+export const restorePointOperations = sqliteTable(
+  "restore_point_operations",
+  {
+    id: text("id").primaryKey(),
+    restorePointId: text("restore_point_id"),
+    operation: text("operation", {
+      enum: ["create", "validate", "import", "restore", "failure", "cancel", "delete"],
+    }).notNull(),
+    status: text("status", { enum: ["started", "success", "failed"] })
+      .notNull()
+      .default("started"),
+    error: text("error"),
+    metadata: text("metadata", { mode: "json" }).notNull().default("{}"),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+    completedAt: int("completed_at", { mode: "timestamp" }),
+  },
+  (t) => [index("idx_restore_point_operations_rp").on(t.restorePointId, t.createdAt)]
+);
+
+// Local cache of verified administrator authorization (never the authority).
+export const adminAuthorizations = sqliteTable(
+  "admin_authorizations",
+  {
+    id: text("id").primaryKey(),
+    uid: text("uid").notNull(),
+    email: text("email"),
+    displayName: text("display_name"),
+    role: text("role", {
+      enum: ["super_admin", "app_manager", "support_admin", "analytics_viewer"],
+    })
+      .notNull()
+      .default("support_admin"),
+    isActive: int("is_active", { mode: "boolean" }).notNull().default(false),
+    verifiedAt: int("verified_at", { mode: "timestamp" }).notNull(),
+    expiresAt: int("expires_at", { mode: "timestamp" }).notNull(),
+    createdAt: int("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: int("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [index("idx_admin_authorizations_uid").on(t.uid)]
+);
 
 // Drizzle relations schema definition (used for querying)
 export const relationsSchema = relations(users, ({ one, many }) => ({

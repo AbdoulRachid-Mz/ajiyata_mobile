@@ -3,8 +3,9 @@
 // Mobile-first theme colors - extracted from your base HSL values
 export const lightTheme = {
   colors: {
-    // Base
-    background: "#F8FAFC",
+    // Base — slightly cooler/greyer background and crisper borders so white
+    // surfaces stay clearly defined in light mode (no washed-out "haze").
+    background: "#F1F5F9",
     foreground: "#0F172A",
 
     // Brand
@@ -12,10 +13,10 @@ export const lightTheme = {
     primaryForeground: "#FFFFFF",
 
     // Surface
-    secondary: "#F1F5F9",
+    secondary: "#E8EEF5",
     secondaryForeground: "#1E293B",
 
-    muted: "#F8FAFC",
+    muted: "#F1F5F9",
     mutedForeground: "#64748B",
 
     accent: "#DCFCE7",
@@ -24,10 +25,10 @@ export const lightTheme = {
     destructive: "#DC2626",
     destructiveForeground: "#FFFFFF",
 
-    border: "#E2E8F0",
+    border: "#D5DEE8",
     input: "#CBD5E1",
 
-    ring: "#22C55E",
+    ring: "#15803D",
 
     card: "#FFFFFF",
     cardForeground: "#0F172A",
@@ -108,21 +109,21 @@ export const lightTheme = {
     sm: {
       shadowColor: "#0F172A",
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.08,
-      shadowRadius: 3,
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
       elevation: 2,
     },
     md: {
       shadowColor: "#0F172A",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 8,
+      shadowOpacity: 0.14,
+      shadowRadius: 10,
       elevation: 4,
     },
     lg: {
       shadowColor: "#0F172A",
       shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.12,
+      shadowOpacity: 0.16,
       shadowRadius: 16,
       elevation: 8,
     },

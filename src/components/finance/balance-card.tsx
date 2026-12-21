@@ -24,7 +24,7 @@ export const BalanceCard = ({
   transactionsCount = 0,
 }: BalanceCardProps) => {
   const { t } = useTranslation();
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   // `balance` is already the final calculated balance from calculateFinancialSummary
   const finalBalance = balance || 0;
   const isExceeded = finalBalance < 0;
@@ -51,7 +51,12 @@ export const BalanceCard = ({
       }}
     >
       <LinearGradient
-        colors={[theme.colors.primary, theme.colors.primary + "CC"]}
+        // Opaque enough in light mode so white text keeps >= 4.5:1 contrast
+        // across the whole gradient (no washed-out translucent end stop).
+        colors={[
+          theme.colors.primary,
+          theme.colors.primary + (isDark ? "E6" : "FF"),
+        ]}
         style={{ padding: theme.spacing.xl }}
       >
         <View
@@ -66,7 +71,7 @@ export const BalanceCard = ({
             <ThemedText variant="sm" color="primaryForeground">
               {t("balance_card.total_balance")}
             </ThemedText>
-            <ThemedText variant={balanceStyleSize} weight="bold">
+            <ThemedText variant={balanceStyleSize} weight="bold" color="primaryForeground">
               {formatCurrency(finalBalance, currency)}
             </ThemedText>
           </View>
@@ -96,16 +101,12 @@ export const BalanceCard = ({
                 marginBottom: 4,
               }}
             >
-              <Ionicons name="trending-up" size={16} color={theme.financialColors.income} />
-              <ThemedText variant="sm" color="primaryForeground" style={{ opacity: 0.8 }}>
+              <Ionicons name="trending-up" size={16} color={theme.colors.primaryForeground} />
+              <ThemedText variant="sm" color="primaryForeground">
                 {t("balance_card.income")}
               </ThemedText>
             </View>
-            <ThemedText
-              variant="lg"
-              weight="semibold"
-              style={{ color: theme.financialColors.income }}
-            >
+            <ThemedText variant="lg" weight="semibold" color="primaryForeground">
               + {formatCurrency(income, currency)}
             </ThemedText>
           </View>
@@ -118,16 +119,12 @@ export const BalanceCard = ({
                 marginBottom: 4,
               }}
             >
-              <Ionicons name="trending-down" size={16} color={theme.financialColors.expense} />
-              <ThemedText variant="sm" color="primaryForeground" style={{ opacity: 0.8 }}>
+              <Ionicons name="trending-down" size={16} color={theme.colors.primaryForeground} />
+              <ThemedText variant="sm" color="primaryForeground">
                 {t("balance_card.expense")}
               </ThemedText>
             </View>
-            <ThemedText
-              variant="lg"
-              weight="semibold"
-              style={{ color: theme.financialColors.expense }}
-            >
+            <ThemedText variant="lg" weight="semibold" color="primaryForeground">
               - {formatCurrency(expense, currency)}
             </ThemedText>
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ajiya Ta",
     "slug": "ajiya",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/primary-3.png",
     "scheme": "ajiyata",
@@ -12,6 +12,7 @@
       "favicon": "./assets/images/primary-128x131.png"
     },
     "plugins": [
+      "./plugins/with-cmake-long-paths",
       "expo-router",
       [
         "expo-splash-screen",

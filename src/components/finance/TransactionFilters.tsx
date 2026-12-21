@@ -170,13 +170,25 @@ export const TransactionFiltersModal = ({
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
-          <TouchableOpacity onPress={onClose} style={styles.headerButton}>
-            <Ionicons name="close" size={24} color={theme.colors.foreground} />
+          <TouchableOpacity
+            onPress={onClose}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            hitSlop={8}
+          >
+            <Ionicons name="close" size={24} color={theme.colors.foreground} accessible={false} />
           </TouchableOpacity>
-          <ThemedText variant="xl" weight="bold">
+          <ThemedText variant="xl" weight="bold" accessibilityRole="header">
             {t("common.filters")}
           </ThemedText>
-          <TouchableOpacity onPress={handleReset} style={styles.headerButton}>
+          <TouchableOpacity
+            onPress={handleReset}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.reset")}
+            hitSlop={8}
+          >
             <ThemedText variant="sm" color="mutedForeground">
               {t("common.reset")}
             </ThemedText>
@@ -202,12 +214,22 @@ export const TransactionFiltersModal = ({
                 placeholderTextColor={theme.colors.mutedForeground}
                 value={localFilters.search}
                 onChangeText={(text) => setLocalFilters((prev) => ({ ...prev, search: text }))}
+                accessibilityLabel={t("common.search")}
+                returnKeyType="search"
               />
               {localFilters.search && (
                 <TouchableOpacity
                   onPress={() => setLocalFilters((prev) => ({ ...prev, search: "" }))}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.clear", "Clear")}
+                  hitSlop={8}
                 >
-                  <Ionicons name="close-circle" size={20} color={theme.colors.mutedForeground} />
+                  <Ionicons
+                    name="close-circle"
+                    size={20}
+                    color={theme.colors.mutedForeground}
+                    accessible={false}
+                  />
                 </TouchableOpacity>
               )}
             </View>
@@ -222,6 +244,9 @@ export const TransactionFiltersModal = ({
               {typeOptions.map((option) => (
                 <TouchableOpacity
                   key={option.value}
+                  accessibilityRole="button"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ selected: localFilters.type === option.value }}
                   style={[
                     styles.typeButton,
                     {
@@ -245,6 +270,7 @@ export const TransactionFiltersModal = ({
                         ? theme.colors.primary
                         : theme.colors.mutedForeground
                     }
+                    accessible={false}
                   />
                   <ThemedText
                     variant="sm"
@@ -271,6 +297,9 @@ export const TransactionFiltersModal = ({
               {datePresets.map((preset) => (
                 <TouchableOpacity
                   key={preset.value}
+                  accessibilityRole="button"
+                  accessibilityLabel={preset.label}
+                  accessibilityState={{ selected: localFilters.presetDate === preset.value }}
                   style={[
                     styles.dateButton,
                     {
@@ -314,6 +343,9 @@ export const TransactionFiltersModal = ({
                     return (
                       <TouchableOpacity
                         key={budget.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t("budgets.title")} ${resolveCategoryLabel(cat, t)}`}
+                        accessibilityState={{ selected: isSelected }}
                         style={[
                           styles.categoryButton,
                           {
@@ -351,6 +383,9 @@ export const TransactionFiltersModal = ({
                   return (
                     <TouchableOpacity
                       key={category.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={resolveCategoryLabel(category, t)}
+                      accessibilityState={{ selected: isSelected }}
                       style={[
                         styles.categoryButton,
                         {
@@ -385,6 +420,9 @@ export const TransactionFiltersModal = ({
               {(["date", "amount", "type", "title"] as SortField[]).map((field) => (
                 <TouchableOpacity
                   key={field}
+                  accessibilityRole="button"
+                  accessibilityLabel={getSortLabel(field)}
+                  accessibilityState={{ selected: localFilters.sortField === field }}
                   style={[
                     styles.sortButton,
                     {
@@ -419,6 +457,7 @@ export const TransactionFiltersModal = ({
                         ? theme.colors.primary
                         : theme.colors.mutedForeground
                     }
+                    accessible={false}
                   />
                 </TouchableOpacity>
               ))}

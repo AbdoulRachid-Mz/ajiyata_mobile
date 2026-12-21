@@ -1,7 +1,8 @@
 // @/components/shared/toggle-theme-button.tsx
 import React, { useCallback } from "react";
-import { Pressable, StyleSheet, View, Animated, AccessibilityState, Platform } from "react-native";
+import { Pressable, StyleSheet, View, Animated, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/theme-context";
 import { ThemeMode } from "@/constants/theme";
 
@@ -25,7 +26,8 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
   style,
   onToggle,
 }) => {
-  const { mode, isDark, toggleTheme, setMode } = useTheme();
+  const { mode, isDark, theme, toggleTheme, setMode } = useTheme();
+  const { t } = useTranslation();
   const scaleAnim = React.useRef(new Animated.Value(1)).current;
   const rotationAnim = React.useRef(new Animated.Value(0)).current;
 
@@ -89,10 +91,14 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
 
   // Accessibility label for screen readers
   const getAccessibilityLabel = useCallback(() => {
-    return `Toggle theme, currently using ${mode} mode. Tap to switch to ${mode === "light" ? "dark" : "light"} mode, long press to cycle through all modes.`;
-  }, [mode]);
-
-  const { theme } = useTheme();
+    const modeLabel = t(`settings.theme_${mode}`, mode);
+    const nextModeLabel = t(`settings.theme_${mode === "light" ? "dark" : "light"}`, mode === "light" ? "dark" : "light");
+    return t("settings.toggle_theme_label", {
+      mode: modeLabel,
+      nextMode: nextModeLabel,
+      defaultValue: `Toggle theme, currently ${modeLabel} mode`,
+    });
+  }, [mode, t]);
 
   return (
     <Animated.View
@@ -120,10 +126,12 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
             borderRadius: dimensions.container / 2,
           },
         ]}
-        accessibilityRole="button"
+        accessibilityRole="switch"
         accessibilityLabel={getAccessibilityLabel()}
-        accessibilityState={{ checked: isDark } as AccessibilityState}
-        accessibilityHint="Long press to cycle through light, dark, and system themes"
+        accessibilityState={{ checked: isDark }}
+        accessibilityHint={t("settings.toggle_theme_hint", {
+          defaultValue: "Long press to cycle through light, dark, and system themes",
+        })}
         android_ripple={{
           color: theme.colors.primary,
           borderless: true,
@@ -149,6 +157,7 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
             name={isDark ? "moon" : "sunny"}
             size={dimensions.icon}
             color={theme.colors.primary}
+            accessible={false}
           />
         </Animated.View>
 

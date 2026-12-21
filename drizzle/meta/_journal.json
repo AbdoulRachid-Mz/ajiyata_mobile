@@ -64,6 +64,20 @@
       "when": 1783591200000,
       "tag": "0008_account_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1783677600000,
+      "tag": "0009_admin_restore_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1783764000000,
+      "tag": "0010_usage_sync_batches",
+      "breakpoints": true
     }
   ]
 }

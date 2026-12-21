@@ -7,7 +7,6 @@ import {
   Alert,
   NativeSyntheticEvent,
   NativeScrollEvent,
-  StyleSheet,
   TextInput,
   SectionList,
   RefreshControl,
@@ -36,7 +35,6 @@ import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
 import ThemedView from "@/components/ui/view";
 import Card from "@/components/ui/card";
-import Button from "@/components/ui/button";
 import { useTheme } from "@/contexts/theme-context";
 import { useAppStore } from "@/stores/app-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -50,9 +48,16 @@ import { BudgetWithRelations, Transaction } from "@/types";
 import Toast from "react-native-toast-message";
 import { Storage } from "@/lib/storage";
 import { budgetIntelligence, BudgetSuggestion } from "@/services/budget-intelligence.service";
+import {
+  getSuggestionUiState,
+  hideSuggestionItem,
+  loadSuggestionsOncePerSession,
+  setSuggestionDismissed,
+} from "@/features/suggestions/session-cache";
 import { ScrollView } from "@/components/ui";
 import { useTranslation } from "react-i18next";
 import { resolveCategoryLabel } from "@/features/categories/category-scope";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 // ---- Helpers ----
 
@@ -92,23 +97,41 @@ export default function BudgetsScreen() {
   // Suggestions
   const [suggestions, setSuggestions] = useState<BudgetSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [, setIsLoadingSuggestions] = useState(false);
 
-  // Charger les suggestions
+  // Charger les suggestions (une seule fois par session et par compte)
   const loadSuggestions = useCallback(async () => {
     if (!accountId) return;
+    const ui = getSuggestionUiState(accountId, "budgets");
+    if (ui.dismissed) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
     setIsLoadingSuggestions(true);
     try {
-      const result = await budgetIntelligence.suggestBudgets(accountId);
-      const filtered = result.filter((s) => !s.hasExistingBudget);
-      setSuggestions(filtered);
-      setShowSuggestions(filtered.length > 0);
-      console.log(`📊 Suggestions chargées: ${filtered.length}`);
+      const entry = await loadSuggestionsOncePerSession<BudgetSuggestion>(
+        accountId,
+        "budgets",
+        async () => {
+          const result = await budgetIntelligence.suggestBudgets(accountId);
+          return result.filter((s) => !s.hasExistingBudget);
+        }
+      );
+      const currentUi = getSuggestionUiState(accountId, "budgets");
+      const visible = entry.data.filter((s) => !currentUi.hiddenIds.includes(s.categoryId));
+      setSuggestions(visible);
+      setShowSuggestions(visible.length > 0 && !currentUi.dismissed);
     } catch (error) {
       console.error("Error loading suggestions:", error);
     } finally {
       setIsLoadingSuggestions(false);
     }
+  }, [accountId]);
+
+  const dismissSuggestions = useCallback(() => {
+    if (accountId) setSuggestionDismissed(accountId, "budgets", true);
+    setShowSuggestions(false);
   }, [accountId]);
 
   // Charger les suggestions au montage
@@ -184,6 +207,7 @@ export default function BudgetsScreen() {
 
         Toast.show({ type: "success", text1: t("budgets.create_success") });
 
+        hideSuggestionItem(currentAccount.id, "budgets", suggestion.categoryId);
         setSuggestions((prev) => prev.filter((s) => s.categoryId !== suggestion.categoryId));
         if (suggestions.length <= 1) {
           setShowSuggestions(false);
@@ -465,10 +489,9 @@ export default function BudgetsScreen() {
     },
   ];
 
-  const currency = currentAccount?.currency || "XOF";
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="budgets" />
       <ThemedView style={{ flex: 1 }}>
         {/* Header */}
         <ThemedView
@@ -671,7 +694,10 @@ export default function BudgetsScreen() {
                 <ThemedText variant="sm" weight="bold" style={{ color: theme.colors.primary }}>
                   💡 {t("budgets.suggestions")}
                 </ThemedText>
-                <TouchableOpacity onPress={() => setShowSuggestions(false)}>
+                <TouchableOpacity
+                  onPress={dismissSuggestions}
+                  accessibilityLabel={t("suggestions.dismiss")}
+                >
                   <Ionicons name="close" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
@@ -724,7 +750,7 @@ export default function BudgetsScreen() {
 
               {suggestions.length > 3 && (
                 <TouchableOpacity
-                  onPress={() => setShowSuggestions(false)}
+                  onPress={dismissSuggestions}
                   style={{ marginTop: theme.spacing.sm }}
                 >
                   <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>

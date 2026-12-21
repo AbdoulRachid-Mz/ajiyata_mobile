@@ -80,6 +80,33 @@ export async function setupNotificationCategories() {
       },
     ]);
 
+    // Catégorie pour les rappels quotidiens
+    await Notifications.setNotificationCategoryAsync("DAILY_REMINDER", [
+      {
+        identifier: "VIEW_DASHBOARD",
+        buttonTitle: String(i18n.t("notifications.actions.view_dashboard", "Ouvrir")),
+        options: { opensAppToForeground: true },
+      },
+    ]);
+
+    // Catégorie pour les objectifs atteints
+    await Notifications.setNotificationCategoryAsync("GOAL_ACHIEVED", [
+      {
+        identifier: "VIEW_GOALS",
+        buttonTitle: String(i18n.t("notifications.actions.view_goals")),
+        options: { opensAppToForeground: true },
+      },
+    ]);
+
+    // Catégorie pour les conseils financiers
+    await Notifications.setNotificationCategoryAsync("TIPS", [
+      {
+        identifier: "VIEW_DASHBOARD",
+        buttonTitle: String(i18n.t("notifications.actions.view_dashboard", "Ouvrir")),
+        options: { opensAppToForeground: true },
+      },
+    ]);
+
     console.log("✅ Catégories de notifications configurées");
   } catch (error) {
     console.error("❌ Erreur lors de la configuration des catégories:", error);
@@ -140,6 +167,33 @@ export async function setupAndroidChannels() {
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#8b5cf6",
       // sound omitted -> system default (avoid custom "default" lookup warning)
+      showBadge: true,
+    });
+
+    // Canal pour les objectifs atteints
+    await Notifications.setNotificationChannelAsync("goal_alerts", {
+      name: String(i18n.t("notifications.goal_alerts_label", "Objectifs atteints")),
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: "#10b981",
+      showBadge: true,
+    });
+
+    // Canal pour la synchronisation
+    await Notifications.setNotificationChannelAsync("sync", {
+      name: String(i18n.t("notifications.sync_label", "Synchronisation")),
+      importance: Notifications.AndroidImportance.LOW,
+      vibrationPattern: [0, 200, 150, 200],
+      lightColor: "#0ea5e9",
+      showBadge: true,
+    });
+
+    // Canal pour les conseils financiers
+    await Notifications.setNotificationChannelAsync("tips", {
+      name: String(i18n.t("notifications.tips_label", "Conseils financiers")),
+      importance: Notifications.AndroidImportance.DEFAULT,
+      vibrationPattern: [0, 200, 150, 200],
+      lightColor: "#f59e0b",
       showBadge: true,
     });
 

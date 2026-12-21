@@ -44,6 +44,7 @@
         "expo-splash-screen": "~56.0.10",
         "expo-sqlite": "^56.0.5",
         "expo-status-bar": "~56.0.4",
+        "expo-store-review": "~56.0.4",
         "expo-symbols": "~56.0.6",
         "expo-system-ui": "~56.0.5",
         "expo-web-browser": "~56.0.5",
@@ -1120,6 +1121,8 @@
     "expo-sqlite": ["expo-sqlite@56.0.6", "", { "dependencies": { "await-lock": "^2.2.2" }, "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-HWUWW+Y9MMYcp0iZFRHSeFaGq/bvXEkOsFUjUXI8W5Cjh8V0F2hx56OWjDk0F6MFdB2pKwJ/ckxT16MDBgGscQ=="],
 
     "expo-status-bar": ["expo-status-bar@56.0.4", "", { "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-IGs/fDfkHXofy2ZQrGiXayhFK04HB85FZXorhcEhDZEcqASKgSqpak+HwUtAaR0MeTJwWyHNF7I6VmVbbp8EcA=="],
+
+    "expo-store-review": ["expo-store-review@56.0.4", "", { "peerDependencies": { "expo": "*", "react-native": "*" } }, "sha512-SsoE6td8ra7HBh/iNusxFIeA88nJwPaz1SXml/jBxXo+AkGrO2BT7RsFSpUafkEPP46jzyBjlzV1SQez6Z2o+w=="],
 
     "expo-symbols": ["expo-symbols@56.0.7", "", { "dependencies": { "@expo-google-fonts/material-symbols": "^0.4.1", "sf-symbols-typescript": "^2.0.0" }, "peerDependencies": { "expo": "*", "expo-font": "*", "react": "*", "react-native": "*" } }, "sha512-OddQ8qWSHaTN8UvyVkcwZSGw0NEH/XRXsofA8pjX4aThyKH60Q3U0tcoberb0cCBCTbfd8SuyjYMbtwnQeYh3g=="],
 

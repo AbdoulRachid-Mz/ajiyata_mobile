@@ -32,6 +32,7 @@ import {
 import { useTranslation } from "react-i18next";
 import Toast from "react-native-toast-message";
 import { Budget } from "@/types";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function BudgetEdit() {
   const { t } = useTranslation();
@@ -203,6 +204,7 @@ export default function BudgetEdit() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="budget_edit" />
       <KeyboardAvoidingView style={{ flex: 1 }}>
         {/* Fixed Header */}
         <ThemedView

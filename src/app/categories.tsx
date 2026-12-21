@@ -34,6 +34,7 @@ import ThemedText from "@/components/ui/text";
 import Card from "@/components/ui/card";
 import Button from "@/components/ui/button";
 import type { Account, Category } from "@/types";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 type ScopeFilter = "all" | "system" | "user" | "account";
 
@@ -230,6 +231,7 @@ export default function CategoriesScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="categories" />
       {/* Fixed Header */}
       <ThemedView
         style={{

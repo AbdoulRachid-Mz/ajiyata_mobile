@@ -21,9 +21,10 @@ import {
   updatePassword,
   updateProfile,
 } from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { Platform } from "react-native";
 import { linkFirebaseIdentity } from "@/features/users/identity.service";
+import { resolveOrCreateUserProfile } from "@/features/users/profile.service";
 import { firebaseSignInWithGoogle } from "@/utils/firebase-auth-utils";
 import i18n from "@/configs/i18n";
 
@@ -217,28 +218,22 @@ export class AuthService {
     };
   }
 
+  /**
+   * Resolves the canonical `users/{firebaseUid}` profile. Centralized and
+   * transactional (see features/users/profile.service): concurrent calls
+   * from the auth listener and explicit login/register paths converge on
+   * the single document instead of racing get-then-set writes.
+   */
   private async saveUserToFirestore(user: FirebaseUser): Promise<void> {
     try {
-      const userRef = doc(firestore, "users", user.uid);
-      const userDoc = await getDoc(userRef);
-
-      if (!userDoc.exists()) {
-        await setDoc(userRef, {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName || "Utilisateur",
-          photoURL: user.photoURL || null,
-          phoneNumber: user.phoneNumber || null,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          isActive: true,
-        });
-      } else {
-        await updateDoc(userRef, {
-          lastLoginAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
+      await resolveOrCreateUserProfile({
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        phoneNumber: user.phoneNumber,
+        emailVerified: user.emailVerified,
+      });
     } catch (error) {
       console.error("Error saving user to Firestore:", error);
     }

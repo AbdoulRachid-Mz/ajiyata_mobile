@@ -61,7 +61,8 @@
     "contacts": "Boroey",
     "contact_support": "Gaza ciyaŋ se",
     "today": "Hõ",
-    "total": "Kulu"
+    "total": "Kulu",
+    "clear": "Fay"
   },
   "notifications": {
     "title": "Alhabar-izey",
@@ -103,7 +104,8 @@
       "view_transactions": "📋 Gun goy-izey",
       "edit_budget": "✏️ Barmay hay-ka-fay",
       "add_savings": "💰 Teda nooru",
-      "view_goals": "🎯 Gun anniyey"
+      "view_goals": "🎯 Gun anniyey",
+      "view_dashboard": "Buɗe"
     },
     "categories": {
       "budget_reminder": "Hay-ka-fay pongandey",
@@ -123,16 +125,97 @@
     "tips_label": "Nooru saawa-izey",
     "tips_desc": "Saawa-izey ka nooru ganay alheri ra",
     "test_button": "Shii alhabar-izey",
-    "sound_title": "Bayrandiyan jinde"
+    "sound_title": "Bayrandiyan jinde",
+    "variants": {
+      "daily_reminder": {
+        "variant_1": {
+          "title": "💰 Ajiya Ta - Zaari Gun-da-gun",
+          "body": "Wakati to ka gun! Gun ni hay-ka-faye, ni anniyey da zaari wo goy-izey."
+        },
+        "variant_2": {
+          "title": "📊 Ni zaari hoto",
+          "body": "Daƙiƙa kaɗan sun isa ni nooru sabunta so."
+        }
+      },
+      "savings_daily": {
+        "variant_1": {
+          "title": "💾 Gaabandizo dammira",
+          "body": "Ma si cima fo dammira nafoo so."
+        },
+        "variant_2": {
+          "title": "🌱 Mataki kayna ni ndaare se",
+          "body": "Hala kayna no, ni ndaare anniyey maan ka ban."
+        }
+      },
+      "budget_alert": {
+        "variant_1": {
+          "title": "⚠️ Hay-ka-fay bisandi!",
+          "body": "Ni bissa ni hay-ka-fay '{{categoryName}}' dara da {{percentage}}% fu wo se."
+        },
+        "variant_2": {
+          "title": "🚨 Gun ni hay-ka-fay",
+          "body": "Hay-ka-fay {{categoryName}} bissa iyaka da {{percentage}}%."
+        }
+      },
+      "budget_warning": {
+        "variant_1": {
+          "title": "⚡ Hay-ka-fay maan ka ban",
+          "body": "Ni goy da {{percentage}}% ni hay-ka-fay wo se '{{categoryName}}' ra."
+        },
+        "variant_2": {
+          "title": "📉 Ni hay-ka-fay maan iyaka",
+          "body": "{{categoryName}} to {{percentage}}% ni iyaka ra."
+        }
+      },
+      "goal_achieved": {
+        "variant_1": {
+          "title": "🎉 Ndaare anniya to!",
+          "body": "Fo-da-goy! Ni to ni anniya wo se: \"{{goalTitle}}\" da {{amount}}."
+        },
+        "variant_2": {
+          "title": "🏆 Alheri, anniya to",
+          "body": "Ni anniya \"{{goalTitle}}\" to da {{amount}}."
+        }
+      }
+    },
+    "policy_title": "Alhabar wakati da adadi",
+    "policy_desc": "Ajiya Ta na daabu alhabar-izey ka si yawan aikawa. Waɗannan goy alhabar kul se.",
+    "categories_title": "Alhabar rukuni",
+    "frequency_title": "Aikawa iyakey",
+    "quiet_hours": "Shiru wakati",
+    "quiet_hours_desc": "Babu alhabar wakati wo ra.",
+    "quiet_start": "Farko",
+    "quiet_end": "Ƙarshe",
+    "max_per_day": "Zaari mafi yawa",
+    "max_per_week": "Zaari hebu mafi yawa",
+    "min_interval": "Tazara kayna (miniti)",
+    "recent_activity": "Tsallake idan porogaram goy tun (miniti)",
+    "per_day_short": "zaari",
+    "per_week_short": "hebu",
+    "minutes_short": "miniti",
+    "category_sync": "Hinkikoy",
+    "category_tips": "Saawa-izey",
+    "policy_saved": "An adana alhabar zaɓi",
+    "policy_note": "Zaari pongandey maan ka fatta shiru wakati ra.",
+    "goal_alerts_label": "Ndaare anniya to",
+    "goal_alerts_desc": "Alhabar idan ni ndaare anniya to"
   },
   "onboarding": {
     "welcome": {
       "title": "Kubayni Ajiya Ta ra",
       "description": "Kondi ni nooru ga nda ni fure-izey faala ra, da'nda kul ni go."
     },
+    "language": {
+      "title": "Sayan ni shenye",
+      "description": "Porogaram goy ni shenye ni telefonka ra. Ni ga bisa ka canza a šintin ra.",
+      "selected": "Bisa",
+      "phone_default": "Shenye ni telefon",
+      "cta_continue": "Cigaba",
+      "hint": "Ni ga bisa ka canza shenye banda settings ra."
+    },
     "track": {
-      "title": "Cee ni nooroo wakati wo ra",
-      "description": "Karu ni goy-izey da-miniti-izey ra, ka di ni nooru batam sobay."
+      "title": "Goy-izey kul gun",
+      "description": "Rikita goy-izey da-miniti-izey ra, ka di ni nooru boori."
     },
     "categories": {
       "title": "Fu-izey carma",
@@ -145,7 +228,38 @@
     "start": {
       "title": "Ni soolu ka sintin?",
       "description": "Iri ma saawa ni asusu cee da-miniti-izey ra ka sintin caw-caw."
-    }
+    },
+    "accounts": {
+      "title": "Asusu cam-izey, porogaram fu",
+      "description": "Ganay ni asusey, iyali da kasuwanci da alhabarey daban."
+    },
+    "insights": {
+      "title": "Saawa-izey goyantey",
+      "description": "Du hay-ka-fay da anniya saawa-izey ni halayey se."
+    },
+    "privacy": {
+      "title": "Ni alhabarey ni n'i",
+      "description": "Goy ba internet, babu talla, hinkikoy zaɓi mai aminci."
+    },
+    "cta_start": "Sintin",
+    "cta_next": "Jine",
+    "cta_skip": "Tsallake",
+    "footer_hint": "Ni ga goy porogaram wo ba internet so.",
+    "setup_title": "Iri ni asusu foolo",
+    "setup_subtitle": "Zaabi ni maa, ni asusu foolo, da haray naf. Ni ga goy huru cee nooru bana.",
+    "setup_initial_balance_hint": "Foolo si si noo: Bii 0 ma sintin jaŋi. Ni ga cee diidi bana kal.",
+    "setup_login": "Asusu go da ni",
+    "setup_account_preview": "Fosay",
+    "setup_default_account_name_personal": "Asusu borow",
+    "setup_default_account_name_family": "Asusu carey",
+    "setup_default_account_name_business": "Asusu guna",
+    "setup_default_account_name_cash": "Nooru",
+    "setup_default_account_name_bank": "Asusu banki",
+    "setup_default_account_name_card": "Kartu",
+    "setup_default_account_name_savings": "Saawa",
+    "setup_default_account_name_mobile_money": "Nooru telefon",
+    "setup_default_account_name_investment": "Jari",
+    "setup_default_account_name_crypto": "Crypto"
   },
   "categories": {
     "income": {
@@ -312,7 +426,10 @@
       "google_cancelled": "Google huruyan naŋandi",
       "google_developer_error": "Google huruyan hansari firka"
     },
-    "skip": "Daaru"
+    "skip": "Daaru",
+    "continue_offline": "Goy ba asusu",
+    "guest_account_name": "N'walat",
+    "local_init_failed": "Man'a sintin ni gida goy boori."
   },
   "app_lock": {
     "title": "Porogaram daabandi",
@@ -378,11 +495,56 @@
     "support_copy_number": "Kwafi lambar",
     "support_copied": "An kwafi lambar!",
     "support_share_app": "Raba aiki",
-    "support_thanks": "Foy gaa ni gaa ir! 🙏"
+    "support_thanks": "Foy gaa ni gaa ir! 🙏",
+    "features_title": "Goy-izey",
+    "features": {
+      "offline": {
+        "title": "Ba internet",
+        "description": "Gun ka barmay ni alhabarey ba internet."
+      },
+      "accounts": {
+        "title": "Asusu daban",
+        "description": "Asusey n'i, iyali da kasuwanci daban."
+      },
+      "budgets": {
+        "title": "Hay-ka-fay fasaha",
+        "description": "Iyaka fu kul se da alhabar wakati boori ra."
+      },
+      "savings": {
+        "title": "Ndaare anniyey",
+        "description": "Gun ndaare anniya kul jine ka teda nooru."
+      },
+      "insights": {
+        "title": "Bincike da saawa",
+        "description": "Yanayin, fu jiney da saawa-izey goyantey."
+      },
+      "privacy": {
+        "title": "Sirri",
+        "description": "Babu talla, hinkikoy zaɓi mai aminci."
+      }
+    },
+    "version_history": "Siga tarihi",
+    "version_history_empty": "Babu siga wallafa so.",
+    "licenses": "Buɗaɗɗen tushe lasisi",
+    "licenses_note": "Ajiya Ta na goy da buɗaɗɗen tushe ɗakunan karatu. Cikakken lasisi rubutu na aiki ajiya ra.",
+    "copyright": "© 2026 Ajiya Ta. Haƙƙoƙi kul tanade.",
+    "rate_app": "Ƙima porogaram",
+    "rate_app_desc": "Ni ra'ayi gaa ir Ajiya Ta inganta.",
+    "rate_thanks": "Foy ni ra'ayi se!",
+    "build": "Gini",
+    "platform": "Dandali",
+    "channel": "Tashar",
+    "contact_title": "Taimako da tuntuɓa",
+    "share_message": "Gano Ajiya Ta - porogaram saawa don nooru gun da ndaare anniyey to.",
+    "privacy_note": "Ni nooru alhabarey ni na'ura ra sai ni tunandi hinkikoy.",
+    "terms_note": "Goy porogaram alhaki ra ka adana ni alhabarey.",
+    "support_email": "rashwrightmz@gmail.com"
   },
   "dashboard": {
     "title": "Kwaaro-koy",
     "hello": "Fofo,",
+    "hide_balance": "Tugu nooru",
+    "show_balance": "Cebi nooru",
     "press_back_again": "Karu koyne ka kattaw",
     "monthly_stats": "Handu wo alhabar-izey",
     "avg_daily_expense": "Fure saawa/zaari",
@@ -396,7 +558,8 @@
     "add_first_transaction": "Teda ay goy-ize jina wo",
     "welcome": "Fofo, {{name}}",
     "quick_actions": "Goy-izey caw-caw",
-    "view_all": "Gun kul"
+    "view_all": "Gun kul",
+    "balance_hidden": "Nooru tugu"
   },
   "budgets": {
     "title": "Hay-ka-fay",
@@ -485,6 +648,10 @@
     "currency": "Nooru shenyey",
     "theme": "Kwara-maani",
     "dark_mode": "Bii-dumi",
+    "theme_light": "Faala",
+    "theme_system": "Sistem",
+    "toggle_theme_label": "Bedi kwara-maani, sohõ: {{mode}}. Naagu ka bedi {{nextMode}}.",
+    "toggle_theme_hint": "Naagu game buuru ka bedi faala, bii-dumi nda sistem.",
     "app_lock": "Porogaram daabandi",
     "lock_timeout": "Daabu za miniti",
     "minutes": "minitiey",
@@ -549,10 +716,15 @@
     "version": "Dummi",
     "terms_of_use": "Zaariyaŋ sariya",
     "privacy_policy": "Sutu sariya",
+    "privacy": "Sutura",
+    "widget_amounts_visible": "Cebi nooru widget ra",
+    "widget_amounts_hint": "A tugu nooru zaari ra: widget ga •••• kaŋ tafay nooru nda budget.",
     "categories": "Tubey",
     "account_switch_error": "Si hin ka kontu barmay.",
     "active_account": "Kontu goykoy",
-    "switch_account": "Kontu barmay"
+    "switch_account": "Kontu barmay",
+    "notification_policy": "Alhabar zaɓi",
+    "notification_policy_desc": "Rukuni, adadi, shiru wakati da hana yawan aikawa."
   },
   "transactions": {
     "delete_title": "Kaa goy-ize wo",
@@ -873,7 +1045,9 @@
     "limit_title": "Ganaa baa",
     "limit_body": "Ni si gaabandi ndu foora {{count}}.",
     "pick_image_error": "Si hirr footo gaabandi.",
-    "title": "Tira margayey"
+    "title": "Tira margayey",
+    "add_image": "Footo teda",
+    "remove_image": "Footo kaa"
   },
   "accounts": {
     "title": "Ayyaŋay",
@@ -905,7 +1079,10 @@
     "type_crypto": "Crypto",
     "type_investment": "Nooru tontoni",
     "type_mobile_money": "Mobile Money",
-    "type_savings": "Jisi"
+    "type_savings": "Jisi",
+    "activate": "Tunandi",
+    "deactivate": "Daabu",
+    "swipe_hint": "Ja ka ganay"
   },
   "stats": {
     "title": "Limay",
@@ -940,7 +1117,8 @@
   },
   "wallet": {
     "swipe_hint": "Gumba gaaba foolo ayyaŋ",
-    "manage": "Fondow"
+    "manage": "Fondow",
+    "account_switcher_label": "Ayyaŋ {{current}} kaŋ ti {{total}}: {{name}}"
   },
   "categories_manage": {
     "title": "Tubey",
@@ -1006,5 +1184,497 @@
     "status_cancelled": "A kaa",
     "empty": "Barmay kul si bara",
     "new": "Barmay taji"
+  },
+  "app_management": {
+    "access_denied_desc": "Amiḍan nnek ur yettwasireg ara ad ikcem ɣer tmanit.",
+    "access_denied_title": "Tukkes n unekcum",
+    "add_admin": "Rnu ameskar",
+    "add_admin_hint": "UID n Firebase d netta kan i d aɣbalu n usireg. Imayl i tettarud dagi ur yeqsed ara.",
+    "admin_active": "Yermed",
+    "admin_display_name": "Isem ittwaskan",
+    "admin_email": "Imayl",
+    "admin_inactive": "Ur yermed ara",
+    "admin_role": "Tawuri",
+    "admin_saved": "Ameskar ittwaḥḍef.",
+    "admin_subtitle": "Tmanit n usnas s wammas",
+    "admin_title": "Tmanit",
+    "admin_uid_required": "UID n Firebase yettwasra.",
+    "announcement_desc_label": "Aglam n uɣmis",
+    "announcement_dismiss": "Ffer uɣmis",
+    "announcement_enabled": "Ssermed aɣmis amatu",
+    "announcement_required": "Azwel d uglam ttwasran.",
+    "announcement_saved": "Aɣmis ittwaḥḍef.",
+    "announcement_title_label": "Azwel n uɣmis",
+    "announcement_type": "Anaw n uɣmis",
+    "build_number": "Uṭṭun n tmerna",
+    "channel": "Tabutt",
+    "check_update_failed": "Ur yezmir ara ad isenqed isallen.",
+    "check_updates": "Senqed isallen",
+    "checking_updates": "Ittwasenqad…",
+    "delete_announcement_title": "Kkes aɣmis-a?",
+    "delete_version_title": "Kkes tallit-a?",
+    "disabled": "Yensa",
+    "dismissible": "Aseqdac yezmer ad t-iffer",
+    "download_url": "Tansa n usali",
+    "draft": "Arewway",
+    "edit_announcement": "Ẓreg aɣmis",
+    "edit_version": "Ẓreg tallit",
+    "enabled": "Yermed",
+    "end_date": "Azemz n taggara (YYYY-MM-DDTHH:mm)",
+    "existing_admins": "Imeskaren yellan",
+    "existing_announcements": "Iɣmisen yellan",
+    "existing_versions": "Talliwin yellan",
+    "firebase_uid": "UID n Firebase",
+    "force_update": "Ḥettem asnernu",
+    "is_mandatory": "Asnernu yettwasra",
+    "is_published": "Ittwasefru",
+    "latest_version_label": "Tallit taneggarut ittwasnen",
+    "maintenance_allow_admin": "Sireg imeskaren",
+    "maintenance_allow_offline": "Sireg isefka n wammas war uẓeṭṭa",
+    "maintenance_default_desc": "Asnas ur yella ara tura. Ttxil-ek ɛreḍ tikkelt-nniḍen.",
+    "maintenance_desc_label": "Aglam n usewwa",
+    "maintenance_enabled": "Ssermed asewwa",
+    "maintenance_estimated_end": "Taggara ittwaḥulfan",
+    "maintenance_features_desc": "Kra n tmahilin n uẓeṭṭa ṭṭesent tura. Isefka-nnek n wammas ɛdilen.",
+    "maintenance_mode": "Aɣanib n usewwa",
+    "maintenance_sync_desc": "Asudu n usigna yeṭṭes tura. Isefka-nnek n wammas ɛdilen.",
+    "maintenance_sync_title": "Asudu deg usewwa",
+    "maintenance_title": "Asewwa ittella",
+    "maintenance_title_label": "Azwel n usewwa",
+    "mandatory": "Yettwasra",
+    "minimum_supported_version": "Tallit tazadurt taneggarut",
+    "minimum_version": "Tallit tazadurt taneggarut",
+    "mode_features": "Timahilin n uẓeṭṭa",
+    "mode_full": "D tummidt",
+    "mode_sync": "Asudu",
+    "new_announcement": "Aɣmis amaynut",
+    "new_version": "Tallit tamaynut",
+    "no_announcements": "Ulac iɣmisen",
+    "no_versions": "Ulac talliwin ittwaḥḍfen",
+    "overview_account": "Amiḍan n umeskar",
+    "overview_active_users": "Iseqdacen urmiden",
+    "overview_email": "Imayl",
+    "overview_installations": "Isinef",
+    "overview_installed": "Tallit ittwasebna",
+    "overview_last_stats": "Asnernu aneggaru n tsuddist",
+    "overview_latest": "Tallit taneggarut ittwasefru",
+    "overview_maintenance": "Asewwa",
+    "overview_pending_usage": "Tirgatin n useqdec i ittwaṛaǧan (appareil-a)",
+    "overview_registered_users": "Iseqdacen ittwazmulen",
+    "overview_release": "Tallit d tufuɣ",
+    "overview_role": "Tawuri",
+    "overview_source": "Aɣbalu n usekles",
+    "overview_statistics": "Tsuddist tummidt (takatut)",
+    "overview_uid": "UID",
+    "overview_update_status": "Addad n usnernu",
+    "platform": "Ameẓẓu",
+    "priority": "Tazwart",
+    "privacy_url": "Tansa n tsertit n tbaḍnit",
+    "publish": "Sefru",
+    "published": "Ittwasefru",
+    "refresh_data": "Snerni isefka",
+    "release_date": "Azemz n tufuɣ (YYYY-MM-DD)",
+    "release_description": "Aglam",
+    "release_title": "Azwel n tufuɣ",
+    "remove_admin": "Kkes",
+    "remove_admin_title": "Kkes ameskar-a?",
+    "restore_points_short": "Timawin n uṣeggem",
+    "retry": "Ɛreḍ",
+    "role_analytics_viewer": "Amesfar n tesleḍt",
+    "role_app_manager": "Ameskar n usnas",
+    "role_super_admin": "Ameskar amuqran",
+    "role_support_admin": "Tallalt",
+    "save_admin": "Ḥḍef ameskar",
+    "save_announcement": "Ḥḍef aɣmis",
+    "save_settings": "Ḥḍef iɣewwaren",
+    "save_version": "Ḥḍef tallit",
+    "section_global_announcement": "Aɣmis amatu",
+    "section_links": "Tansiwin d tallalt",
+    "section_maintenance": "Asewwa",
+    "section_updates": "Isallen",
+    "settings_saved": "Iɣewwaren ttwaḥḍfen.",
+    "start_date": "Azemz n tazwara (YYYY-MM-DDTHH:mm)",
+    "store_url": "Tansa n tḥanut",
+    "support_email": "Imayl n tallalt",
+    "support_url": "Tansa n tallalt",
+    "tab_admins": "Imeskaren",
+    "tab_announcements": "Iɣmisen",
+    "tab_overview": "Tamuɣli tummidt",
+    "tab_settings": "Iɣewwaren",
+    "tab_versions": "Talliwin",
+    "terms_url": "Tansa n wemawal",
+    "type_feature": "Tamahilt",
+    "type_important": "Ahaṭi",
+    "type_info": "Tanefrut",
+    "type_maintenance": "Asewwa",
+    "type_security": "Taɣellist",
+    "type_update": "Asnernu",
+    "unpublish": "Kkes asefru",
+    "up_to_date": "Tettaram tallit taneggarut.",
+    "update_available_message": "Tallit {{version}} tella.",
+    "update_current": "Tallit ittwasebna",
+    "update_later": "Tikkelt-nniḍen",
+    "update_latest": "Tallit taneggarut",
+    "update_message": "Tallit tamaynut tella. Snerni akken ad tkemmel.",
+    "update_message_label": "Izen n usnernu",
+    "update_now": "Snerni tura",
+    "update_optional_title": "Asnernu yella",
+    "update_title": "Asnernu yettwasra",
+    "update_unavailable": "Tansa n usnernu ur tella ara. Wali tḥanut n usnas.",
+    "update_unsupported": "Tallit ur tettwaqbal ara",
+    "version_number": "Uṭṭun n tallit (semver)",
+    "version_saved": "Tallit tettwaḥḍef."
+  },
+  "restore_points": {
+    "cloud_created_message": "Tettwaxleq tḥḍut n usigna ({{chunks}} tigezmin, {{count}} isefka).",
+    "cloud_downloaded_title": "Tettwasali tamiwin n usigna",
+    "cloud_required_desc": "Kcem ɣer umiḍan n usigna akken ad tseqdəc tḥḍut n usigna.",
+    "cloud_required_title": "Anekcum yettwasra",
+    "cloud_section": "Timawin n usigna",
+    "cloud_signin_hint": "Kcem akken ad ternud syen ad tsalit timawin n usigna.",
+    "create_cloud": "Ḥḍu deg usigna",
+    "create_hint": "Xleq tamuɣli tummidt n isefka-nnek n wammas.",
+    "create_local": "Xleq deg wammas",
+    "create_section": "Xleq tḥḍut",
+    "created_message": "Tettwaxleq tamiwin n uṣeggem s {{count}} isefka.",
+    "delete": "Kkes",
+    "delete_confirm": "Afaylu n wammas i t-icudan ad yettwakkes. Ur yezmir ara ad yettwanef.",
+    "delete_title": "Kkes tamiwin-a?",
+    "download_cloud": "Sali syen ḥḍef",
+    "empty_cloud": "Ulac timawin n usigna",
+    "empty_local": "Ulac timawin n uṣeggem n wammas",
+    "export": "Bḍu",
+    "exported_title": "Tettwabḍa tamiwin n uṣeggem",
+    "import_file": "Kter afaylu ZIP",
+    "imported_message": "Tettwaxleq deg {{date}} · {{records}} isefka. Tura tzemred ad t-teṣegmed.",
+    "imported_title": "Tettwaket tḥḍut",
+    "invalid_title": "Tamiwin ur tettwaqbal ara",
+    "local_section": "Timawin n wammas",
+    "mode_merge": "Sdukel",
+    "mode_replace": "Beddel",
+    "operation_failed": "Tarmit ur teddi ara.",
+    "pending_warning": "Tella-d s tzemmilin n wammas ur ttwamṣadan ara",
+    "recovery_hint": "Ttwafen yiḥḍuten maca ur ttwazmulen ara. Wali-tn qbel aṣeggem.",
+    "recovery_inspect": "Senqed",
+    "recovery_kind_incomplete_registry": "Azmel ur ikemmil ara",
+    "recovery_kind_last_export": "Tufuɣ taneggarut",
+    "recovery_kind_unregistered_file": "Afaylu ur yettwazmel ara",
+    "recovery_section": "Iḥḍuten i yezmer ad ttwaseggmen",
+    "recovery_unavailable_desc": "Afaylu ur yella ara tura.",
+    "recovery_unavailable_title": "Tḥḍut ur tella ara",
+    "refresh": "Snerni",
+    "replace_confirm_desc": "Isefka n wammas ad ttwabeddlen deffir ma tettwaxleq tamiwin n tɣellist s wudem awurman. Isefka n usigna ur ttwakksen ara.",
+    "replace_confirm_title": "Beddel isefka n wammas?",
+    "restore": "Seggem",
+    "restore_choose_mode": "Fren aɣanib n uṣeggem.",
+    "restore_done_message": "Ittwazay: {{inserted}}\nIttwasnerni: {{updated}}\nIttwaǧǧ: {{skipped}}\nIttwakkes: {{deleted}}\nImṣada: {{conflicts}}",
+    "restore_done_title": "Aṣeggem ifukk",
+    "restore_title": "Seggem tamiwin-a?",
+    "safety_created": "Tettwaxleq tamiwin n tɣellist s wudem awurman qbel uṣeggem.",
+    "scope_current_account": "Eǧǧ kan amiḍan: {{account}}",
+    "security_note": "Iḥḍuten ur ttwawḍnen ara s usnas; ḥrez ifuyla-nnek.",
+    "status_corrupted": "Yexser",
+    "status_creating": "Ittwaxleq",
+    "status_failed": "Yefcel",
+    "status_incomplete": "Ur ikemmil ara",
+    "status_ready": "Ihegga",
+    "status_restoring": "Ittwaseggem",
+    "status_validating": "Ittwasenqad",
+    "subtitle": "Iḥḍuten n wammas d usigna",
+    "summary_meta": "{{records}} isefka · {{accounts}} amiḍan · {{size}}",
+    "title": "Timawin n uṣeggem",
+    "valid_message": "Tamelliḍ n tḥḍut tettwasekles.",
+    "valid_title": "Tamiwin tettwaqbal",
+    "validate": "Senqed",
+    "auto_title": "Ajiya otomatik",
+    "auto_hint": "Ga tee ajiya nda ga man gorandi nda waati kaŋ ka suuba. Ga koro waati kaŋ app ga tun wala nga ga willi.",
+    "auto_every_2_days": "Zaarri 2 kulu",
+    "auto_weekly": "Hanti kulu",
+    "auto_monthly": "Handu kulu",
+    "auto_last_success": "Ajiya koraa kaŋ tee boryo",
+    "auto_next_due": "Ajiya jine kaŋ ga hima",
+    "auto_last_status": "Alhaali koraa",
+    "auto_status_idle": "Ga batu",
+    "auto_status_success": "A tee boryo",
+    "auto_status_failed": "A mana tee",
+    "auto_status_skipped": "A sar",
+    "auto_disabled": "A daaba",
+    "auto_background_note": "Wayla ra, goyey kaŋ ga tee banda fondo si tabbatandi nda waati alhakiika. Ajiya Ta ga ajiya tee nd'a ga tun wala nd'a ga willi jine.",
+    "auto_run_now": "Guna sohõ"
+  },
+  "rating": {
+    "title": "Ni goy boori manno?",
+    "subtitle": "Ni ra'ayi gaa ir Ajiya Ta inganta.",
+    "stars": {
+      "1": "Wahala ƙwarai",
+      "2": "Wahala",
+      "3": "Matsakaici",
+      "4": "Alheri ƙwarai",
+      "5": "Madalla"
+    },
+    "comment_placeholder": "Wani sharhi? (zaɓi)",
+    "submit": "Aika n'ra'ayi",
+    "not_now": "Daga baya",
+    "thanks_title": "Foy ni ra'ayi se",
+    "thanks_desc": "An adana ni ra'ayi. Za a daidaita shi wakati boori ra.",
+    "rate_native": "Ƙima store ra",
+    "store_fallback": "Buɗe store shafi",
+    "manual_title": "Ƙima Ajiya Ta",
+    "manual_desc": "Faɗa ir ni ra'ayi, sannan ka ƙima porogaram store ra ni so ra.",
+    "error": "An kasa adana ni ra'ayi so.",
+    "stars_label": "Ƙima"
+  },
+  "suggestions": {
+    "dismiss": "Ɓoye saawa-izey"
+  },
+  "time_picker": {
+    "select_time": "Suuba wakati",
+    "hours": "Sa'a",
+    "minutes": "Miniti"
+  },
+  "screen_guides": {
+    "badge": "Bay dii dijoo woo",
+    "action_understood": "Ay faham",
+    "section_can_do": "Woo kaŋ ga hin ka tee",
+    "section_tip": "Yaamar",
+    "dashboard": {
+      "title": "Šintin",
+      "intro": "Šintin dijoo ga cebe war nooru alhaali kontoo kaŋ suubandi.",
+      "items": [
+        "Di war cindi nda goy kokorantey.",
+        "Hawgay nda war fondawey nda anniyawey.",
+        "Too goy beerey ga nda cahãri."
+      ],
+      "tip": "Šintin ne ka guna jina hala ka goy taaga tonton."
+    },
+    "transactions": {
+      "title": "Goyey",
+      "intro": "Dijoo woo ga cebe damyaney nda fattarey kontoo kaŋ suubandi ra.",
+      "items": [
+        "Guna goyey maašeedaa.",
+        "Sosog, ceeci wala fay goyey.",
+        "Feeri goy foo ka di nga alhaaley.",
+        "Tonton goy taaga."
+      ],
+      "tip": "Goy nda sosogey ka duu goy folloku nda cahãri."
+    },
+    "transaction_create": {
+      "title": "Goy taaga",
+      "intro": "Tonton fattaroo, damyan wala nooru willandi ne.",
+      "items": [
+        "Suuba goy dumi.",
+        "Dam nooru, han nda kunda.",
+        "Tonton hantum wala hanga nd'a ga hima.",
+        "Gaabu goyoo kontoo suubantaa ra."
+      ],
+      "tip": "Guna kontoo nda kundaa jina hala ka gaabu."
+    },
+    "transaction_edit": {
+      "title": "Barmay goy",
+      "intro": "Dijoo woo ga naŋ ka goy barante barmay.",
+      "items": [
+        "Barmay nooru, han, kunda wala hantum.",
+        "Taagandi hangey nd'a ga hima.",
+        "Gaabu barmawey."
+      ],
+      "tip": "Barmay goyoo ne, ma si tee goy folloku taaga."
+    },
+    "transaction_details": {
+      "title": "Goy alhaaley",
+      "intro": "Dii goyoo alhaali kul ne.",
+      "items": [
+        "Di nooru, han, kunda nda kontoo.",
+        "Caw hantumoo nda feeri hangey.",
+        "Barmay wala tuusu goyoo nd'a ga hima."
+      ],
+      "tip": "Guna alhaaley jina hala ka goyoo tuusu."
+    },
+    "transfers": {
+      "title": "Berey",
+      "intro": "Dijoo woo ga cebe bere goyey war kontey game ra.",
+      "items": ["Guna berey kaŋ tee.", "Di kontoo kaŋ ga fatta nda kaŋ ga dam.", "Tee bere taaga."],
+      "tip": "Bere ga nooru ganandi kontoo foo hala foo, a manti fattaru."
+    },
+    "transfer_create": {
+      "title": "Bere taaga",
+      "intro": "Ganandi nooru kontoo foo hala foo.",
+      "items": [
+        "Suuba kontoo kaŋ ga fatta nda kaŋ ga dam.",
+        "Dam nooru kaŋ ga bere.",
+        "Goy nda barmay hayyan nd'i noorey si yadda.",
+        "Tabbatandi beroo."
+      ],
+      "tip": "Guna kontey nda nooroo boryo jina ka tabbatandi."
+    },
+    "budgets": {
+      "title": "Fondawey",
+      "intro": "Fondawey ga gaa ka war fattaroo hirandi nda ka di nga jine.",
+      "items": [
+        "Tee fondaw kunda foo se.",
+        "Kayandi nooru nda waati.",
+        "Hawgay fattaroo nda cindi nooroo.",
+        "Barmay wala guna fondaw barante."
+      ],
+      "tip": "Guna war fondawey waati kul ka si hoobu."
+    },
+    "budget_create": {
+      "title": "Fondaw taaga",
+      "intro": "Tee fondaw ka fattaru kunda foo juwal.",
+      "items": [
+        "Suuba kundaa.",
+        "Kayandi nooru hirandaa.",
+        "Suuba fondaw waatoo.",
+        "Gaabu fondawoo ka šintin ka dii a."
+      ],
+      "tip": "Suuba nooru cimi ka hawgayroo tee faaba."
+    },
+    "budget_edit": {
+      "title": "Barmay fondaw",
+      "intro": "Barmay fondaw barante ka tee war ibaayoo se.",
+      "items": [
+        "Barmay kunda, nooru wala waati.",
+        "Taagandi fondawoo bila nda ka nga hawgayroo halaci.",
+        "Gaabu barmawey."
+      ],
+      "tip": "Barmay fondawey waati kaŋ war fattaroo barmay."
+    },
+    "goals": {
+      "title": "Anniya gaabu",
+      "intro": "Dijoo woo ga gaa ka war anniyawey gaabu nda hawgay.",
+      "items": [
+        "Tee anniya nda nooru toi-hay.",
+        "Hawgay anniya foo kul jine.",
+        "Tonton gaabu goyey.",
+        "Guna anniyawey kaŋ goy ra wala kaŋ ben."
+      ],
+      "tip": "Anniya kaŋ ga bangu ga gaa ka gaabu nooru waati kul."
+    },
+    "saving_goal_create": {
+      "title": "Anniya taaga",
+      "intro": "Kayandi anniya gaabu ka nooroo se anniya bangu.",
+      "items": [
+        "Noo anniyaa maa.",
+        "Kayandi nooru toi-hay.",
+        "Suuba alhaali faabantey hawgayroo se.",
+        "Gaabu anniyaa."
+      ],
+      "tip": "Suuba nooru kaŋ ga hin ka too ka cindi nda binegaabu."
+    },
+    "saving_goal_edit": {
+      "title": "Barmay anniya",
+      "intro": "Taagandi anniya gaabu barante.",
+      "items": ["Barmay maa wala nooru toi-hay.", "Barmay hawgay alhaaley.", "Gaabu barmawey."],
+      "tip": "Barmay anniyaa nd'a war gaabu hinnaa barmay."
+    },
+    "accounts": {
+      "title": "Kontey",
+      "intro": "Juwal kontey kaŋ war ga goy nda Ajiya Ta ra.",
+      "items": [
+        "Dii war kontey maašeedaa.",
+        "Tee kontoo taaga.",
+        "Barmay wala guna kontoo barante.",
+        "Suuba kontoo goyante goyey se."
+      ],
+      "tip": "Fay kontoo boŋ, alaada nda kasuwey ka hawgayroo cebe ka tonton."
+    },
+    "categories": {
+      "title": "Kunawey",
+      "intro": "Kunawey ga war fattarey, damyaney nda goy taney fay.",
+      "items": [
+        "Dii kunawey kaŋ ga bara.",
+        "Tee kunda kaŋ ga hima war se.",
+        "Barmay kunda barante.",
+        "Goy nda kunawey fondawey nda bayhaya ra."
+      ],
+      "tip": "Kunawey faala nda cimi ga bayhayey gaa fahamandi."
+    },
+    "stats": {
+      "title": "Taariki nda kabuyan",
+      "intro": "Koro war nooru alhaali nda taariki nda biiyaŋey.",
+      "items": [
+        "Guna damyan nda fattaru waati bande.",
+        "Deedandi kunawey nda nooru barmayey.",
+        "Faham nango kaŋ war nooroo ga koy."
+      ],
+      "tip": "Goy nda kabuyan ka war fondawey nda alaadawey barmay."
+    },
+    "settings": {
+      "title": "Kayandiyaney",
+      "intro": "Hansey Ajiya Ta nda juwal war kontoo ibaayey beerey.",
+      "items": [
+        "Barmay furofayl nda app ibaayey.",
+        "Juwal šenni, bii nda saajaw.",
+        "Too ajiya, bayrandiyaney nda goyjinawey.",
+        "Guna app alhaaley."
+      ],
+      "tip": "Waati kay ka šenni, saajaw nda ajiya hanse."
+    },
+    "restore_points": {
+      "title": "Ajiya nda willandi",
+      "intro": "Dijoo woo ga gaa ka war bayhayey saajaw nda ka willi i nd'a ga hima.",
+      "items": [
+        "Tee ajiya dogoo wala cloud ra.",
+        "Tunandi ajiya otomatik nda waati kaŋ suubandi.",
+        "Dam, fatta wala willi ajiya barante.",
+        "Dii ajiya otomatik alhaali."
+      ],
+      "tip": "Tee ajiya jina hala ka goy beeri tee wala ka wayla barmay."
+    },
+    "currency_converter": {
+      "title": "Nooru barmaykaw",
+      "intro": "Barmay nooru foo hala nooru tana nda cahãri.",
+      "items": [
+        "Suuba nooru aššil nda nooru toi.",
+        "Dam nooru kaŋ ga barmay.",
+        "Dii woodoo nda hayyan kaŋ ga bara."
+      ],
+      "tip": "Guna hayyanoo jina hala ka bere tabbatandi nooru waaney game ra."
+    },
+    "calculator": {
+      "title": "Kabu",
+      "intro": "Goyjinay cahãnte ka kabu bila nda ka fatta app ra.",
+      "items": [
+        "Tee kabu faala.",
+        "Guna nooru jina hala k'a gaabu.",
+        "Ga waati faaba hantum damyan waate."
+      ],
+      "tip": "Goy nda kabu ka nooru timmandi guna jina hala ka goy tee."
+    },
+    "receipt_scanner": {
+      "title": "Resi sikana",
+      "intro": "Sikana resi ka gaa ka goy toonandi nda cahãri.",
+      "items": [
+        "Zaa wala dam resi biyoo.",
+        "Soo alhaali faabante resioo ra.",
+        "Guna nda toonandi ferši jina hala ka gaabu."
+      ],
+      "tip": "Waati kul guna noorey kaŋ bangandi jina hala ka goyoo gaabu."
+    },
+    "export_data": {
+      "title": "Fattandi",
+      "intro": "Fatta war bayhayey ka gaabu wala žemni i appoo banda.",
+      "items": [
+        "Suuba fattaroo dumi kaŋ ga bara.",
+        "Tee tuku war bayhayey ra.",
+        "Žemni wala gaabu tukoo kaŋ fatta."
+      ],
+      "tip": "Gaabu fattarey nungu saajante ra, kul nd'i goo nda nooru alhaali."
+    },
+    "about": {
+      "title": "Appoo ga",
+      "intro": "Dii alhaali faabantey Ajiya Ta ga ne.",
+      "items": ["Dii app alhaaley.", "Too dobey nda faaba henney.", "Dii dumi alhaali."],
+      "tip": "Moɲoo woo ga faaba nd'a ga baa ka faaba ceeci wala ka dumi guna."
+    },
+    "profile_config": {
+      "title": "Alhaali nda hanseyan",
+      "intro": "Dijoo woo ga gaa ka war alhaali jinaa hansey.",
+      "items": [
+        "Taagandi war alhaali bayhayey.",
+        "Hanse ibaayey šintiney kaŋ ga faaba.",
+        "Soolom appoo war goyoo se."
+      ],
+      "tip": "Alhaali kaŋ hanse boryo ga appoo tee war boŋ wane."
+    }
   }
 }

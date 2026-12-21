@@ -1,6 +1,6 @@
 // @/components/ui/badge.tsx
 import React, { useMemo } from "react";
-import { View, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator } from "react-native";
+import { Pressable, View, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
 
 // Variants supported by the badge component
@@ -263,17 +263,21 @@ export const Badge: React.FC<BadgeProps> = ({
     return icon;
   };
 
+  const Container: React.ComponentType<any> = onPress ? Pressable : View;
+
   return (
-    <View
+    <Container
       style={containerStyles}
-      onTouchEnd={onPress}
-      accessibilityRole={onPress ? "button" : "text"}
-      accessibilityLabel={accessibilityLabel}
+      {...(onPress
+        ? { onPress, accessibilityRole: "button", accessibilityLabel }
+        : { accessibilityRole: "text", accessibilityLabel })}
     >
       {loading ? (
         <ActivityIndicator
           size={size === "sm" ? 8 : size === "lg" ? 12 : 10}
           color={spinnerColor}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
         />
       ) : (
         renderIcon()
@@ -283,7 +287,7 @@ export const Badge: React.FC<BadgeProps> = ({
           {children}
         </Text>
       )}
-    </View>
+    </Container>
   );
 };
 

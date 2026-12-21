@@ -10,9 +10,18 @@ import { useBiometricAuth } from "@/hooks/use-biometric-auth";
 import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAppStore } from "@/stores/app-store";
+import {
+  ONBOARDING_STORAGE_KEY,
+  shouldRedirectAwayFromAuth,
+} from "@/features/onboarding/onboarding-flow";
+import {
+  ensureGuestLocalWorkspace,
+  ensureLocalWorkspaceForAuthUser,
+} from "@/features/onboarding/local-workspace";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -37,9 +46,50 @@ export default function LoginScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
-  const { login, loginWithGoogle, isLoading } = useAuth();
+  const { login, loginWithGoogle, isLoading, isInitialized, isAuthenticated } = useAuth();
+  const currentUser = useAppStore((s) => s.currentUser);
+  const currentAccount = useAppStore((s) => s.currentAccount);
+  const redirectedRef = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
   const { isBiometricAvailable, isBiometricEnabled, toggleBiometric } = useBiometricAuth();
+
+  // One-shot guard: never ping-pong between index/login for an authenticated
+  // user whose workspace is ready.
+  useEffect(() => {
+    if (redirectedRef.current) return;
+    if (
+      shouldRedirectAwayFromAuth({
+        isInitialized,
+        isAuthenticated,
+        hasWorkspace: !!(currentUser && currentAccount),
+      })
+    ) {
+      redirectedRef.current = true;
+      router.replace("/(tabs)/dashboard");
+    }
+  }, [isInitialized, isAuthenticated, currentUser, currentAccount, router]);
+
+  const goDashboard = () => {
+    redirectedRef.current = true;
+    router.replace("/(tabs)/dashboard");
+  };
+
+  const finishAuth = async (workspaceUser: any, fallbackName?: string) => {
+    const workspace = await ensureLocalWorkspaceForAuthUser(workspaceUser, {
+      userName: workspaceUser?.displayName || fallbackName || t("auth.local_user"),
+      accountName: t("auth.guest_account_name", "Mon portefeuille"),
+    });
+    if (!workspace) {
+      Toast.show({
+        type: "error",
+        text1: t("common.error"),
+        text2: t("auth.local_init_failed", "Impossible d'initialiser votre espace local."),
+      });
+      return;
+    }
+    await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+    goDashboard();
+  };
 
   const {
     control,
@@ -55,14 +105,26 @@ export default function LoginScreen() {
   });
 
   const handleSkipAuth = async () => {
-    await AsyncStorage.setItem("hasCompletedOnboarding", "true");
-    router.replace("/(tabs)/dashboard");
+    const workspace = await ensureGuestLocalWorkspace({
+      userName: t("auth.local_user", "Utilisateur local"),
+      accountName: t("auth.guest_account_name", "Mon portefeuille"),
+    });
+    if (!workspace) {
+      Toast.show({
+        type: "error",
+        text1: t("common.error"),
+        text2: t("auth.local_init_failed", "Impossible d'initialiser votre espace local."),
+      });
+      return;
+    }
+    await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+    goDashboard();
   };
 
   const onSubmit = async (data: LoginFormData) => {
     const response = await login(data);
     if (response.success) {
-      await AsyncStorage.setItem("hasCompletedOnboarding", "true");
+      await finishAuth(response.data, data.email.split("@")[0]);
 
       if (isBiometricAvailable && !isBiometricEnabled) {
         Alert.alert(t("auth.secure_account"), t("auth.biometric_prompt"), [
@@ -78,8 +140,6 @@ export default function LoginScreen() {
           },
         ]);
       }
-
-      router.replace("/(tabs)/dashboard");
     } else {
       const msg = response.error || t("auth.login_failed");
       setError("password", { type: "manual", message: msg });
@@ -90,8 +150,7 @@ export default function LoginScreen() {
   const handleGoogleLogin = async () => {
     const response = await loginWithGoogle();
     if (response.success) {
-      await AsyncStorage.setItem("hasCompletedOnboarding", "true");
-      router.replace("/(tabs)/dashboard");
+      await finishAuth(response.data);
     } else {
       const msg = response.error || t("auth.google_login_failed");
       Toast.show({ type: "error", text1: t("common.error"), text2: msg });
@@ -117,7 +176,7 @@ export default function LoginScreen() {
               style={{ paddingHorizontal: 12, paddingVertical: 8 }}
             >
               <ThemedText variant="sm" weight="semibold" style={{ color: theme.colors.primary }}>
-                {t("auth.skip", "Passer")}
+                {t("auth.continue_offline", "Continuer sans compte")}
               </ThemedText>
             </TouchableOpacity>
           </View>
@@ -349,7 +408,14 @@ export default function LoginScreen() {
               }}
               isFullWidth={true}
             >
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 10,
+                }}
+              >
                 <View
                   style={{
                     width: 28,

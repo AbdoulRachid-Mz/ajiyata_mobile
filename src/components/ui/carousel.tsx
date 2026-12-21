@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { forwardIconName } from "@/lib/rtl";
 import {
   View,
@@ -46,10 +47,10 @@ export const Carousel: React.FC<CarouselProps> = ({
   contentContainerStyle,
   onItemPress,
 }) => {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const flatListRef = useRef<FlatList>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(autoPlay);
   const autoPlayTimer = useRef<number | null>(null);
 
   const calculatedItemWidth =
@@ -92,7 +93,7 @@ export const Carousel: React.FC<CarouselProps> = ({
 
   // Auto-play
   useEffect(() => {
-    if (isAutoPlaying && autoPlay) {
+    if (autoPlay) {
       autoPlayTimer.current = window.setInterval(() => {
         handleNext();
       }, autoPlayInterval) as unknown as number;
@@ -102,7 +103,7 @@ export const Carousel: React.FC<CarouselProps> = ({
         clearInterval(autoPlayTimer.current);
       }
     };
-  }, [isAutoPlaying, currentIndex]);
+  }, [autoPlay, currentIndex, autoPlayInterval]);
 
   // Rendu des indicateurs
   const renderIndicators = () => {
@@ -115,6 +116,10 @@ export const Carousel: React.FC<CarouselProps> = ({
           return (
             <TouchableOpacity
               key={index}
+              accessibilityRole="button"
+              accessibilityLabel={`${index + 1} / ${data.length}`}
+              accessibilityState={{ selected: isActive }}
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
               onPress={() => scrollToIndex(index)}
               style={[
                 styles.indicator,
@@ -138,6 +143,9 @@ export const Carousel: React.FC<CarouselProps> = ({
       <>
         {currentIndex > 0 && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("common.previous")}
+            hitSlop={4}
             style={[styles.arrow, styles.arrowLeft, { backgroundColor: "rgba(0,0,0,0.5)" }]}
             onPress={handlePrev}
           >
@@ -146,6 +154,9 @@ export const Carousel: React.FC<CarouselProps> = ({
         )}
         {currentIndex < data.length - 1 && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("common.next")}
+            hitSlop={4}
             style={[styles.arrow, styles.arrowRight, { backgroundColor: "rgba(0,0,0,0.5)" }]}
             onPress={handleNext}
           >
@@ -166,19 +177,26 @@ export const Carousel: React.FC<CarouselProps> = ({
         snapToInterval={calculatedItemWidth + spacing}
         decelerationRate="fast"
         contentContainerStyle={[{ paddingHorizontal: 16 }, contentContainerStyle]}
-        renderItem={({ item, index }) => (
-          <TouchableOpacity
-            key={index}
-            onPress={() => onItemPress?.(item, index)}
-            activeOpacity={0.8}
-            style={{
-              width: calculatedItemWidth,
-              marginRight: index < data.length - 1 ? spacing : 0,
-            }}
-          >
-            {renderItem(item, index)}
-          </TouchableOpacity>
-        )}
+        renderItem={({ item, index }) => {
+          const itemStyle = {
+            width: calculatedItemWidth,
+            marginRight: index < data.length - 1 ? spacing : 0,
+          };
+          if (!onItemPress) {
+            return <View style={itemStyle}>{renderItem(item, index)}</View>;
+          }
+          return (
+            <TouchableOpacity
+              key={index}
+              accessibilityRole="button"
+              onPress={() => onItemPress(item, index)}
+              activeOpacity={0.8}
+              style={itemStyle}
+            >
+              {renderItem(item, index)}
+            </TouchableOpacity>
+          );
+        }}
         onScroll={onScroll}
         scrollEventThrottle={16}
       />
@@ -208,10 +226,10 @@ const styles = StyleSheet.create({
   arrow: {
     position: "absolute",
     top: "50%",
-    transform: [{ translateY: -20 }],
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    transform: [{ translateY: -22 }],
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 10,

@@ -47,7 +47,7 @@ export const SyncStatusIndicator = () => {
           borderWidth: 1,
         }}
       >
-        <Ionicons name="cloud-offline" size={16} color={theme.colors.destructive} />
+        <Ionicons name="cloud-offline" size={16} color={theme.colors.destructive} accessible={false} />
         <ThemedText variant="xs" style={{ marginLeft: 6, color: theme.colors.destructive }}>
           {t("sync.offline")}
         </ThemedText>
@@ -55,10 +55,21 @@ export const SyncStatusIndicator = () => {
     );
   }
 
+  const statusLabel = isSyncing
+    ? t("sync.syncing")
+    : hasPending
+      ? `${syncStatus?.pending ?? 0} ${t("sync.pending")}`
+      : t("sync.synced");
+
   return (
     <TouchableOpacity
       onPress={handlePress}
       activeOpacity={0.7}
+      disabled={isSyncing}
+      accessibilityRole="button"
+      accessibilityLabel={statusLabel}
+      accessibilityState={{ busy: isSyncing, disabled: isSyncing }}
+      hitSlop={8}
       style={{ flexDirection: "row", alignItems: "center" }}
     >
       <Card
@@ -81,14 +92,24 @@ export const SyncStatusIndicator = () => {
           </>
         ) : hasPending ? (
           <>
-            <Ionicons name="cloud-outline" size={16} color={theme.financialColors.budget} />
+            <Ionicons
+              name="cloud-outline"
+              size={16}
+              color={theme.financialColors.budget}
+              accessible={false}
+            />
             <ThemedText variant="xs" style={{ marginLeft: 6, color: theme.financialColors.budget }}>
               {syncStatus?.pending ?? 0} {t("sync.pending")}
             </ThemedText>
           </>
         ) : (
           <>
-            <Ionicons name="cloud-done" size={16} color={theme.financialColors.saving} />
+            <Ionicons
+              name="cloud-done"
+              size={16}
+              color={theme.financialColors.saving}
+              accessible={false}
+            />
             <ThemedText variant="xs" style={{ marginLeft: 6 }}>
               {t("sync.synced")}
             </ThemedText>

@@ -5,6 +5,7 @@ import {
   decideRemoteAction,
   isDueEntry,
   processOutbox,
+  resolveRemoteDocId,
   toSyncPayload,
   type OutboxEntryLike,
   type OutboxStorePort,
@@ -295,4 +296,26 @@ test("decideRemoteAction accepts ISO string timestamps", () => {
   const local = rec({ version: 1, updatedAt: "2026-01-01T00:00:00.000Z" });
   const remote = rec({ version: 1, updatedAt: "2026-01-02T00:00:00.000Z" });
   assert.equal(decideRemoteAction(local, remote), "update");
+});
+
+test("resolveRemoteDocId keys users by Firebase UID, everything else by local id", () => {
+  // After a local data wipe the local UUID changes; the remote profile id must not.
+  assert.equal(
+    resolveRemoteDocId("users", "new-local-uuid", { firebaseUid: "firebase-uid-9" }),
+    "firebase-uid-9"
+  );
+  assert.equal(
+    resolveRemoteDocId("users", "new-local-uuid", { uid: "firebase-uid-9" }),
+    "firebase-uid-9"
+  );
+  assert.equal(
+    resolveRemoteDocId("users", "new-local-uuid", { userId: "firebase-uid-9" }),
+    "firebase-uid-9"
+  );
+  assert.equal(resolveRemoteDocId("users", "new-local-uuid", {}), "new-local-uuid");
+  assert.equal(
+    resolveRemoteDocId("accounts", "acc-local-1", { userId: "firebase-uid-9" }),
+    "acc-local-1"
+  );
+  assert.equal(resolveRemoteDocId("transactions", "tx-1", null), "tx-1");
 });

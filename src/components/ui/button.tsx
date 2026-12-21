@@ -11,6 +11,7 @@ import {
   TextStyle,
 } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import ThemedText from "./text";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -48,6 +49,7 @@ const Button = forwardRef<any, ButtonProps>(
     ref
   ) => {
     const { theme } = useTheme();
+    const reducedMotion = useReducedMotion();
     const scale = useSharedValue(1);
 
     const colors = useMemo(() => {
@@ -127,7 +129,7 @@ const Button = forwardRef<any, ButtonProps>(
     const isDisabled = disabled || loading;
 
     const handlePressIn = (e: any) => {
-      if (!isDisabled) {
+      if (!isDisabled && !reducedMotion) {
         scale.value = withSpring(0.97, { damping: 15, stiffness: 300 });
       }
       onPressIn?.(e);
@@ -135,7 +137,8 @@ const Button = forwardRef<any, ButtonProps>(
 
     const handlePressOut = (e: any) => {
       if (!isDisabled) {
-        scale.value = withSpring(1, { damping: 15, stiffness: 300 });
+        if (reducedMotion) scale.value = 1;
+        else scale.value = withSpring(1, { damping: 15, stiffness: 300 });
       }
       onPressOut?.(e);
     };
@@ -188,19 +191,25 @@ const Button = forwardRef<any, ButtonProps>(
     return (
       <AnimatedPressable
         ref={ref}
+        {...props}
         disabled={isDisabled}
         accessibilityRole="button"
-        accessibilityState={{ disabled: isDisabled, busy: loading }}
+        accessibilityState={{
+          disabled: isDisabled,
+          busy: loading,
+          ...(props.accessibilityState ?? {}),
+        }}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         style={[baseContainerStyle, animatedStyle, style]}
-        {...props}
       >
         {loading && (
           <ActivityIndicator
             size="small"
             color={colors.textColor}
             style={{ marginRight: theme.spacing.sm }}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
           />
         )}
         {Array.isArray(children)

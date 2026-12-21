@@ -41,6 +41,7 @@ import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
 import Spacer from "@/components/ui/spacer";
 import type { Account } from "@/types";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 const CURRENCIES = ["XOF", "XAF", "EUR", "USD", "NGN", "GHS", "MAD", "DZD"];
 const TYPES: AccountType[] = ["personal", "family", "business"];
@@ -191,6 +192,7 @@ export default function AccountsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="accounts" />
       {/* Fixed Header */}
       <ThemedView
         style={{

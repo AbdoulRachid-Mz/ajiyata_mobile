@@ -9,6 +9,7 @@ import {
 } from "@/configs/notifications";
 import { useAppStore } from "@/stores/app-store";
 import { notificationScheduler } from "@/services/notification-scheduler.service";
+import { markAppActive } from "@/features/notifications/notification-policy.repository";
 import { AppState } from "react-native";
 import {
   createContext,
@@ -19,7 +20,7 @@ import {
   useState,
   useCallback,
 } from "react";
-import { useRouter, usePathname } from "expo-router";
+import { useRouter } from "expo-router";
 
 interface NotificationContextType {
   isInitialized: boolean;
@@ -45,7 +46,6 @@ export const useNotifications = () => {
 export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const { currentUser, reminderEnabled, reminderTime } = useAppStore();
   const router = useRouter();
-  const pathname = usePathname();
   const [isInitialized, setIsInitialized] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
   const coldStartHandledRef = useRef(false);
@@ -102,12 +102,10 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
       }
     };
 
-    // @ts-ignore - CustomEvent support
-    global.addEventListener?.("notification-navigation", handler);
+    globalThis.addEventListener?.("notification-navigation", handler);
 
     return () => {
-      // @ts-ignore
-      global.removeEventListener?.("notification-navigation", handler);
+      globalThis.removeEventListener?.("notification-navigation", handler);
     };
   }, [router]);
 
@@ -131,11 +129,15 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
       .catch(() => undefined);
   }, [isInitialized, router, service]);
 
-  // Resume (Phase L): revenir au premier plan réconcilie les rappels
+  // Resume (Phase L): revenir au premier plan réconcilie les rappels and
+  // records recent app activity so immediate alerts respect the anti-spam
+  // "recent activity" window.
   useEffect(() => {
     if (!isInitialized || isExpoGo) return;
+    void markAppActive();
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
+      void markAppActive();
       void notificationScheduler
         .reconcileAll({
           enabled: reminderEnabled,

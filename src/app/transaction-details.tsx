@@ -42,6 +42,7 @@ import { Attachment, Transaction } from "@/types";
 import { useCategories } from "@/features/categories/hooks";
 import { useTransactionDetails, useDeleteTransaction } from "@/features/transactions/hooks";
 import { getLocalizedCategoryName } from "@/lib/i18n/category-name";
+import { ScreenGuide } from "@/components/ui/screen-guide";
 
 export default function TransactionDetails() {
   const { t, i18n } = useTranslation();
@@ -162,6 +163,7 @@ export default function TransactionDetails() {
   if (isLoading || !transaction) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transaction_details" />
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <ThemedText style={{ marginTop: 16 }} color="mutedForeground">
@@ -177,6 +179,7 @@ export default function TransactionDetails() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenGuide screenId="transaction_details" />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: theme.spacing.lg }}

@@ -30,7 +30,7 @@ export function StatCard({ label, value, icon, accentColor, subtitle, onPress }:
             justifyContent: "center",
           }}
         >
-          <Ionicons name={icon} size={17} color={color} />
+          <Ionicons name={icon} size={17} color={color} accessible={false} />
         </View>
         <ThemedText variant="xs" color="mutedForeground" numberOfLines={1} style={{ flex: 1 }}>
           {label}
@@ -49,7 +49,13 @@ export function StatCard({ label, value, icon, accentColor, subtitle, onPress }:
 
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={{ flex: 1 }}>
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={subtitle ? `${label}: ${value}, ${subtitle}` : `${label}: ${value}`}
+        style={{ flex: 1 }}
+      >
         {content}
       </TouchableOpacity>
     );

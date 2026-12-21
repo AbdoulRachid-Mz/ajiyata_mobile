@@ -15,14 +15,417 @@ service cloud.firestore {
       return signedIn() && request.resource != null && request.resource.data.userId == request.auth.uid;
     }
 
-    // Owner-scoped user data. Remote docs are keyed by local entity id and
-    // MUST carry userId == auth.uid (enforced by the client sync adapter).
-    // REVIEW before production deploy: confirm field name matches adapter payload.
-    match /users/{docId} {
-      allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
-      allow update: if ownsExisting() && ownsIncoming();
+    // ---------------------------------------------------------------------
+    // Administration authorization
+    // Source of truth: admins/{firebaseUid}. Client email claims are never
+    // trusted for authorization; the only email path is the one-time
+    // self-bootstrap of the initial owner with a verified token email.
+    // ---------------------------------------------------------------------
+    function adminPath(uid) {
+      return /databases/$(database)/documents/admins/$(uid);
     }
+
+    function adminData() {
+      return get(adminPath(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(adminPath(request.auth.uid))
+        && adminData().isActive == true;
+    }
+
+    function adminRole() {
+      return isAdmin() ? adminData().role : "";
+    }
+
+    function canManageSettings() {
+      return adminRole() in ["super_admin", "app_manager"];
+    }
+
+    function canManageAnnouncements() {
+      return adminRole() in ["super_admin", "app_manager", "support_admin"];
+    }
+
+    function isSuperAdmin() {
+      return adminRole() == "super_admin";
+    }
+
+    function isInitialOwnerEmail() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == "rashwrightmz@gmail.com";
+    }
+
+    function isValidAdminRecord(adminUid, isCreate) {
+      let d = request.resource.data;
+      return d.uid == adminUid
+        && d.email is string
+        && d.email.size() <= 320
+        && d.role in ["super_admin", "app_manager", "support_admin", "analytics_viewer"]
+        && d.isActive is bool
+        && d.createdBy is string
+        && (!isCreate || d.createdBy == request.auth.uid || d.createdBy == "bootstrap");
+    }
+
+    function isValidBootstrap(adminUid) {
+      return isInitialOwnerEmail()
+        && request.auth.uid == adminUid
+        && request.resource.data.uid == adminUid
+        && request.resource.data.email == "rashwrightmz@gmail.com"
+        && request.resource.data.role == "super_admin"
+        && request.resource.data.isActive == true
+        && request.resource.data.createdBy == "bootstrap";
+    }
+
+    match /admins/{adminUid} {
+      // A signed-in user may read only their own authorization record;
+      // admins may list/read all records for the management screen.
+      allow get: if signedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidBootstrap(adminUid)
+        || (isSuperAdmin() && isValidAdminRecord(adminUid, true));
+      allow update: if isSuperAdmin()
+        && isValidAdminRecord(adminUid, false)
+        && (request.auth.uid != adminUid
+          || (request.resource.data.role == "super_admin"
+            && request.resource.data.isActive == true));
+      // A super admin cannot delete themselves (prevents lockout).
+      allow delete: if isSuperAdmin() && request.auth.uid != adminUid;
+    }
+
+    // ---------------------------------------------------------------------
+    // Public application configuration (read-only for clients, admin writes)
+    // ---------------------------------------------------------------------
+    function validSettingsPayload() {
+      let d = request.resource.data;
+      return d.id == "global"
+        && d.appId is string
+        && d.maintenanceEnabled is bool
+        && d.maintenanceMode in ["full", "sync", "features"]
+        && d.maintenanceAllowOffline is bool
+        && d.maintenanceAllowAdmin is bool
+        && d.forceUpdate is bool
+        && d.announcementEnabled is bool
+        && (!('minimumSupportedVersion' in d)
+          || d.minimumSupportedVersion == null
+          || (d.minimumSupportedVersion is string && d.minimumSupportedVersion.size() <= 32))
+        && (!('latestVersion' in d)
+          || d.latestVersion == null
+          || (d.latestVersion is string && d.latestVersion.size() <= 32))
+        && (!('supportEmail' in d)
+          || d.supportEmail == null
+          || (d.supportEmail is string && d.supportEmail.size() <= 320))
+        && (!('privacyPolicyUrl' in d)
+          || d.privacyPolicyUrl == null
+          || (d.privacyPolicyUrl is string && d.privacyPolicyUrl.size() <= 512))
+        && (!('termsUrl' in d)
+          || d.termsUrl == null
+          || (d.termsUrl is string && d.termsUrl.size() <= 512));
+    }
+
+    match /app_settings/{docId} {
+      allow read: if docId == "global";
+      allow create, update: if canManageSettings()
+        && docId == "global"
+        && validSettingsPayload();
+      allow delete: if false;
+    }
+
+    function validVersionPayload() {
+      let d = request.resource.data;
+      return d.id is string
+        && d.id.size() > 0
+        && d.id.size() <= 160
+        && d.version is string
+        && d.version.matches('^[0-9]+[.][0-9]+[.][0-9]+(-[0-9A-Za-z.-]+)?([+][0-9A-Za-z.-]+)?$')
+        && d.title is string
+        && d.title.size() > 0
+        && d.title.size() <= 200
+        && (!('description' in d) || d.description == null || (d.description is string && d.description.size() <= 4000))
+        && d.platform in ["android", "ios", "web", "universal"]
+        && d.releaseChannel in ["production", "beta", "preview", "development"]
+        && d.isPublished is bool
+        && d.isMandatory is bool
+        && (!('buildNumber' in d) || d.buildNumber == null || (d.buildNumber is int && d.buildNumber >= 0))
+        && (!('storeUrl' in d) || d.storeUrl == null || (d.storeUrl is string && d.storeUrl.size() <= 1000))
+        && (!('downloadUrl' in d) || d.downloadUrl == null || (d.downloadUrl is string && d.downloadUrl.size() <= 1000))
+        && (!('minimumSupportedVersion' in d)
+          || d.minimumSupportedVersion == null
+          || (d.minimumSupportedVersion is string && d.minimumSupportedVersion.size() <= 32));
+    }
+
+    match /app_versions/{versionId} {
+      allow read: if true;
+      allow create, update: if canManageSettings()
+        && validVersionPayload()
+        && request.resource.data.id == versionId;
+      allow delete: if canManageSettings();
+    }
+
+    function validAnnouncementPayload() {
+      let d = request.resource.data;
+      return d.id is string
+        && d.id.size() > 0
+        && d.id.size() <= 160
+        && d.title is string
+        && d.title.size() > 0
+        && d.title.size() <= 200
+        && d.description is string
+        && d.description.size() > 0
+        && d.description.size() <= 2000
+        && d.type in ["info", "important", "maintenance", "feature", "security", "update"]
+        && d.isEnabled is bool
+        && d.isDismissible is bool
+        && d.priority is number
+        && d.revision is int
+        && d.revision >= 1
+        && d.createdBy is string;
+    }
+
+    match /app_announcements/{announcementId} {
+      allow read: if true;
+      allow create, update: if canManageAnnouncements()
+        && validAnnouncementPayload()
+        && request.resource.data.id == announcementId;
+      allow delete: if canManageAnnouncements();
+    }
+
+    // ---------------------------------------------------------------------
+    // Usage analytics: ONE aggregated document per user (users_usages/{uid}).
+    // The client applies locally sealed batches inside a transaction: the
+    // sequence must strictly increase and lifetime counters never decrease,
+    // which makes lost-response retries idempotent no-ops. Clients can only
+    // ever write their own document (docId == auth.uid); global aggregation
+    // (app_statistics) is server-only via Cloud Functions.
+    // ---------------------------------------------------------------------
+    function validUsageAggregateFields(d) {
+      return d.keys().hasOnly([
+          "firebaseUid", "totalAppOpens", "totalSessions", "totalActiveDays",
+          "activeDays", "firstSeenAt", "lastOpenAt", "lastActiveAt",
+          "byPlatform", "byVersion", "installationId", "platform", "appVersion",
+          "buildNumber", "lastAppliedBatchId", "lastAppliedSequence", "updatedAt",
+        ])
+        && d.firebaseUid is string
+        && d.totalAppOpens is int && d.totalAppOpens >= 0 && d.totalAppOpens <= 1000000000
+        && d.totalSessions is int && d.totalSessions >= 0 && d.totalSessions <= 1000000000
+        && d.totalActiveDays is int && d.totalActiveDays >= 0 && d.totalActiveDays <= 100000
+        && d.activeDays is map && d.activeDays.size() <= 128
+        && d.activeDays.values().hasOnly([true])
+        && d.byPlatform is map && d.byPlatform.size() <= 32
+        && d.byVersion is map && d.byVersion.size() <= 64
+        && (d.firstSeenAt == null || d.firstSeenAt is timestamp)
+        && d.lastOpenAt is timestamp
+        && d.lastActiveAt is timestamp
+        && d.updatedAt is timestamp
+        && d.installationId is string && d.installationId.size() > 0 && d.installationId.size() <= 128
+        && d.platform is string && d.platform.size() > 0 && d.platform.size() <= 16
+        && d.appVersion is string && d.appVersion.size() > 0 && d.appVersion.size() <= 32
+        && (d.buildNumber == null || (d.buildNumber is string && d.buildNumber.size() <= 32))
+        && d.lastAppliedBatchId is string
+        && d.lastAppliedBatchId.matches('^[A-Za-z0-9_-]{8,128}$')
+        && d.lastAppliedSequence is int && d.lastAppliedSequence >= 1;
+    }
+
+    match /users_usages/{uid} {
+      allow get: if signedIn()
+        && ((request.auth.uid == uid && resource.data.firebaseUid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.firebaseUid == uid
+        && validUsageAggregateFields(request.resource.data);
+      // Batch application: strictly newer sequence, monotonic lifetime
+      // counters, immutable firstSeenAt. (totalActiveDays tracks the pruned
+      // retained-days window, so it is intentionally not monotonic.)
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && resource.data.firebaseUid == uid
+        && request.resource.data.firebaseUid == uid
+        && validUsageAggregateFields(request.resource.data)
+        && request.resource.data.lastAppliedSequence > resource.data.lastAppliedSequence
+        && request.resource.data.lastAppliedBatchId != resource.data.lastAppliedBatchId
+        && request.resource.data.totalAppOpens >= resource.data.totalAppOpens
+        && request.resource.data.totalSessions >= resource.data.totalSessions
+        && request.resource.data.firstSeenAt == resource.data.firstSeenAt;
+      allow delete: if false;
+    }
+
+    // Server-only usage bookkeeping (Cloud Function processed markers and
+    // legacy unique markers): never writable by clients, admin reads only.
+    match /usage_processed/{uid} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /usage_unique_installations/{installationId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /usage_unique_users/{usageUid} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Aggregated global statistics: server (Admin SDK / Cloud Functions)
+    // writes only; active admins may read.
+    match /app_statistics/{statId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // Cloud restore points (private, owner-scoped, chunks immutable)
+    // ---------------------------------------------------------------------
+    function validRestoreMeta(restorePointId, isCreate) {
+      let d = request.resource.data;
+      return d.ownerUid == request.auth.uid
+        && d.id == restorePointId
+        && d.name is string
+        && d.name.size() > 0
+        && d.name.size() <= 200
+        && d.format == "ajiya-restore-cloud"
+        && d.status in ["uploading", "ready", "failed", "corrupted", "incomplete"]
+        && (!isCreate || d.status == "uploading")
+        && d.chunkCount is int
+        && d.chunkCount > 0
+        && d.chunkCount <= 512
+        && d.totalRecords is int
+        && d.totalRecords >= 0
+        && d.totalSize is int
+        && d.totalSize >= 0
+        && d.checksum is int
+        && d.schemaVersion is int
+        && d.formatVersion is int
+        && d.appVersion is string;
+    }
+
+    match /users/{userId}/restore_points/{restorePointId} {
+      allow get, list: if signedIn()
+        && request.auth.uid == userId
+        && resource.data.ownerUid == userId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && validRestoreMeta(restorePointId, true);
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && resource.data.ownerUid == userId
+        && request.resource.data.ownerUid == userId
+        && request.resource.data.id == restorePointId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt"])
+        && request.resource.data.status == "ready";
+      allow delete: if signedIn()
+        && request.auth.uid == userId
+        && resource.data.ownerUid == userId;
+
+      // Immutable snapshot chunks: create once, never updated.
+      match /chunks/{chunkId} {
+        function isValidChunk() {
+          let d = request.resource.data;
+          return signedIn()
+            && request.auth.uid == userId
+            && chunkId.matches('^[0-9]+$')
+            && d.ownerUid == userId
+            && d.restorePointId == restorePointId
+            && d.keys().hasOnly(["index", "dataBase64", "byteLength", "checksum", "ownerUid", "restorePointId"])
+            && d.index is int
+            && d.index == int(chunkId)
+            && d.index >= 0
+            && d.byteLength is int
+            && d.byteLength > 0
+            && d.byteLength <= 262144
+            && d.checksum is int
+            && d.dataBase64 is string
+            && d.dataBase64.size() > 0
+            && d.dataBase64.size() <= 400000;
+        }
+
+        allow get, list: if signedIn() && request.auth.uid == userId;
+        allow create: if isValidChunk();
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // FCM push-token registry: owner-scoped token documents.
+    match /users/{userId}/tokens/{tokenId} {
+      function isValidToken() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(["token", "device", "platform", "createdAt", "updatedAt", "isActive"])
+          && d.token is string
+          && d.token == tokenId
+          && (d.device == null || (d.device is string && d.device.size() <= 128))
+          && d.platform is string
+          && d.platform.size() > 0
+          && d.platform.size() <= 16
+          && d.createdAt is timestamp
+          && d.updatedAt is timestamp
+          && d.isActive is bool;
+      }
+
+      allow get, list: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn() && request.auth.uid == userId && isValidToken();
+      allow update: if signedIn() && request.auth.uid == userId && isValidToken();
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Auth profile document (users/{uid}, written by AuthService with a `uid`
+    // field instead of `userId`). Owner identified by either field, guarded
+    // with `in` checks so missing fields deny instead of erroring.
+    function ownsProfileExisting() {
+      return signedIn() && resource != null && (
+        ('userId' in resource.data && resource.data.userId == request.auth.uid)
+        || ('uid' in resource.data && resource.data.uid == request.auth.uid));
+    }
+
+    function ownsProfileIncoming() {
+      return signedIn() && request.resource != null && (
+        ('userId' in request.resource.data && request.resource.data.userId == request.auth.uid)
+        || ('uid' in request.resource.data && request.resource.data.uid == request.auth.uid));
+    }
+
+    // Canonical profile identity fields: the Firebase UID is the only
+    // primary identity (users/{firebaseUid}). Legacy sync documents keyed by
+    // local UUID remain readable/writable only by their proven owner
+    // (userId/uid == auth.uid) so they can be detected and consolidated,
+    // but identity fields can never be rewritten to claim another account,
+    // the profile role can never be promoted, and an e-mail change must stay
+    // coherent with the authenticated token e-mail.
+    function validUserIdentityFields(d, docId) {
+      return (!('uid' in d) || d.uid == request.auth.uid)
+        && (!('userId' in d) || d.userId == request.auth.uid)
+        && (!('firebaseUid' in d) || d.firebaseUid == null || d.firebaseUid == request.auth.uid)
+        && (docId != request.auth.uid || !('uid' in d) || d.uid == docId)
+        && (!('email' in d) || d.email == null || (d.email is string && d.email.size() <= 320))
+        && (!('role' in d) || d.role == "user");
+    }
+
+    function emailChangeStaysCoherent() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(["email"])
+        || !('email' in request.auth.token)
+        || request.auth.token.email == null
+        || request.resource.data.email == null
+        || request.resource.data.email.lower() == request.auth.token.email.lower();
+    }
+
+    match /users/{docId} {
+      allow read: if ownsProfileExisting() || isAdmin();
+      allow create: if ownsProfileIncoming()
+        && validUserIdentityFields(request.resource.data, docId);
+      allow update: if ownsProfileExisting()
+        && ownsProfileIncoming()
+        && validUserIdentityFields(request.resource.data, docId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(["uid", "userId", "firebaseUid"])
+        && emailChangeStaysCoherent();
+      allow delete: if ownsProfileExisting();
+    }
+
+    // Owner-scoped business data (all entities except the canonical profile
+    // above). Remote docs are keyed by local entity id and MUST carry
+    // userId == auth.uid (enforced by the client sync adapter).
     match /accounts/{docId} {
       allow read, delete: if ownsExisting();
       allow create: if ownsIncoming();
@@ -67,6 +470,38 @@ service cloud.firestore {
       allow read, delete: if ownsExisting();
       allow create: if ownsIncoming();
       allow update: if ownsExisting() && ownsIncoming();
+    }
+
+    // In-app rating feedback: owner-scoped, immutable content, optional cloud
+    // sync from the offline outbox. Never readable/writable by other users.
+    function validOwnFeedback(feedbackId) {
+      let d = request.resource.data;
+      return signedIn()
+        && d.ownerUid == request.auth.uid
+        && feedbackId.matches('^[A-Za-z0-9_-]{8,128}$')
+        && d.keys().hasOnly(["id", "stars", "comment", "context", "createdAt", "appVersion", "platform", "synced", "ownerUid", "uploadedAt"])
+        && d.id == feedbackId
+        && d.stars is int
+        && d.stars >= 1
+        && d.stars <= 5
+        && d.comment is string
+        && d.comment.size() <= 1000
+        && d.context is string
+        && d.createdAt is string
+        && d.appVersion is string
+        && d.platform is string
+        && d.synced == true
+        && d.uploadedAt is timestamp;
+    }
+
+    match /users_feedback/{feedbackId} {
+      allow get, list: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if validOwnFeedback(feedbackId);
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && validOwnFeedback(feedbackId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["synced", "uploadedAt"]);
+      allow delete: if false;
     }
 
     // Deny everything else by default.

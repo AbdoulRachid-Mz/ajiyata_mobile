@@ -43,6 +43,29 @@ export const TransactionItem = ({
 
   const isIncome = transaction.type === "income";
   const isExpense = transaction.type === "expense";
+  const formattedAmount = formatAmountWithSign(
+    transaction.amount,
+    transaction.type,
+    transaction.currency
+  );
+  const typeLabel = isIncome
+    ? t("finance.income")
+    : isExpense
+      ? t("finance.expense")
+      : t("finance.transfer");
+  const accessibilityLabel = [
+    transaction.title,
+    `${typeLabel} ${formattedAmount}`,
+    new Date(transaction.date).toLocaleDateString(),
+    transaction.metadata?.client
+      ? `${t("transaction_item.client", "Client")}: ${transaction.metadata.client}`
+      : null,
+    transaction.metadata?.paidBy
+      ? `${t("transaction_item.paid_by", "Payé par")}: ${transaction.metadata.paidBy}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   // Gestion du double tap
   const handlePress = () => {
@@ -90,6 +113,8 @@ export const TransactionItem = ({
         style={[styles.swipeAction, styles.swipeRightAction, { transform: [{ translateX }] }]}
       >
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("transaction_item.validate")}
           style={styles.swipeActionButton}
           onPress={() => {
             if (onSwipeRight) {
@@ -98,7 +123,7 @@ export const TransactionItem = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="checkmark-circle" size={28} color="#fff" />
+          <Ionicons name="checkmark-circle" size={28} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("transaction_item.validate")}
           </ThemedText>
@@ -119,6 +144,8 @@ export const TransactionItem = ({
       >
         {/* Action Modifier */}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.edit")}
           style={[styles.swipeActionButton, styles.editAction]}
           onPress={() => {
             if (onEdit) {
@@ -127,7 +154,7 @@ export const TransactionItem = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="create-outline" size={24} color="#fff" />
+          <Ionicons name="create-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.edit")}
           </ThemedText>
@@ -135,6 +162,8 @@ export const TransactionItem = ({
 
         {/* Action Supprimer */}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("common.delete")}
           style={[styles.swipeActionButton, styles.deleteAction]}
           onPress={() => {
             if (onDelete) {
@@ -143,7 +172,7 @@ export const TransactionItem = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="trash-outline" size={24} color="#fff" />
+          <Ionicons name="trash-outline" size={24} color="#fff" accessible={false} />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.delete")}
           </ThemedText>
@@ -179,6 +208,8 @@ export const TransactionItem = ({
           onPress={handlePress}
           onLongPress={handleLongPress}
           delayLongPress={500}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
         >
           <View
             style={[
@@ -228,6 +259,7 @@ export const TransactionItem = ({
                       ? theme.financialColors.expense
                       : theme.financialColors.budget
                 }
+                accessible={false}
               />
             </View>
 
@@ -277,7 +309,7 @@ export const TransactionItem = ({
                 fontSize: 16,
               }}
             >
-              {formatAmountWithSign(transaction.amount, transaction.type, transaction.currency)}
+              {formattedAmount}
             </ThemedText>
           </View>
         </TouchableOpacity>
