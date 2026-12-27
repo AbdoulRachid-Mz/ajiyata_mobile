@@ -74,6 +74,57 @@ export function goalAchievedIdentifier(goalId: string, targetAmount: number): st
   return `${MANAGED_NOTIFICATION_PREFIX}goal-done:${goalId}:${target}`;
 }
 
+/** Weekdays (0 = Sunday) of the savings reminder: regular without being daily. */
+export const SAVINGS_REMINDER_WEEKDAYS = [1, 3, 6];
+export const EVERY_WEEKDAY = [0, 1, 2, 3, 4, 5, 6];
+
+export interface PlannedNotification {
+  /** `<base>:<slot>:<content hash>`: any wording or sound change yields a new id. */
+  identifier: string;
+  title: string;
+  body: string;
+}
+
+/**
+ * Reconciliation only compares identifiers, so the content is part of them:
+ * switching language, sound or figures replaces the pending notification.
+ */
+export function contentIdentifier(base: string, ...content: string[]): string {
+  let hash = 2166136261;
+  for (const char of content.join("\u0000")) {
+    hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619);
+  }
+  return `${base}:${(hash >>> 0).toString(36)}`;
+}
+
+/**
+ * One weekly notification per weekday instead of a single daily one, whose
+ * wording the OS would repeat forever. They keep firing even if the app is
+ * not opened for weeks.
+ */
+export function planWeeklyReminder(input: {
+  baseIdentifier: string;
+  weekdays: number[];
+  variantCount: number;
+  soundKey: string;
+  content: (variant: number) => NotificationContent;
+}): (PlannedNotification & { weekday: number })[] {
+  const offset = selectNotificationVariant(input.baseIdentifier, input.variantCount);
+  return input.weekdays.map((weekday, index) => {
+    const content = input.content(((offset + index) % input.variantCount) + 1);
+    return {
+      weekday,
+      ...content,
+      identifier: contentIdentifier(
+        `${input.baseIdentifier}:w${weekday}`,
+        content.title,
+        content.body,
+        input.soundKey
+      ),
+    };
+  });
+}
+
 export interface ReconciliationPlan {
   toSchedule: string[];
   toCancel: string[];
@@ -130,7 +181,11 @@ export function planBudgetAlerts(
       identifier,
       budgetId: budget.id,
       level,
-      percentage: Math.round((budget.spent / budget.limit) * 100),
+      // "exceeded" wordings announce the overrun, "warning" ones the usage.
+      percentage: Math.max(
+        1,
+        Math.round((budget.spent / budget.limit) * 100) - (level === "exceeded" ? 100 : 0)
+      ),
     });
   }
   return planned;
@@ -145,7 +200,9 @@ export interface NotificationContent {
   body: string;
 }
 
-export const NOTIFICATION_VARIANT_COUNT = 2;
+/** Number of wordings available per message (see `notifications.variants`). */
+export const VARIANT_COUNTS: Record<string, number> = { daily_reminder: 5, savings_daily: 4 };
+const DEFAULT_VARIANT_COUNT = 2;
 
 function translatedOrFallback(
   t: TranslateFn,
@@ -170,12 +227,26 @@ function variantContent(
       body: t(`notifications.variants.${variantGroup}.variant_1.body`, vars),
     };
   }
-  const index = selectNotificationVariant(seed, NOTIFICATION_VARIANT_COUNT) + 1;
+  const index =
+    selectNotificationVariant(seed, VARIANT_COUNTS[variantGroup] ?? DEFAULT_VARIANT_COUNT) + 1;
   const key = `notifications.variants.${variantGroup}.variant_${index}`;
   const base = `notifications.variants.${variantGroup}.variant_1`;
   return {
     title: translatedOrFallback(t, `${key}.title`, `${base}.title`, vars),
     body: translatedOrFallback(t, `${key}.body`, `${base}.body`, vars),
+  };
+}
+
+/** Content of a given variant (1-based), falling back to the first one. */
+export function reminderVariantContent(
+  t: TranslateFn,
+  group: "daily_reminder" | "savings_daily",
+  variant: number
+): NotificationContent {
+  const base = `notifications.variants.${group}`;
+  return {
+    title: translatedOrFallback(t, `${base}.variant_${variant}.title`, `${base}.variant_1.title`),
+    body: translatedOrFallback(t, `${base}.variant_${variant}.body`, `${base}.variant_1.body`),
   };
 }
 

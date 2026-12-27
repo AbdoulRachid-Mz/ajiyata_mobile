@@ -186,6 +186,7 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
 
     return (
       <Pressable
+        accessibilityRole="button"
         style={[styles.item, { borderBottomColor: theme.colors.border }]}
         onPress={() => handleSelectCategory(item)}
       >
@@ -206,15 +207,18 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
   };
 
   const styles = StyleSheet.create({
+    // Same look as TextInput.
     trigger: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      padding: theme.spacing.md,
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      minHeight: theme.touchTarget.comfortable,
       borderRadius: theme.borderRadius.md,
       borderWidth: 1,
-      borderColor: theme.colors.border,
-      backgroundColor: theme.colors.input,
+      borderColor: theme.colors.input,
+      backgroundColor: theme.colors.card,
     },
     item: {
       flexDirection: "row",
@@ -272,7 +276,7 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
       borderColor: "transparent",
     },
     colorOptionSelected: {
-      borderColor: "#000",
+      borderColor: theme.colors.foreground,
     },
     iconPicker: {
       flexDirection: "row",
@@ -302,7 +306,7 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
 
   return (
     <>
-      <Pressable style={styles.trigger} onPress={() => setVisible(true)}>
+      <Pressable accessibilityRole="button" style={styles.trigger} onPress={() => setVisible(true)}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           {selectedCategory ? (
             <>
@@ -329,7 +333,11 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
           </ThemedText>
 
           {!showCreateInput && (
-            <Pressable style={styles.addButton} onPress={() => setShowCreateInput(true)}>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.addButton}
+              onPress={() => setShowCreateInput(true)}
+            >
               <Ionicons name="add" size={20} color={theme.colors.primary} />
               <ThemedText style={{ color: theme.colors.primary }}>
                 {t("finance.add_category")}
@@ -352,8 +360,11 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
                 {t("common.color")}
               </ThemedText>
               <View style={styles.colorPicker}>
-                {presetColors.map((color) => (
+                {presetColors.map((color, index) => (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.color_number", { number: index + 1 })}
+                    accessibilityState={{ selected: newCategoryColor === color }}
                     key={color}
                     style={[
                       styles.colorOption,
@@ -369,8 +380,11 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
                 {t("common.icon")}
               </ThemedText>
               <View style={styles.iconPicker}>
-                {presetIcons.slice(0, 12).map((icon) => (
+                {presetIcons.slice(0, 12).map((icon, index) => (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.icon_number", { number: index + 1 })}
+                    accessibilityState={{ selected: newCategoryIcon === icon }}
                     key={icon}
                     style={[
                       styles.iconOption,
@@ -385,6 +399,7 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
 
               <View style={styles.row}>
                 <Pressable
+                  accessibilityRole="button"
                   style={{ flex: 1, padding: theme.spacing.sm, alignItems: "center" }}
                   onPress={() => {
                     setShowCreateInput(false);
@@ -396,6 +411,7 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
                   <ThemedText color="mutedForeground">{t("common.cancel")}</ThemedText>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="button"
                   style={{
                     flex: 1,
                     padding: theme.spacing.sm,
@@ -407,9 +423,11 @@ export const CategoryPicker = ({ accountId, selectedId, onSelect, type }: Catego
                   disabled={createCategory.isPending || !newCategoryName.trim()}
                 >
                   {createCategory.isPending ? (
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator size="small" color={theme.colors.primaryForeground} />
                   ) : (
-                    <ThemedText style={{ color: "#fff", fontWeight: "600" }}>
+                    <ThemedText
+                      style={{ color: theme.colors.primaryForeground, fontWeight: "600" }}
+                    >
                       {t("common.create")}
                     </ThemedText>
                   )}

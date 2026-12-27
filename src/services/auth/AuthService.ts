@@ -6,7 +6,7 @@ import { generateUUID } from "@/utils/uuid";
 import { desc, eq } from "drizzle-orm";
 import * as Device from "expo-device";
 import * as LocalAuthentication from "expo-local-authentication";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "@/lib/secure-store";
 import {
   createUserWithEmailAndPassword,
   deleteUser,
@@ -21,7 +21,7 @@ import {
   updatePassword,
   updateProfile,
 } from "firebase/auth";
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { deleteDoc, doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { Platform } from "react-native";
 import { linkFirebaseIdentity } from "@/features/users/identity.service";
 import { resolveOrCreateUserProfile } from "@/features/users/profile.service";
@@ -33,6 +33,9 @@ type AuthSession = typeof authSessions.$inferSelect;
 
 const SECURE_STORE_CURRENT_SESSION_ID = "ajiya_current_session_id";
 const SECURE_STORE_FIREBASE_REFRESH_TOKEN = "ajiya_firebase_refresh_token";
+
+/** Firebase allows 5 minutes: one is kept for the deletion itself. */
+const RECENT_LOGIN_MS = 4 * 60 * 1000;
 
 export class AuthService {
   private static instance: AuthService;
@@ -494,6 +497,13 @@ export class AuthService {
     }
   }
 
+  /** Whether Firebase still accepts a sensitive action without a new sign-in. */
+  async hasRecentLogin(): Promise<boolean> {
+    const token = await auth.currentUser?.getIdTokenResult();
+    if (!token) return false;
+    return Date.now() - new Date(token.authTime).getTime() < RECENT_LOGIN_MS;
+  }
+
   async deleteAccount(): Promise<AuthResponse> {
     try {
       const user = auth.currentUser;
@@ -504,12 +514,16 @@ export class AuthService {
         };
       }
 
-      const userRef = doc(firestore, "users", user.uid);
-      await updateDoc(userRef, {
-        isActive: false,
-        deletedAt: serverTimestamp(),
-      });
+      // Firebase refuses the deletion long after the sign-in: known beforehand,
+      // so that nothing is deleted by halves.
+      if (!(await this.hasRecentLogin())) {
+        const code = "auth/requires-recent-login";
+        return { success: false, error: this.getErrorMessage(code), code };
+      }
 
+      // The profile first: without the account, the rules no longer allow it.
+      // If the next step fails, signing in creates it again.
+      await deleteDoc(doc(firestore, "users", user.uid));
       await deleteUser(user);
       this.currentUser = null;
 
@@ -559,7 +573,7 @@ export class AuthService {
     const { available } = await this.isBiometricAvailable();
     if (!available) return false;
 
-    const success = await this.authenticateBiometric("Autoriser la biométrie pour Ajiya Ta");
+    const success = await this.authenticateBiometric(i18n.t("auth.biometric_prompts.enable"));
     if (!success) return false;
 
     const [updatedSession] = await db
@@ -590,7 +604,9 @@ export class AuthService {
     }
   }
 
-  async authenticateBiometric(promptMessage: string = "Déverrouiller Ajiya Ta"): Promise<boolean> {
+  async authenticateBiometric(
+    promptMessage: string = i18n.t("auth.biometric_prompts.unlock")
+  ): Promise<boolean> {
     try {
       const { available } = await this.isBiometricAvailable();
       if (!available) {
@@ -599,9 +615,9 @@ export class AuthService {
 
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage,
-        fallbackLabel: "Utiliser le code PIN",
+        fallbackLabel: i18n.t("auth.biometric_prompts.use_pin"),
         disableDeviceFallback: false,
-        cancelLabel: "Annuler",
+        cancelLabel: i18n.t("common.cancel"),
       });
 
       return result.success;

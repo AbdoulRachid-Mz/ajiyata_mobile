@@ -7,14 +7,7 @@ import {
   TextStyle,
 } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { ReactNode, forwardRef, useEffect, useMemo } from "react";
-import Animated, {
-  useAnimatedStyle,
-  withTiming,
-  Easing,
-  useSharedValue,
-} from "react-native-reanimated";
+import { ComponentRef, ReactNode, forwardRef, useMemo } from "react";
 
 type TextVariant = "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 
@@ -30,6 +23,17 @@ type TextColor =
 
 type TextWeight = "normal" | "medium" | "semibold" | "bold";
 
+/**
+ * The system font covers every app language (Arabic, Hausa hooked letters).
+ * Naming a font family that is not bundled makes Android drop the weight.
+ */
+const FONT_WEIGHTS = {
+  normal: "400",
+  medium: "500",
+  semibold: "600",
+  bold: "700",
+} as const satisfies Record<TextWeight, TextStyle["fontWeight"]>;
+
 interface TextProps {
   children: ReactNode;
   variant?: TextVariant;
@@ -40,8 +44,6 @@ interface TextProps {
   numberOfLines?: number;
   selectable?: boolean;
   onPress?: () => void;
-  animateColorChange?: boolean;
-  animationDuration?: number;
   adjustsFontSizeToFit?: boolean;
   accessibilityRole?: RNTextProps["accessibilityRole"];
   accessibilityLabel?: string;
@@ -54,7 +56,7 @@ interface TextProps {
   testID?: string;
 }
 
-const ThemedText = forwardRef<RNText, TextProps>(
+const ThemedText = forwardRef<ComponentRef<typeof RNText>, TextProps>(
   (
     {
       children,
@@ -65,8 +67,6 @@ const ThemedText = forwardRef<RNText, TextProps>(
       numberOfLines,
       selectable = false,
       onPress,
-      animateColorChange = true,
-      animationDuration = 200,
       adjustsFontSizeToFit,
       accessibilityRole,
       accessibilityLabel,
@@ -81,20 +81,13 @@ const ThemedText = forwardRef<RNText, TextProps>(
     ref
   ) => {
     const { theme } = useTheme();
-    const reducedMotion = useReducedMotion();
 
     const staticStyles = useMemo(
       () =>
         StyleSheet.create({
           base: {
-            fontFamily:
-              weight === "bold"
-                ? "Inter-Bold"
-                : weight === "semibold"
-                  ? "Inter-SemiBold"
-                  : weight === "medium"
-                    ? "Inter-Medium"
-                    : "Inter-Regular",
+            color: theme.colors[color],
+            fontWeight: FONT_WEIGHTS[weight],
             fontSize: theme.typography[variant],
             // Tighter leading for display sizes, comfortable for body text
             lineHeight: Math.round(
@@ -109,34 +102,13 @@ const ThemedText = forwardRef<RNText, TextProps>(
             ),
           },
         }),
-      [theme.typography, variant, weight]
+      [theme, color, variant, weight]
     );
 
-    const colorValue = useSharedValue(theme.colors[color]);
-
-    useEffect(() => {
-      if (reducedMotion || !animateColorChange) {
-        colorValue.value = theme.colors[color];
-        return;
-      }
-      colorValue.value = withTiming(theme.colors[color], {
-        duration: animationDuration,
-        easing: Easing.inOut(Easing.quad),
-      });
-    }, [theme.colors, color, animationDuration, animateColorChange, reducedMotion]);
-
-    const animatedStyle = useAnimatedStyle(() => {
-      return {
-        color: colorValue.value,
-      };
-    });
-
-    const baseStyles = [staticStyles.base, style];
-
     return (
-      <Animated.Text
-        ref={ref as any}
-        style={[...baseStyles, animatedStyle]}
+      <RNText
+        ref={ref}
+        style={[staticStyles.base, style]}
         numberOfLines={numberOfLines}
         selectable={selectable}
         onPress={onPress}
@@ -152,7 +124,7 @@ const ThemedText = forwardRef<RNText, TextProps>(
         testID={testID}
       >
         {children}
-      </Animated.Text>
+      </RNText>
     );
   }
 );

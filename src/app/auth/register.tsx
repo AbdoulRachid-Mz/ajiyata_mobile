@@ -1,3 +1,4 @@
+import { goBackOrHome } from "@/lib/navigation";
 // src/app/auth/register.tsx
 
 import Button from "@/components/ui/button";
@@ -166,7 +167,9 @@ export default function RegisterScreen() {
             }}
           >
             <TouchableOpacity
-              onPress={() => router.back()}
+              accessibilityLabel={t("common.back")}
+              accessibilityRole="button"
+              onPress={goBackOrHome}
               style={{
                 backgroundColor: theme.colors.primary + "20",
                 width: 44,
@@ -179,6 +182,7 @@ export default function RegisterScreen() {
               <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={handleSkipAuth}
               style={{ paddingHorizontal: 12, paddingVertical: 8 }}
             >
@@ -272,7 +276,7 @@ export default function RegisterScreen() {
                   value={value}
                   onChangeText={onChange}
                   error={!!errors.displayName}
-                  style={{ marginBottom: theme.spacing.sm }}
+                  containerStyle={{ marginBottom: theme.spacing.md }}
                   leftIcon={
                     <Ionicons
                       name="person-outline"
@@ -307,7 +311,7 @@ export default function RegisterScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   error={!!errors.email}
-                  style={{ marginBottom: theme.spacing.sm }}
+                  containerStyle={{ marginBottom: theme.spacing.md }}
                   leftIcon={
                     <Ionicons name="mail-outline" size={20} color={theme.colors.mutedForeground} />
                   }
@@ -337,7 +341,7 @@ export default function RegisterScreen() {
                   onChangeText={onChange}
                   secureTextEntry={!showPassword}
                   error={!!errors.password}
-                  style={{ marginBottom: theme.spacing.sm }}
+                  containerStyle={{ marginBottom: theme.spacing.md }}
                   leftIcon={
                     <Ionicons
                       name="lock-closed-outline"
@@ -346,7 +350,13 @@ export default function RegisterScreen() {
                     />
                   }
                   rightIcon={
-                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                    <TouchableOpacity
+                      accessibilityLabel={t(
+                        showPassword ? "auth.hide_password" : "auth.show_password"
+                      )}
+                      accessibilityRole="button"
+                      onPress={() => setShowPassword(!showPassword)}
+                    >
                       <Ionicons
                         name={showPassword ? "eye-outline" : "eye-off-outline"}
                         size={20}
@@ -380,7 +390,7 @@ export default function RegisterScreen() {
                   onChangeText={onChange}
                   secureTextEntry={!showConfirmPassword}
                   error={!!errors.confirmPassword}
-                  style={{ marginBottom: theme.spacing.sm }}
+                  containerStyle={{ marginBottom: theme.spacing.md }}
                   leftIcon={
                     <Ionicons
                       name="lock-closed-outline"
@@ -389,7 +399,13 @@ export default function RegisterScreen() {
                     />
                   }
                   rightIcon={
-                    <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                    <TouchableOpacity
+                      accessibilityLabel={t(
+                        showConfirmPassword ? "auth.hide_password" : "auth.show_password"
+                      )}
+                      accessibilityRole="button"
+                      onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    >
                       <Ionicons
                         name={showConfirmPassword ? "eye-outline" : "eye-off-outline"}
                         size={20}
@@ -414,7 +430,9 @@ export default function RegisterScreen() {
 
             <Button
               size="lg"
-              onPress={handleSubmit(onSubmit)}
+              onPress={() => {
+                void handleSubmit(onSubmit)();
+              }}
               disabled={isLoading}
               style={{
                 flex: 1,
@@ -435,7 +453,7 @@ export default function RegisterScreen() {
             }}
           >
             <ThemedText color="mutedForeground">{t("auth.has_account")} </ThemedText>
-            <TouchableOpacity onPress={() => router.push("/auth/login")}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/auth/login")}>
               <ThemedText color="primary" weight="bold">
                 {t("auth.sign_in")}
               </ThemedText>

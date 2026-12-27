@@ -1,7 +1,7 @@
 // @/components/ui/text-input.tsx
 import { useTheme } from "@/contexts/theme-context";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { ReactNode, forwardRef, useMemo } from "react";
+import { ReactNode, forwardRef, useMemo, useState } from "react";
 import {
   Platform,
   TextInput as RNTextInput,
@@ -11,13 +11,9 @@ import {
   TextStyle,
   View,
   StyleProp,
+  type TextInputInstance,
 } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import ThemedText from "./text";
 
@@ -35,7 +31,7 @@ interface TextInputProps extends RNTextInputProps {
 
 const AnimatedTextInput = Animated.createAnimatedComponent(RNTextInput);
 
-const TextInput = forwardRef<RNTextInput, TextInputProps>(
+const TextInput = forwardRef<TextInputInstance, TextInputProps>(
   (
     {
       style,
@@ -55,47 +51,35 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
   ) => {
     const { theme } = useTheme();
     const reducedMotion = useReducedMotion();
-    const borderWidth = useSharedValue(1);
-    const borderColor = useSharedValue(theme.colors.input);
+    const [focused, setFocused] = useState(false);
 
-    // Compute the target from the event itself: reading isFocused state
-    // synchronously after setState would use the stale previous value.
-    const animateBorder = (focused: boolean) => {
-      const targetColor = error
-        ? theme.colors.destructive
-        : focused
-          ? theme.colors.ring
-          : theme.colors.input;
-      const targetWidth = focused || error ? 2 : 1;
-      if (reducedMotion) {
-        borderColor.value = targetColor;
-        borderWidth.value = targetWidth;
-        return;
-      }
-      borderColor.value = withTiming(targetColor, {
-        duration: 200,
-        easing: Easing.inOut(Easing.quad),
-      });
-      borderWidth.value = withTiming(targetWidth, {
-        duration: 200,
-        easing: Easing.inOut(Easing.quad),
-      });
-    };
+    // Derived from the state, so the border also follows a validation error or
+    // a theme change that happens without a focus event.
+    const targetColor = error
+      ? theme.colors.destructive
+      : focused
+        ? theme.colors.ring
+        : theme.colors.input;
+    const targetWidth = focused || error ? 2 : 1;
+    const duration = reducedMotion ? 0 : 200;
 
-    const handleFocus = (e: any) => {
-      animateBorder(true);
+    const handleFocus: NonNullable<TextInputProps["onFocus"]> = (e) => {
+      setFocused(true);
       onFocus?.(e);
     };
 
-    const handleBlur = (e: any) => {
-      animateBorder(false);
+    const handleBlur: NonNullable<TextInputProps["onBlur"]> = (e) => {
+      setFocused(false);
       onBlur?.(e);
     };
 
-    const animatedStyle = useAnimatedStyle(() => ({
-      borderWidth: borderWidth.value,
-      borderColor: borderColor.value,
-    }));
+    const animatedStyle = useAnimatedStyle(
+      () => ({
+        borderWidth: withTiming(targetWidth, { duration }),
+        borderColor: withTiming(targetColor, { duration }),
+      }),
+      [targetWidth, targetColor, duration]
+    );
 
     const styles = useMemo(() => {
       return StyleSheet.create({
@@ -118,7 +102,7 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
           fontSize: theme.typography.base,
           paddingVertical: theme.spacing.sm,
           ...(Platform.OS === "web" && {
-            outlineStyle: "none",
+            outlineStyle: "solid",
             outlineWidth: 0,
             borderWidth: 0,
           }),
@@ -128,7 +112,7 @@ const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
     return (
       <View style={[styles.wrapper, containerStyle]}>
-        {label && (
+        {!!label && (
           <ThemedText variant="sm" weight="medium" color={error ? "destructive" : "foreground"}>
             {label}
           </ThemedText>

@@ -1,3 +1,4 @@
+import { Chip } from "@/components/ui/chip";
 import React, { useState } from "react";
 import { TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -97,30 +98,7 @@ export function CategoryForm({
   const [accountId, setAccountId] = useState(initial?.accountId ?? defaultAccountId);
 
   const chip = (label: string, selected: boolean, onPress: () => void, disabled = false) => (
-    <TouchableOpacity
-      key={label}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      disabled={disabled}
-      onPress={onPress}
-      style={{
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: theme.borderRadius.full,
-        borderWidth: 1,
-        borderColor: selected ? theme.colors.primary : theme.colors.border,
-        backgroundColor: selected ? theme.colors.primary : theme.colors.card,
-        opacity: disabled ? 0.5 : 1,
-      }}
-    >
-      <ThemedText
-        variant="sm"
-        weight="semibold"
-        style={{ color: selected ? "#fff" : theme.colors.foreground }}
-      >
-        {label}
-      </ThemedText>
-    </TouchableOpacity>
+    <Chip key={label} label={label} selected={selected} onPress={onPress} disabled={disabled} />
   );
 
   return (
@@ -151,11 +129,12 @@ export function CategoryForm({
           {t("categories_manage.icon")}
         </ThemedText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
-          {CATEGORY_ICONS.map((ic) => {
+          {CATEGORY_ICONS.map((ic, index) => {
             const selected = icon === ic;
             return (
               <TouchableOpacity
                 key={ic}
+                accessibilityLabel={t("common.icon_number", { number: index + 1 })}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setIcon(ic)}
@@ -186,9 +165,10 @@ export function CategoryForm({
           {t("categories_manage.color")}
         </ThemedText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
-          {CATEGORY_COLORS.map((c) => (
+          {CATEGORY_COLORS.map((c, index) => (
             <TouchableOpacity
               key={c}
+              accessibilityLabel={t("common.color_number", { number: index + 1 })}
               accessibilityRole="button"
               accessibilityState={{ selected: color === c }}
               onPress={() => setColor(c)}

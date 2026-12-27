@@ -81,11 +81,7 @@ export function LoadingState({ label }: { label?: string }) {
         gap: theme.spacing.sm,
       }}
     >
-      <ActivityIndicator
-        size="large"
-        color={theme.colors.primary}
-        accessibilityLabel={label}
-      />
+      <ActivityIndicator size="large" color={theme.colors.primary} accessibilityLabel={label} />
       {label ? (
         <ThemedText variant="sm" color="mutedForeground">
           {label}

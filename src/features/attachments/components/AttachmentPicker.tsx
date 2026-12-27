@@ -14,8 +14,6 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/contexts/theme-context";
 import ThemedText from "@/components/ui/text";
-import Card from "@/components/ui/card";
-import Button from "@/components/ui/button";
 import { Attachment, NewAttachment } from "@/types";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
 import { useAppStore } from "@/stores/app-store";
@@ -205,6 +203,8 @@ export const AttachmentPicker = ({
                 </View>
               )}
               <TouchableOpacity
+                accessibilityLabel={t("common.close")}
+                accessibilityRole="button"
                 style={[styles.removeButton, { backgroundColor: theme.colors.destructive }]}
                 onPress={() => removeAttachment(attachment.id)}
               >
@@ -219,6 +219,7 @@ export const AttachmentPicker = ({
       {existingAttachments.length < maxAttachments && (
         <View style={styles.uploadButtons}>
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.uploadButton, { borderColor: theme.colors.border }]}
             onPress={() => pickImage("gallery")}
             disabled={isUploading}
@@ -230,6 +231,7 @@ export const AttachmentPicker = ({
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.uploadButton, { borderColor: theme.colors.border }]}
             onPress={() => pickImage("camera")}
             disabled={isUploading}
@@ -241,6 +243,7 @@ export const AttachmentPicker = ({
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.uploadButton, { borderColor: theme.colors.border }]}
             onPress={pickDocument}
             disabled={isUploading}

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { backIconName } from "@/lib/rtl";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { IconButton } from "@/components/ui/icon-button";
+import { formatDate } from "@/lib/formatters/date";
 import { View, TouchableOpacity, ScrollView, Modal, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -54,10 +56,7 @@ export default function Calculator() {
       id: Date.now().toString(),
       expression: expr,
       result: res,
-      date: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      date: formatDate(new Date(), "time"),
     };
 
     // Garde uniquement les 5 derniers calculs
@@ -215,30 +214,17 @@ export default function Calculator() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="calculator" />
+      <ScreenHeader
+        title={t("calculator.title")}
+        rightAction={
+          <IconButton
+            icon="time-outline"
+            label={t("calculator.recent_history")}
+            onPress={() => setShowHistory(true)}
+          />
+        }
+      />
       <ThemedView style={{ flex: 1, padding: theme.spacing.md }}>
-        {/* Header avec action Historique */}
-        <ThemedView
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: theme.spacing.md,
-          }}
-        >
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Button variant="ghost" size="sm" onPress={() => router.back()}>
-              <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-            </Button>
-            <ThemedText variant="xl" weight="bold" style={{ marginLeft: theme.spacing.xs }}>
-              {t("calculator.title")}
-            </ThemedText>
-          </View>
-
-          <Button variant="ghost" size="sm" onPress={() => setShowHistory(true)}>
-            <Ionicons name="time-outline" size={24} color={theme.colors.foreground} />
-          </Button>
-        </ThemedView>
-
         {/* Écran d'affichage Pro (Expression + Résultat) */}
         <Card
           variant="outlined"
@@ -262,6 +248,7 @@ export default function Calculator() {
             }}
           >
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => router.push("/transaction-create" as any)}
               style={{
                 flexDirection: "row",
@@ -296,11 +283,13 @@ export default function Calculator() {
         </Card>
 
         {/* Clavier Numérique */}
-        <View style={{ flex: 1, justifyContent: "flex-end" }}>
+        {/* A numeric keypad keeps its order in right-to-left languages. */}
+        <View style={{ flex: 1, justifyContent: "flex-end", direction: "ltr" }}>
           {buttons.map((row, rowIndex) => (
             <View key={rowIndex} style={{ flexDirection: "row", justifyContent: "space-between" }}>
               {row.map((btn) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={btn}
                   activeOpacity={0.7}
                   style={getButtonStyle(btn) as any}
@@ -335,29 +324,35 @@ export default function Calculator() {
             <View style={[styles.modalContent, { backgroundColor: theme.colors.card }]}>
               <View style={styles.modalHeader}>
                 <ThemedText variant="lg" weight="bold">
-                  Historique Récent
+                  {t("calculator.recent_history")}
                 </ThemedText>
-                <TouchableOpacity onPress={() => setShowHistory(false)}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.close")}
+                  hitSlop={10}
+                  onPress={() => setShowHistory(false)}
+                >
                   <Ionicons name="close" size={24} color={theme.colors.foreground} />
                 </TouchableOpacity>
               </View>
 
               {history.length === 0 ? (
                 <View style={{ padding: theme.spacing.xl, alignItems: "center" }}>
-                  <ThemedText style={{ color: theme.colors.muted }} variant="sm">
-                    Aucun calcul récent
+                  <ThemedText color="mutedForeground" variant="sm">
+                    {t("calculator.no_history")}
                   </ThemedText>
                 </View>
               ) : (
                 <ScrollView style={{ maxHeight: 300 }}>
                   {history.map((item) => (
                     <TouchableOpacity
+                      accessibilityRole="button"
                       key={item.id}
                       style={[styles.historyItem, { borderBottomColor: theme.colors.border }]}
                       onPress={() => handleSelectHistoryItem(item)}
                     >
                       <View>
-                        <ThemedText variant="xs" style={{ color: theme.colors.muted }}>
+                        <ThemedText variant="xs" color="mutedForeground">
                           {item.date}
                         </ThemedText>
                         <ThemedText variant="sm">{item.expression}</ThemedText>

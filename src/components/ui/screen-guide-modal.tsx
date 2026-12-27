@@ -1,5 +1,5 @@
 import React from "react";
-import { I18nManager, ScrollView, TouchableOpacity, View } from "react-native";
+import { ScrollView, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import ThemedModal from "@/components/ui/modal";
@@ -31,7 +31,6 @@ function normalizeItems(value: unknown): string[] {
 export function ScreenGuideModal({ screenId, visible, onDismiss }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const isRTL = I18nManager.isRTL;
   const def = SCREEN_GUIDES[screenId];
   const base = def.i18nKey;
 
@@ -64,21 +63,17 @@ export function ScreenGuideModal({ screenId, visible, onDismiss }: Props) {
             paddingHorizontal: theme.spacing.lg,
             paddingTop: theme.spacing.lg,
             paddingBottom: theme.spacing.sm,
-            flexDirection: isRTL ? "row-reverse" : "row",
+            flexDirection: "row",
             alignItems: "flex-start",
             gap: theme.spacing.sm,
             flexShrink: 0,
           }}
         >
           <View style={{ flex: 1, gap: 4 }}>
-            <ThemedText
-              variant="xs"
-              color="mutedForeground"
-              style={{ textAlign: isRTL ? "right" : "left" }}
-            >
+            <ThemedText variant="xs" color="mutedForeground">
               {t("screen_guides.badge")}
             </ThemedText>
-            <ThemedText variant="xl" weight="bold" style={{ textAlign: isRTL ? "right" : "left" }}>
+            <ThemedText variant="xl" weight="bold">
               {title}
             </ThemedText>
           </View>
@@ -110,23 +105,18 @@ export function ScreenGuideModal({ screenId, visible, onDismiss }: Props) {
           }}
           showsVerticalScrollIndicator
         >
-          <ThemedText
-            color="mutedForeground"
-            style={{ textAlign: isRTL ? "right" : "left", lineHeight: 22 }}
-          >
+          <ThemedText color="mutedForeground" style={{ lineHeight: 22 }}>
             {intro}
           </ThemedText>
 
           {items.length > 0 ? (
             <View style={{ gap: 10 }}>
-              <ThemedText weight="semibold" style={{ textAlign: isRTL ? "right" : "left" }}>
-                {t("screen_guides.section_can_do")}
-              </ThemedText>
+              <ThemedText weight="semibold">{t("screen_guides.section_can_do")}</ThemedText>
               {items.map((item, index) => (
                 <View
                   key={`${screenId}-item-${index}`}
                   style={{
-                    flexDirection: isRTL ? "row-reverse" : "row",
+                    flexDirection: "row",
                     alignItems: "flex-start",
                     gap: 10,
                   }}
@@ -140,11 +130,7 @@ export function ScreenGuideModal({ screenId, visible, onDismiss }: Props) {
                       backgroundColor: theme.colors.primary,
                     }}
                   />
-                  <ThemedText
-                    style={{ flex: 1, textAlign: isRTL ? "right" : "left", lineHeight: 22 }}
-                  >
-                    {item}
-                  </ThemedText>
+                  <ThemedText style={{ flex: 1, lineHeight: 22 }}>{item}</ThemedText>
                 </View>
               ))}
             </View>
@@ -161,18 +147,10 @@ export function ScreenGuideModal({ screenId, visible, onDismiss }: Props) {
                 gap: 4,
               }}
             >
-              <ThemedText
-                variant="sm"
-                weight="semibold"
-                style={{ textAlign: isRTL ? "right" : "left" }}
-              >
+              <ThemedText variant="sm" weight="semibold" color="accentForeground">
                 {t("screen_guides.section_tip")}
               </ThemedText>
-              <ThemedText
-                variant="sm"
-                color="mutedForeground"
-                style={{ textAlign: isRTL ? "right" : "left", lineHeight: 20 }}
-              >
+              <ThemedText variant="sm" color="accentForeground" style={{ lineHeight: 20 }}>
                 {tip}
               </ThemedText>
             </View>
@@ -192,6 +170,7 @@ export function ScreenGuideModal({ screenId, visible, onDismiss }: Props) {
           <Button
             onPress={() => void onDismiss()}
             accessibilityLabel={actionLabel}
+            isFullWidth
             // Button defaults to alignSelf "flex-start", which pushes it to
             // the right in RTL. Keep the footer action centered in both
             // directions.

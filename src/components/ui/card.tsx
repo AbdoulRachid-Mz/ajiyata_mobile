@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TouchableOpacityProps,
   TextStyle,
+  type StyleProp,
 } from "react-native";
 import Animated, {
   useSharedValue,
@@ -46,7 +47,7 @@ export type CardVariant = "elevated" | "outlined" | "flat";
 // Base Card Props
 interface CardProps {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   onPress?: TouchableOpacityProps["onPress"];
   disabled?: boolean;
   activeOpacity?: number;
@@ -152,26 +153,28 @@ const CardRoot = ({
     [theme, variant]
   );
 
-  const Container = onPress ? AnimatedTouchableOpacity : AnimatedView;
-  const containerProps = onPress
-    ? {
-        onPress,
-        disabled,
-        activeOpacity,
-        onPressIn: handlePressIn,
-        onPressOut: handlePressOut,
-        accessibilityRole: "button" as const,
-        accessibilityState: { disabled },
-        accessibilityLabel,
-        accessibilityHint,
-      }
-    : {};
+  const cardStyle = [cardStyles.container, style, animatedStyle];
 
   return (
     <CardContext.Provider value={{ theme, isDark }}>
-      <Container style={[cardStyles.container, style, animatedStyle]} {...containerProps}>
-        {children}
-      </Container>
+      {onPress ? (
+        <AnimatedTouchableOpacity
+          onPress={onPress}
+          disabled={disabled}
+          activeOpacity={activeOpacity}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          accessibilityRole="button"
+          accessibilityState={{ disabled }}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
+          style={cardStyle}
+        >
+          {children}
+        </AnimatedTouchableOpacity>
+      ) : (
+        <AnimatedView style={cardStyle}>{children}</AnimatedView>
+      )}
     </CardContext.Provider>
   );
 };

@@ -48,7 +48,7 @@ test("scheduled reminder outside quiet hours is preserved, inside is moved to en
 
 test("immediate policy enforces category, quiet hours, recent activity and caps", () => {
   const state = defaultNotificationPolicyState();
-  assert.equal(evaluateImmediatePolicy(state, { category: "tips", now: at(10) }).allowed, false);
+  assert.equal(evaluateImmediatePolicy(state, { category: "sync", now: at(10) }).allowed, false);
   assert.equal(
     evaluateImmediatePolicy(state, { category: "goal_alerts", now: at(23) }).reason,
     "quiet_hours"
@@ -130,9 +130,9 @@ test("policy updates normalize and clamp malformed values", () => {
 
 test("category and quiet-hour updates are immutable", () => {
   const base = { ...DEFAULT_NOTIFICATION_POLICY };
-  const next = updateCategoryPref(base, "tips", true);
-  assert.equal(next.categories.tips, true);
-  assert.equal(base.categories.tips, false);
+  const next = updateCategoryPref(base, "tips", false);
+  assert.equal(next.categories.tips, false);
+  assert.equal(base.categories.tips, true);
   const quiet = updateQuietHours(base, { enabled: false });
   assert.equal(quiet.quietHours.enabled, false);
   assert.equal(base.quietHours.enabled, true);

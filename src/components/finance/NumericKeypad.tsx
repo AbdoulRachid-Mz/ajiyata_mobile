@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -70,6 +71,7 @@ export function NumericKeypad({
   onChangeExpression,
   showOperators = true,
 }: NumericKeypadProps) {
+  const { t } = useTranslation();
   const { theme, isDark } = useTheme();
 
   const press = (key: string) => {
@@ -120,7 +122,7 @@ export function NumericKeypad({
   const opFg = theme.colors.primary;
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8, direction: "ltr" }}>
       {rows.map((row, rIdx) => (
         <View key={rIdx} style={{ flexDirection: "row", gap: 8 }}>
           {row.map((key) => {
@@ -130,7 +132,7 @@ export function NumericKeypad({
               <TouchableOpacity
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={isBack ? "Backspace" : key}
+                accessibilityLabel={isBack ? t("common.backspace") : key}
                 activeOpacity={0.7}
                 onPress={() => press(key)}
                 onLongPress={

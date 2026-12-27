@@ -1,4 +1,8 @@
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { goBackOrHome } from "@/lib/navigation";
 import React, { useEffect, useMemo, useState } from "react";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   ActivityIndicator,
   Alert,
@@ -20,7 +24,7 @@ import { computeTransferPreview, type TransferFeeMode } from "@/features/transfe
 import { exchangeRateService } from "@/services/exchange-rate.service";
 import { parseAmountInput, sanitizeAmountInput } from "@/lib/finance/amount-input";
 import { formatCurrency } from "@/lib/formatters/currency";
-import { backIconName, forwardIconName } from "@/lib/rtl";
+import { forwardIconName } from "@/lib/rtl";
 import { generateUUID } from "@/utils/uuid";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
@@ -147,7 +151,7 @@ export default function TransferCreateScreen() {
   if (step === "done" && completedTransfer) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <ScreenGuide screenId="transfer_create" />
+        <ScreenGuide screenId="transfer_create" />
         <View
           style={{
             flex: 1,
@@ -183,7 +187,7 @@ export default function TransferCreateScreen() {
           <Button isFullWidth onPress={() => router.replace("/transfers" as any)}>
             {t("transfers.view_history", "Voir l'historique")}
           </Button>
-          <Button variant="outline" isFullWidth onPress={() => router.back()}>
+          <Button variant="outline" isFullWidth onPress={goBackOrHome}>
             {t("common.done", "Terminer")}
           </Button>
         </View>
@@ -198,40 +202,17 @@ export default function TransferCreateScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.sm,
-            borderBottomWidth: theme.borders.hairline,
-            borderBottomColor: theme.colors.border,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => (step === "confirm" ? setStep("form") : router.back())}
-            style={{ padding: 8, minWidth: 44, minHeight: 44, justifyContent: "center" }}
-          >
-            <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-          </TouchableOpacity>
-          <ThemedText variant="lg" weight="bold">
-            {t("transfers.title", "Transfert entre comptes")}
-          </ThemedText>
-          <TouchableOpacity
-            onPress={() => router.push("/transfers" as any)}
-            style={{
-              padding: 8,
-              minWidth: 44,
-              minHeight: 44,
-              justifyContent: "center",
-              alignItems: "flex-end",
-            }}
-          >
-            <Ionicons name="time-outline" size={22} color={theme.colors.foreground} />
-          </TouchableOpacity>
-        </View>
-
+        <ScreenHeader
+          title={t("transfers.title")}
+          onBack={step === "confirm" ? () => setStep("form") : undefined}
+          rightAction={
+            <IconButton
+              icon="time-outline"
+              label={t("transfers.history_title")}
+              onPress={() => router.push("/transfers" as any)}
+            />
+          }
+        />
         <ScrollView
           contentContainerStyle={{
             padding: theme.spacing.md,
@@ -255,7 +236,7 @@ export default function TransferCreateScreen() {
                   "Créez au moins deux comptes actifs pour effectuer un transfert."
                 )}
               </ThemedText>
-              <Button onPress={() => router.push("/accounts" as any)}>
+              <Button isFullWidth onPress={() => router.push("/accounts" as any)}>
                 {t("accounts.manage", "Gérer les comptes")}
               </Button>
             </Card>
@@ -274,6 +255,8 @@ export default function TransferCreateScreen() {
                     const selected = acc.id === sourceId;
                     return (
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: selected }}
                         key={acc.id}
                         onPress={() => {
                           setSourceId(acc.id);
@@ -321,6 +304,8 @@ export default function TransferCreateScreen() {
                       const selected = acc.id === destId;
                       return (
                         <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: selected }}
                           key={acc.id}
                           onPress={() => setDestId(acc.id)}
                           style={{
@@ -401,32 +386,22 @@ export default function TransferCreateScreen() {
                   <ThemedText variant="sm" weight="semibold" color="mutedForeground">
                     {t("transfers.fee_mode", "Frais de transfert")}
                   </ThemedText>
-                  <View style={{ flexDirection: "row", gap: 8 }}>
-                    {(["none", "source", "destination"] as TransferFeeMode[]).map((m) => (
-                      <TouchableOpacity
-                        key={m}
-                        onPress={() => setFeeMode(m)}
-                        style={{
-                          flex: 1,
-                          paddingVertical: 8,
-                          borderRadius: theme.borderRadius.md,
-                          borderWidth: 1,
-                          borderColor: feeMode === m ? theme.colors.primary : theme.colors.border,
-                          backgroundColor:
-                            feeMode === m ? theme.colors.primary + "14" : "transparent",
-                          alignItems: "center",
-                        }}
-                      >
-                        <ThemedText variant="xs" weight="semibold">
-                          {m === "none"
-                            ? t("transfers.fee_none", "Aucun")
-                            : m === "source"
-                              ? `${sourceAcc?.currency}`
-                              : `${destAcc?.currency}`}
-                        </ThemedText>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
+                  <SegmentedControl
+                    options={[
+                      { value: "none", label: t("transfers.fee_none") },
+                      { value: "source", label: t("transfers.fee_source") },
+                      { value: "destination", label: t("transfers.fee_destination") },
+                    ]}
+                    value={feeMode}
+                    onChange={setFeeMode}
+                  />
+                  {feeMode !== "none" ? (
+                    <ThemedText variant="xs" color="mutedForeground">
+                      {t("transfers.fee_paid_by", {
+                        name: (feeMode === "source" ? sourceAcc : destAcc)?.name ?? "",
+                      })}
+                    </ThemedText>
+                  ) : null}
                   {feeMode !== "none" && (
                     <TextInput
                       value={feeStr}

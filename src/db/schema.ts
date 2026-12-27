@@ -64,6 +64,9 @@ export const syncOutbox = sqliteTable(
     entity: text("entity").notNull(),
     entityId: text("entity_id").notNull(),
     op: text("op").notNull(), // create | update | delete
+    // Local user id that made the change: an entry is only ever pushed to the
+    // cloud account linked to that user (shared-device isolation).
+    ownerId: text("owner_id"),
     payload: text("payload", { mode: "json" }).notNull().default("{}"),
     version: int("version").notNull().default(0),
     status: text("status").notNull().default("pending"), // pending | done | failed
@@ -76,6 +79,8 @@ export const syncOutbox = sqliteTable(
   (t) => [
     index("idx_outbox_status_created").on(t.status, t.createdAt),
     index("idx_outbox_status_next").on(t.status, t.nextAttemptAt),
+    index("idx_outbox_owner_status").on(t.ownerId, t.status, t.createdAt),
+    index("idx_outbox_entity").on(t.entity, t.entityId),
   ]
 );
 

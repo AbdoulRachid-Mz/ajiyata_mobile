@@ -62,7 +62,15 @@
     "contact_support": "Tuntubi tallafi",
     "today": "Yau",
     "total": "Jimilla",
-    "clear": "Share"
+    "clear": "Share",
+    "ok": "To",
+    "share": "Raba",
+    "copy": "Kwafa",
+    "increase": "Ƙara",
+    "decrease": "Rage",
+    "color_number": "Launi {{number}}",
+    "icon_number": "Alama {{number}}",
+    "backspace": "Goge lamba ta ƙarshe"
   },
   "notifications": {
     "title": "Sanarwa",
@@ -88,7 +96,7 @@
     },
     "goal_achieved": {
       "title": "🎉 An cika Maqasudi!",
-      "body": "Barka! Ka sami nasarar cika maqasudinka: \"{{goalTitle}}\" da CFA {{amount}}."
+      "body": "Barka! Ka cika maqasudinka: \"{{goalTitle}}\" da {{amount}}."
     },
     "daily_reminder": {
       "title": "💰 Ajiya Ta - Dubawan Kullum",
@@ -123,7 +131,7 @@
     "sync_label": "Goyon baya da hadewa",
     "sync_desc": "Sanarwa kan halin da ake ciki a Cloud",
     "tips_label": "Shawarwari kan kudi",
-    "tips_desc": "Dabarun tafiyar da kudi cikin nasara",
+    "tips_desc": "Shawarwari kaɗan a mako, daidai da tsarin kuɗi da burinka",
     "test_button": "Gwada tura sanarwa",
     "sound_title": "Sautin sanarwa",
     "variants": {
@@ -135,6 +143,18 @@
         "variant_2": {
           "title": "📊 Hoton ranarka",
           "body": "Daƙiƙa kaɗan sun isa ka ci gaba da sabunta kudinka yau."
+        },
+        "variant_3": {
+          "title": "🧾 Akwai kashe kuɗi da za a rubuta?",
+          "body": "Ƙara shi yanzu, ba sai ka sake tunaninsa ba."
+        },
+        "variant_4": {
+          "title": "☀️ Ina kuɗinka suka tsaya?",
+          "body": "Duba asusunka da sauri don ranar ta tafi cikin kwanciyar hankali."
+        },
+        "variant_5": {
+          "title": "✅ Minti ɗaya don asusunka",
+          "body": "Ci gaba akai-akai ne ke kawo bambanci: rubuta, duba, an gama."
         }
       },
       "savings_daily": {
@@ -145,6 +165,14 @@
         "variant_2": {
           "title": "🌱 Ƙaramin mataki ga ajiyarka",
           "body": "Ko kaɗan yana kusantar da kai ga maqasudan ajiya."
+        },
+        "variant_3": {
+          "title": "🎯 Burinka na ci gaba",
+          "body": "Za ka iya ajiye kaɗan yau?"
+        },
+        "variant_4": {
+          "title": "🪙 Kwabo da kwabo",
+          "body": "Ajiya ta kullum ta fi babbar ajiya da ba kasafai ba."
         }
       },
       "budget_alert": {
@@ -183,13 +211,13 @@
     "categories_title": "Rukunin sanarwa",
     "frequency_title": "Iyakokin aikawa",
     "quiet_hours": "Sa'o'in shiru",
-    "quiet_hours_desc": "Babu sanarwa nan take a wannan lokacin.",
+    "quiet_hours_desc": "Sanarwa suna jiran ƙarshen wannan lokaci.",
     "quiet_start": "Farko",
     "quiet_end": "Ƙarshe",
     "max_per_day": "Mafi yawa a rana",
     "max_per_week": "Mafi yawa a mako",
     "min_interval": "Mafi ƙarancin tazara (minti)",
-    "recent_activity": "Tsallake idan manhaja tana aiki tun (minti)",
+    "recent_activity": "Jira bayan amfani na ƙarshe (mintuna)",
     "per_day_short": "a rana",
     "per_week_short": "a mako",
     "minutes_short": "minti",
@@ -198,7 +226,55 @@
     "policy_saved": "An adana zaɓin sanarwa",
     "policy_note": "Ana matsar da tunatarwar kullum bayan sa'o'in shiru.",
     "goal_alerts_label": "Cimma maqasudai",
-    "goal_alerts_desc": "Sanarwa idan an cimma maqasudin ajiya"
+    "goal_alerts_desc": "Sanarwa idan an cimma maqasudin ajiya",
+    "tips": {
+      "title_1": "💡 Shawarar yau",
+      "title_2": "🌱 Dabara don kuɗinka",
+      "title_3": "🧭 Ƙaramin aiki, babban amfani",
+      "title_4": "✨ Ka sani?",
+      "fifty_thirty_twenty": "Ma'auni mai sauƙi: 50% don buƙatu, 30% don sha'awa, 20% don ajiya. Ina ka tsaya?",
+      "pay_yourself_first": "Ka yi ajiya da zarar kuɗi sun shigo, kafin kashewa. Abin da aka ajiye da wuri ba a kashe shi.",
+      "small_expenses": "Ƙananan kashe kuɗi da ake maimaitawa suna taruwa a ƙarshen wata. Duba na wannan makon.",
+      "emergency_fund": "Asusun gaggawa na kuɗin wata uku yana kare ka daga abin da ba a zata ba. Fara da na mako ɗaya.",
+      "wait_a_day": "Kana son sayen abin da ba ka tsara ba? Jira awa 24: idan har yanzu yana da muhimmanci gobe, ya cancanta.",
+      "weekly_review": "Minti biyar a mako kan ƙididdigarka sun isa ka gano inda ake samun matsala.",
+      "scan_receipts": "Ɗauki hoton rasit da zarar ka saya: an rubuta kashewar kuma shaidar tana hannu.",
+      "subscriptions": "Biyan kuɗin wata-wata da rajista: wanne ne ba ka yi amfani da shi ba a wannan watan?",
+      "shopping_list": "Jerin kaya da iyakar kuɗi kafin zuwa kasuwa suna taimaka wa tsarin kuɗin cefane.",
+      "separate_accounts": "Raba kuɗin yau da kullum, na sana'a da na ajiya: kowane asusu zai fi bayyana.",
+      "round_up": "Ka cika kuɗin da ka kashe zuwa adadi na gaba, ka ajiye bambancin.",
+      "backup": "Za ka canja waya? Ƙirƙiri wurin maidowa don kada ka rasa komai."
+    },
+    "insights": {
+      "budget_watch": {
+        "title": "👀 Ka kula da {{categoryName}}",
+        "body": "An riga an yi amfani da {{percentage}}% na tsarin. Ƙaramin gyara yanzu zai hana wuce iyaka."
+      },
+      "goal_deadline": {
+        "title": "⏳ Lokacin \"{{goalTitle}}\" ya kusa",
+        "body": "Ka kai {{percentage}}%. Ƙara kuɗi ko ka matsar da ranar cikin kwanciyar hankali."
+      },
+      "goal_close": {
+        "title": "🎯 \"{{goalTitle}}\" yana ci gaba",
+        "body": "Har an kai {{percentage}}%! Ƙarin ajiya ɗaya zai kusantar da kai."
+      },
+      "top_category": {
+        "title": "🔍 {{categoryName}} ne kan gaba a wannan watan",
+        "body": "Wannan rukuni ya ɗauki {{percentage}}% na kashe kuɗinka. Haka kake so?"
+      },
+      "record_expenses": {
+        "title": "📝 Ba ka rubuta komai ba kwanakin nan?",
+        "body": "Ƙara kashe kuɗinka na baya kafin ka manta: minti ɗaya ya isa."
+      },
+      "first_budget": {
+        "title": "📊 Me zai hana ka yi tsarin kuɗi?",
+        "body": "Zaɓi rukuni da iyaka: za mu sanar da kai kafin ka wuce."
+      },
+      "first_goal": {
+        "title": "🎯 Kana da wani buri?",
+        "body": "Ƙirƙiri burin ajiya ka ci gaba mataki-mataki, yadda ya dace da kai."
+      }
+    }
   },
   "onboarding": {
     "welcome": {
@@ -429,7 +505,14 @@
     "skip": "Tsallake",
     "continue_offline": "Ci gaba ba asusu",
     "guest_account_name": "Walat na",
-    "local_init_failed": "An kasa shirya wurin aiki na gida."
+    "local_init_failed": "An kasa shirya wurin aiki na gida.",
+    "biometric_prompts": {
+      "unlock": "Buɗe Ajiya Ta",
+      "enable": "Ba da izinin amfani da yatsa ko fuska a Ajiya Ta",
+      "use_pin": "Yi amfani da PIN"
+    },
+    "show_password": "Nuna kalmar sirri",
+    "hide_password": "Ɓoye kalmar sirri"
   },
   "app_lock": {
     "title": "Manhajar tana rufe",
@@ -587,20 +670,21 @@
     "no_results": "Babu kasafin da aka samu",
     "no_results_description": "Babu kasafin da ya dace da \"{{query}}\"",
     "create_first_description": "Fara kirkiro kasafin kudin ka na farko domin kare kanka daga fin qarfi.",
-    "duplicate_success": "An amfana da kwafe kasafin cikin nasara",
+    "duplicate_success": "An sabunta kasafi: {{period}}",
     "suggestions": "Shawarwarin kasafi",
     "budget": "kasafi",
     "edit_success": "An gyara kasafin kudi cikin nasara",
     "create_success_multiple": "An kirkiro kasafin kudi guda {{count}} cikin nasara",
     "create_count": "Adadin tsarin kasafin da za a kirkiro",
-    "create_count_info": "Kasafi guda {{count}} mabanbanta na tsawon kwanaki {{days}} kowannensu",
+    "create_count_info": "Kasafi {{count}} a jere, farawa daga wannan lokaci",
     "single_budget": "Kasafi guda daya",
     "duplicate_title": "Kasafi ya riga ya kasance",
     "duplicate_message": "An riga an sami kasafi a wannan rukunin a cikin wannan lokacin. Shin kana son kirkiro wani?",
     "duplicate_edit_message": "Akwai wani kasafin kudi daban a wannan rukunin a cikin wannan lokacin. Kana son adana shi ko ta halin yaya?",
     "create_anyway": "Kirkiro dai duk da haka",
     "update_anyway": "Adana dai duk da haka",
-    "period_type": "Nau'in tsawon lokaci"
+    "period_type": "Nau'in tsawon lokaci",
+    "over_by": "An wuce da"
   },
   "goals": {
     "title": "Maqasudai na ajiya",
@@ -636,7 +720,9 @@
     "edit_success": "An sabunta burin cikin nasara",
     "target_label": "Adadin da za a ajiye",
     "title_label": "Taken burin",
-    "title_placeholder": "Misali: Sabuwar mota"
+    "title_placeholder": "Misali: Sabuwar mota",
+    "deadline_optional": "Ranar ƙarshe (na zaɓi)",
+    "no_deadline": "Babu ranar ƙarshe"
   },
   "settings": {
     "title": "Saiti",
@@ -705,7 +791,7 @@
     "delete_description": "Gudanar da goge bayanan na'ura da na Cloud",
     "delete_local_desc": "Goge bayanan da aka adana a wannan na'urar",
     "delete_cloud_desc": "Goge bayanan da aka adana a Cloud",
-    "delete_account_desc": "Fita sannan ka goge wannan profile din na cikin na'ura",
+    "delete_account_desc": "Goge asusunka da bayananka na Cloud har abada",
     "permission_denied": "An hana izinin aika sanarwa.",
     "financial_accounts": "Asusun kudi",
     "display_preferences": "Nuni",
@@ -724,7 +810,10 @@
     "active_account": "Asusun da ke aiki",
     "switch_account": "Canja asusu",
     "notification_policy": "Zaɓin sanarwa",
-    "notification_policy_desc": "Rukuni, yawan aikawa, sa'o'in shiru da hana yawan aikawa."
+    "notification_policy_desc": "Rukuni, yawan aikawa, sa'o'in shiru da hana yawan aikawa.",
+    "user_not_identified": "Ba a gane mai amfani ba.",
+    "profile_update_failed": "Ba a iya sabunta bayanan mutum ba.",
+    "delete_account_sign_in_again": "Don tsaro, ka fita sannan ka sake shiga kafin ka goge asusunka. Ba a goge komai ba."
   },
   "transactions": {
     "delete_title": "Goge aikin kudi",
@@ -774,7 +863,9 @@
     "note": "Bayani",
     "save_expense": "Ajiye kashewa",
     "save_income": "Ajiye kuɗin shiga",
-    "title_label": "Taken"
+    "title_label": "Taken",
+    "summary_all": "Duk ciniki",
+    "summary_categories": "Rukunoni: {{total}}"
   },
   "receipt_scanner": {
     "title": "Gwada duba rasiti",
@@ -813,7 +904,14 @@
     "qr_detected": "An gano lambar QR",
     "qr_detected_title": "An gano lambar QR",
     "qr_hint": "Sanya lambar QR a cikin akwatin don dubawa.",
-    "qr_title": "Biyan QR / Rasit"
+    "qr_title": "Biyan QR / Rasit",
+    "frame_hint": "Saka rasit ɗin gaba ɗaya a cikin firam, a shimfiɗe kuma da haske.",
+    "torch": "Tocila",
+    "scan_again": "Sake ɗaukar hoto",
+    "receipt_image": "Hoton rasit",
+    "other_amounts": "Sauran kuɗaɗen da ke kan rasit",
+    "currency_mismatch": "Rasit ɗin yana cikin {{receiptCurrency}}, asusunka kuma {{accountCurrency}}. Canja kuɗin kafin adanawa.",
+    "image_not_saved": "An adana ciniki, amma ba tare da hoton rasit ba."
   },
   "image_viewer": {
     "download": "Saukar da shi",
@@ -830,7 +928,7 @@
     "title": "Manufar Sirri",
     "last_updated": "Sabuntawar qarshe",
     "legal_framework": "Tsarin Shari'a & Ma'anoni",
-    "intro": "Ajiya Ta (\"mu\", \"namu\") tana da aniyar kiyaye sirrin masu amfani da ita. Wannan tsari an qulla shi ne bisa ga **Dokar Lamba 2017-28 ta ranar 3 ga Mayu, 2017** ta kariyar bayanan sirri a jamhuriyar Nijar da **Yarjejeniyar CEDEAO A/SA.1/01/10**.",
+    "intro": "Ajiya Ta (\"mu\", \"namu\") tana da aniyar kiyaye sirrin masu amfani da ita. Wannan tsari an qulla shi ne bisa ga Dokar Lamba 2017-28 ta ranar 3 ga Mayu, 2017 ta kariyar bayanan sirri a jamhuriyar Nijar da Yarjejeniyar CEDEAO A/SA.1/01/10.",
     "consent": "Ta hanyar amfani da Ajiya Ta, ka amince da tarawa da amfani da bayananka bisa tafarkin wannan dokar sirrin.",
     "data_collected": "Bayanan da ake Tarawa",
     "identification": "Bayanan gane mutum",
@@ -845,17 +943,17 @@
     "biometric_note": "Bayanan fuskarka ko yatsanka suna zamanto ne a tsarin tsaro na wayarka kadai, Ajiya Ta ba ta taba samun damar ganinsu.",
     "your_rights": "Haqqoqinka",
     "rights_intro": "Bisa ga dokokin Nijar da na CEDEAO, tana da haqqoqi kamar haka:",
-    "rights_list": "• **Haqqin dubawa:** Ganin dukkan bayanan da suka shafeka.\n• **Haqqin gyarawa:** Gyara bayanan da ba dai-dai ba.\n• **Haqqin gogewa:** Neman goge bayananka baki daya.\n• **Haqqin hanawa:** Qiyar amfani da bayananka saboda wani qwaqqwarar dalili.",
+    "rights_list": "• Haqqin dubawa: Ganin dukkan bayanan da suka shafeka.\n• Haqqin gyarawa: Gyara bayanan da ba dai-dai ba.\n• Haqqin gogewa: Neman goge bayananka baki daya.\n• Haqqin hanawa: Qiyar amfani da bayananka saboda wani qwaqqwarar dalili.",
     "exercise_rights": "Domin amfani da haqqoqinka: support@ajiyata.com",
     "regulatory_authority": "Hukumar Kula da Shari'a",
-    "regulatory_desc": "Idan an samu sa-in-sa da ba a daidaita ba, zaka iya mika qorafi zuwa **Haute Autorité de Protection des Données à caractère Personnel (HAPDP)** a Jamhuriyar Nijar.",
+    "regulatory_desc": "Idan an samu sa-in-sa da ba a daidaita ba, zaka iya mika qorafi zuwa Haute Autorité de Protection des Données à caractère Personnel (HAPDP) a Jamhuriyar Nijar.",
     "contact_desc": "Domin Tambayoyi kan wannan manufar sirrin:"
   },
   "terms": {
     "title": "Sharuddan Amfani",
     "last_updated": "Sabuntawar qarshe",
     "object": "1. Dalili da Yarjejeniya",
-    "object_text": "Wannan Sharuddan Amfani (CGU) suna gudanar da amfani da manhajar **Ajiya Ta**.",
+    "object_text": "Wannan Sharuddan Amfani (CGU) suna gudanar da amfani da manhajar Ajiya Ta.",
     "acceptance": "Amfani da manhajar yana nufin amincewa da dukkan wadannan sharuddan baki daya.",
     "service_nature": "2. Siffar Hidima",
     "service_nature_desc": "Ajiya Ta wata na'ura ce ta gudanar da kudi na kanka da tsarin kasafi. Tana taimaka maka wajen lura da kudaden da ke shiga da fita.",
@@ -865,8 +963,8 @@
     "liability": "4. Kayyade Nauyi",
     "liability_text": "Ajiya Ta tana ba da taimakon lissafi ne kawai. Bamu da alhakin kuskuren shigar da bayanai da mai amfani ya yi ko asarar kudi da ya samu.",
     "applicable_law": "5. Dokar da ke Aiki",
-    "law_text": "Wadannan sharuddan suna karkashin **Dokokin Jamhuriyar Nijar**.",
-    "jurisdiction": "Duk wata sa-in-sa za a mika ta ne ga **Kotu a Niamey**.",
+    "law_text": "Wadannan sharuddan suna karkashin Dokokin Jamhuriyar Nijar.",
+    "jurisdiction": "Duk wata sa-in-sa za a mika ta ne ga Kotu a Niamey.",
     "contact_desc": "Domin tambayoyin shari'a ko korafi:",
     "service_desc": "Ajiya Ta kayan aiki ne na sarrafa kasafin kuɗi da kuɗin kai. Manhajar tana ba ka damar rubuta kuɗin shiga da fita, bin kasafin kuɗi da sarrafa asusu."
   },
@@ -933,7 +1031,22 @@
     "offline": "Ba a haɗa da intanet ba",
     "syncing": "Ana haɗawa...",
     "pending": "Yana jiran aiki",
-    "synced": "An haɗa shi"
+    "synced": "An haɗa shi",
+    "busy": "Ana kan haɗawa yanzu.",
+    "login_required": "Shiga asusunka don haɗa bayananka.",
+    "unreachable": "Ba a iya kaiwa ga uwar garke. Bayananka suna nan a wannan na'ura.",
+    "backup_success": "An gama ajiyewa: an aika abubuwa {{count}}.",
+    "backup_error": "Ajiyewar ta kasa. Sake gwadawa nan da ɗan lokaci.",
+    "restore_success": "An gama maidowa: an dawo da abubuwa {{count}}.",
+    "restore_error": "Maidowar ta kasa. Ba a goge bayanan na'urarka ba.",
+    "delete_local_success": "An goge bayanan wannan na'ura.",
+    "delete_local_error": "Ba a iya goge bayanan wannan na'ura ba.",
+    "delete_cloud_success": "An goge bayanan gajimare.",
+    "delete_cloud_error": "Ba a iya goge bayanan gajimare ba.",
+    "failed": "Sake gwadawa",
+    "disabled": "An kashe haɗawa",
+    "local_only": "A wannan na'ura",
+    "tap_to_sync": "Danna don haɗawa"
   },
   "budget_card": {
     "daily": "Rana",
@@ -959,7 +1072,9 @@
   },
   "transaction_item": {
     "validate": "Tabbatar",
-    "category": "Rukuni"
+    "category": "Rukuni",
+    "client": "Abokin ciniki / Mai kawo kaya",
+    "paid_by": "Wanda ya biya"
   },
   "export": {
     "title": "Fitar da bayanai",
@@ -1014,7 +1129,9 @@
     "share_action": "Raba"
   },
   "calculator": {
-    "title": "Kalkaleta"
+    "title": "Kalkaleta",
+    "recent_history": "Tarihin baya-bayan nan",
+    "no_history": "Babu lissafin baya-bayan nan"
   },
   "currency_converter": {
     "title": "Menene darajar kudi",
@@ -1029,7 +1146,8 @@
     "rates_updated": "Sabuntawa na ƙarshe: {{date}}",
     "retry": "Sake gwadawa",
     "offline_no_cache": "Ba a kan layi kuma babu farashi a ajiya.",
-    "api_unavailable": "Sabis ɗin farashi ba ya samuwa."
+    "api_unavailable": "Sabis ɗin farashi ba ya samuwa.",
+    "swap": "Musanya kuɗaɗe"
   },
   "attachments": {
     "pick_error": "Ba a iya zaɓar takardar ba.",
@@ -1108,12 +1226,14 @@
     "activity": "Ayyuka a lokuta",
     "top_categories": "Manyan rukuni",
     "recent": "Ma'amalolin kwanan nan",
-    "transfers_separate": "Canja wuri & ajiya (ba a kirga ba)",
+    "transfers_separate": "Aika da ajiya (daban)",
     "empty": "Babu bayanan a wannan lokacin",
     "custom_start": "Fara",
     "custom_end": "Kari",
     "apply": "Aiwatar",
-    "no_currency_mix": "Ba a hada kudade daban ba."
+    "no_currency_mix": "Ba a hada kudade daban ba.",
+    "no_category": "Babu rukuni",
+    "other_categories": "Sauran rukunoni"
   },
   "wallet": {
     "swipe_hint": "Gungura a tsaye don sauya asusu",
@@ -1183,7 +1303,13 @@
     "status_completed": "An kammala",
     "status_cancelled": "An soke",
     "empty": "Babu tarihin canja wuri",
-    "new": "Sabon canja wuri"
+    "new": "Sabon canja wuri",
+    "fee_title": "Kuɗin aika ({{from}} → {{to}})",
+    "fee_refund_title": "Mayar da kuɗin aika",
+    "fee_source": "Tushe",
+    "fee_destination": "Mai karɓa",
+    "fee_paid_by": "“{{name}}” ne zai biya kuɗin",
+    "deleted_account": "Asusun da aka goge"
   },
   "app_management": {
     "access_denied_desc": "Ba a ba asusunka izinin shiga sashen gudanarwa ba.",
@@ -1688,5 +1814,67 @@
       ],
       "tip": "Bayanin martaba da aka saita da kyau yana sa amfani ya fi dacewa da kai."
     }
+  },
+  "app": {
+    "tagline": "Sarrafa kuɗinka da tsarinka cikin sauƙi",
+    "database_loading": "Ana shirya bayananka…",
+    "database_error": "Ba a iya buɗe bayananka ba",
+    "database_error_hint": "Rufe manhajar ka sake buɗewa. Kada ka cire ta: bayanan da ba a daidaita ba za su ɓace."
+  },
+  "validation": {
+    "amount_positive": "Shigar da kuɗi fiye da sifili.",
+    "too_short": "Rubutun ya yi gajere (aƙalla haruffa 2).",
+    "too_long": "Rubutun ya yi tsawo.",
+    "category_required": "Zaɓi rukuni.",
+    "count_required": "Shigar da aƙalla 1."
+  },
+  "insights": {
+    "week_title": "Taƙaitaccen mako",
+    "week_body": "Ciniki: {{total}} · Kashe kuɗi: {{expense}}",
+    "spike_title": "An gano babban kashe kuɗi",
+    "pattern_title": "Kashe kuɗi ya ƙaru: {{category}}",
+    "pattern_body": "Matsakaicin baya {{recent}}, a da {{average}} (+{{percentage}}%)",
+    "categorize_title": "Rarraba kai tsaye",
+    "categorize_body": "Ciniki da za a iya rarrabawa: {{total}}",
+    "month_title": "Taƙaitaccen wata",
+    "month_body": "Shiga: {{income}} · Fita: {{expense}} · Ragowa: {{balance}}",
+    "details": "Duba cikakken bayani",
+    "title_match": "\"{{title}}\" ya dace da \"{{category}}\"",
+    "budget_month_reason": "Kashe kuɗi na baya: {{total}} ({{amount}} cikin wata 3)",
+    "budget_week_reason": "Ciniki cikin wata 3: {{total}} ({{amount}} a mako)",
+    "emergency_title": "Asusun gaggawa",
+    "emergency_reason": "Kashe kuɗin wata uku ({{amount}} a wata)",
+    "category_goal_title": "Ajiya - {{category}}",
+    "holiday_title": "Hutu",
+    "holiday_reason": "Bisa kashe kuɗin nishaɗi ({{amount}} a wata)"
+  },
+  "currencies": {
+    "XOF": "Sefa (BCEAO)",
+    "XAF": "Sefa (BEAC)",
+    "USD": "Dalar Amurka",
+    "EUR": "Yuro",
+    "GBP": "Fam na Ingila",
+    "NGN": "Naira",
+    "GHS": "Cedi na Ghana",
+    "MAD": "Dirham na Maroko",
+    "DZD": "Dinar na Aljeriya",
+    "TND": "Dinar na Tunisiya",
+    "KES": "Shilling na Kenya",
+    "ZAR": "Rand na Afirka ta Kudu",
+    "EGP": "Fam na Masar",
+    "ETB": "Birr na Habasha",
+    "RWF": "Franc na Ruwanda",
+    "UGX": "Shilling na Uganda",
+    "TZS": "Shilling na Tanzaniya",
+    "MXN": "Peso na Mexico",
+    "BRL": "Real na Brazil",
+    "INR": "Rupee na Indiya",
+    "CNY": "Yuan na China",
+    "JPY": "Yen na Japan",
+    "AED": "Dirham na UAE",
+    "SAR": "Riyal na Saudiyya",
+    "CAD": "Dalar Kanada",
+    "AUD": "Dalar Ostireliya",
+    "CHF": "Franc na Switzerland"
   }
 }

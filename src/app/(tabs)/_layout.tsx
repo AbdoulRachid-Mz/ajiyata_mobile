@@ -1,34 +1,40 @@
 // src/app/(tabs)/_layout.tsx
 
-import { Tabs, useRouter } from "expo-router";
+import { usePathname, Tabs, useRouter } from "expo-router";
 import { useTheme } from "@/contexts/theme-context";
 import { Ionicons } from "@expo/vector-icons";
-import { View, TouchableOpacity, StyleSheet, Platform } from "react-native";
+import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 import ThemedText from "@/components/ui/text";
 import LiquidGlass from "@/components/ui/liquid-glass";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDailyReminders } from "@/hooks/use-daily-reminders";
 import { useBudgetNotifications, useSavingsNotifications } from "@/hooks/use-budget-notifications";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { Animated as RNAnimated } from "react-native";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ComponentProps } from "react";
 import { useUIStore } from "@/stores/ui-store";
 import { useTranslation } from "react-i18next";
 
-const TAB_BAR_CONTENT_HEIGHT = 62;
-const CENTER_BUTTON_SIZE = 56;
-// Headroom kept inside the bar wrapper so the raised create button renders
-// and receives touches above the glass surface without being clipped.
-const CENTER_BUTTON_OVERHANG = 22;
+const TAB_BAR_HEIGHT = 66;
+const CREATE_BUTTON_SIZE = 50;
 
-function CustomTabBar({ state, descriptors, navigation }: any) {
+// Typed from the navigator itself: with `any`, the props renamed in Expo
+// SDK 58 (navigation -> emitter, navigateToTab) only failed at the first press.
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
+
+function CustomTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const { theme } = useTheme();
-  const { isTabBarVisible } = useUIStore();
+  const { isTabBarVisible, setTabBarVisible } = useUIStore();
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const translateY = useRef(new RNAnimated.Value(0)).current;
+  const pathname = usePathname();
+
+  // Scrolling down hides the bar: another screen must start with it.
+  useEffect(() => {
+    setTabBarVisible(true);
+  }, [pathname, setTabBarVisible]);
 
   useEffect(() => {
     const toValue = isTabBarVisible ? 0 : 150;
@@ -59,56 +65,40 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
     goals: { focused: "trophy", unfocused: "trophy-outline" },
   };
 
-  const bottomPadding = Math.max(insets.bottom, Platform.OS === "ios" ? 10 : 8);
+  const bottomMargin = Math.max(insets.bottom, 12);
 
   return (
     <RNAnimated.View
-      style={[
-        styles.tabBarWrapper,
-        { paddingTop: CENTER_BUTTON_OVERHANG, transform: [{ translateY }] },
-      ]}
+      style={[styles.tabBarWrapper, { paddingBottom: bottomMargin, transform: [{ translateY }] }]}
       pointerEvents={isTabBarVisible ? "box-none" : "none"}
     >
-      <LiquidGlass
-        elevated
-        accessibilityRole="tablist"
-        style={[
-          styles.tabBar,
-          {
-            height: TAB_BAR_CONTENT_HEIGHT + bottomPadding,
-            paddingBottom: bottomPadding,
-            borderColor: theme.colors.border,
-          },
-        ]}
-      >
+      <LiquidGlass elevated accessibilityRole="tablist" style={styles.tabBar}>
         {(() => {
           // Explicit whitelist: exactly these 4 routes may ever appear in the
           // bar. Settings/About (and any future hidden route) can never leak
           // in, regardless of their `href` option.
           const VISIBLE_TABS = ["dashboard", "transactions", "budgets", "goals"];
-          const visibleRoutes = state.routes.filter((route: any) =>
-            VISIBLE_TABS.includes(route.name)
-          );
+          const visibleRoutes = state.routes.filter((route) => VISIBLE_TABS.includes(route.name));
           const activeKey = state.routes[state.index]?.key;
 
-          const items = visibleRoutes.map((route: any, index: number) => {
+          const items = visibleRoutes.map((route, index) => {
             const { options } = descriptors[route.key];
             const isFocused = activeKey === route.key;
 
             const onPress = () => {
-              const event = navigation.emit({
+              const event = emitter.emit({
                 type: "tabPress",
                 target: route.key,
                 canPreventDefault: true,
               });
 
               if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name, route.params);
+                navigateToTab(route.key);
               }
             };
 
             const onLongPress = () => {
-              navigation.emit({
+              emitter.emit({
                 type: "tabLongPress",
                 target: route.key,
               });
@@ -138,12 +128,11 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                   style={[
                     styles.iconContainer,
                     isFocused && {
-                      backgroundColor: theme.colors.primary + "50",
-                      borderRadius: 16,
+                      backgroundColor: theme.colors.primary + "1F",
                     },
                   ]}
                 >
-                  <Ionicons name={iconName as any} size={24} color={color} />
+                  <Ionicons name={iconName as any} size={22} color={color} accessible={false} />
                 </View>
                 <ThemedText
                   weight={isFocused ? "semibold" : "medium"}
@@ -151,7 +140,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                   style={{
                     fontSize: 11,
                     color: color,
-                    marginTop: 4,
+                    marginTop: 2,
                   }}
                 >
                   {label}
@@ -160,40 +149,40 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
             );
           });
 
-          // Reserve the central slot between Transactions and Budgets; the
-          // raised create button is rendered by the wrapper above the glass.
-          items.splice(2, 0, <View key="center-slot" style={styles.centerSlot} />);
+          items.splice(
+            2,
+            0,
+            <Pressable
+              key="create"
+              accessibilityRole="button"
+              accessibilityLabel={t("transactions.create")}
+              onPress={() => router.push("/transaction-create")}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.createButton,
+                {
+                  backgroundColor: theme.colors.primary,
+                  transform: [{ scale: pressed ? 0.94 : 1 }],
+                },
+              ]}
+            >
+              <Ionicons
+                name="add"
+                size={28}
+                color={theme.colors.primaryForeground}
+                accessible={false}
+              />
+            </Pressable>
+          );
           return items;
         })()}
       </LiquidGlass>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={t("transactions.create")}
-        onPress={() => router.push("/transaction-create")}
-        activeOpacity={0.85}
-        hitSlop={4}
-        style={styles.centerButtonTouchable}
-      >
-        <View
-          style={[
-            styles.centerButton,
-            {
-              backgroundColor: theme.colors.primary,
-              borderColor: theme.colors.background,
-            },
-            theme.shadows.lg,
-          ]}
-        >
-          <Ionicons name="add" size={28} color={theme.colors.primaryForeground} />
-        </View>
-      </TouchableOpacity>
     </RNAnimated.View>
   );
 }
 
 export default function TabsLayout() {
   // Appeler les hooks ici une seule fois
-  useDailyReminders();
   useBudgetNotifications();
   useSavingsNotifications();
 
@@ -241,50 +230,34 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
+    paddingHorizontal: 12,
+    alignItems: "center",
   },
   tabBar: {
     flexDirection: "row",
+    alignItems: "center",
     width: "100%",
-    borderWidth: 0,
-    borderTopWidth: 0.5,
-    borderBottomWidth: 0,
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
+    maxWidth: 520,
+    height: TAB_BAR_HEIGHT,
+    paddingHorizontal: 6,
+    borderRadius: TAB_BAR_HEIGHT / 2,
   },
   tabItem: {
     flex: 1,
+    height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    paddingTop: 8,
-    minHeight: 44,
   },
   iconContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 3,
+    borderRadius: 14,
   },
-  centerSlot: {
-    flex: 1,
-  },
-  centerButtonTouchable: {
-    position: "absolute",
-    top: 0,
-    left: "50%",
-    marginLeft: -(CENTER_BUTTON_SIZE / 2),
-    width: CENTER_BUTTON_SIZE,
-    height: CENTER_BUTTON_SIZE,
-    borderRadius: CENTER_BUTTON_SIZE / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 2,
-  },
-  centerButton: {
-    width: CENTER_BUTTON_SIZE,
-    height: CENTER_BUTTON_SIZE,
-    borderRadius: CENTER_BUTTON_SIZE / 2,
-    borderWidth: 3,
+  createButton: {
+    width: CREATE_BUTTON_SIZE,
+    height: CREATE_BUTTON_SIZE,
+    borderRadius: CREATE_BUTTON_SIZE / 2,
+    marginHorizontal: 6,
     alignItems: "center",
     justifyContent: "center",
   },

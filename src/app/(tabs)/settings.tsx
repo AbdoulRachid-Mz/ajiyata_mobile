@@ -1,6 +1,9 @@
+import { Chip } from "@/components/ui/chip";
+import Switch from "@/components/ui/switch";
 // src/app/(tabs)/settings.tsx
 
 import Button from "@/components/ui/button";
+import { formatDate } from "@/lib/formatters/date";
 import { forwardIconName } from "@/lib/rtl";
 import Card from "@/components/ui/card";
 import Drawer from "@/components/ui/drawer";
@@ -34,14 +37,14 @@ import {
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
-  Switch,
   TouchableOpacity,
   View,
 } from "react-native";
-import type { ScrollView as RNScrollView } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
 import { NotificationPolicyCard } from "@/components/settings/NotificationPolicyCard";
+import { reconcileNotifications } from "@/contexts/notification-context";
 import { getWidgetAmountsVisible } from "@/features/widgets/widget-settings.repository";
 import { syncWidgetAmountsPreference } from "@/features/widgets/widget-snapshot.service";
 import {
@@ -132,13 +135,29 @@ function SettingRow({
         borderTopColor: theme.colors.border,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, flex: 1 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: theme.spacing.sm,
+          flexShrink: 0,
+          maxWidth: "65%",
+        }}
+      >
         <Ionicons name={icon as any} size={20} color={theme.colors.foreground} />
         <ThemedText numberOfLines={1}>{label}</ThemedText>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.xs }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: theme.spacing.xs,
+          flexShrink: 1,
+          marginLeft: theme.spacing.sm,
+        }}
+      >
         {value ? (
-          <ThemedText color="mutedForeground" numberOfLines={1}>
+          <ThemedText color="mutedForeground" numberOfLines={1} style={{ flexShrink: 1 }}>
             {value}
           </ThemedText>
         ) : null}
@@ -146,6 +165,55 @@ function SettingRow({
           <Ionicons name={forwardIconName()} size={16} color={theme.colors.mutedForeground} />
         ) : null}
       </View>
+    </TouchableOpacity>
+  );
+}
+
+function CheckRow({
+  icon,
+  label,
+  description,
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  label: string;
+  description: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const { theme } = useTheme();
+  return (
+    <TouchableOpacity
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityHint={description}
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
+      onPress={() => onChange(!checked)}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: theme.spacing.sm,
+        paddingVertical: theme.spacing.md,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.border,
+      }}
+    >
+      <Ionicons name={icon} size={20} color={theme.colors.foreground} />
+      <View style={{ flex: 1 }}>
+        <ThemedText>{label}</ThemedText>
+        <ThemedText variant="sm" color="mutedForeground">
+          {description}
+        </ThemedText>
+      </View>
+      <Ionicons
+        name={checked ? "checkbox" : "square-outline"}
+        size={24}
+        color={checked ? theme.colors.primary : theme.colors.mutedForeground}
+      />
     </TouchableOpacity>
   );
 }
@@ -175,6 +243,8 @@ export default function SettingsScreen() {
     user,
     isAuthenticated,
     logout,
+    deleteAccount,
+    hasRecentLogin,
     updateProfile,
     enableBiometric,
     disableBiometric,
@@ -212,7 +282,7 @@ export default function SettingsScreen() {
   const userAccounts = accountsQuery.data?.data ?? [];
   const accountsCount = userAccounts.length > 0 ? userAccounts.length : null;
   const { setTabBarVisible } = useUIStore();
-  const scrollRef = useRef<RNScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionOffsetsRef = useRef<Partial<Record<SettingsSectionId, number>>>({});
   const scrollMetricsRef = useRef({ contentHeight: 0, layoutHeight: 0 });
   const lastScrollY = useRef(0);
@@ -310,7 +380,7 @@ export default function SettingsScreen() {
   const handleSaveProfile = async () => {
     const userId = currentUser?.id || user?.uid;
     if (!userId) {
-      Alert.alert(t("common.error"), "Utilisateur non identifié.");
+      Alert.alert(t("common.error"), t("settings.user_not_identified"));
       return;
     }
 
@@ -346,7 +416,7 @@ export default function SettingsScreen() {
       Alert.alert(t("common.success"), t("settings.profile_updated"));
     } catch (error) {
       console.error("Erreur mise à jour profil:", error);
-      Alert.alert(t("common.error"), "Impossible de mettre à jour le profil.");
+      Alert.alert(t("common.error"), t("settings.profile_update_failed"));
     }
   };
 
@@ -391,23 +461,32 @@ export default function SettingsScreen() {
           setIsDeleteModalOpen(false);
 
           try {
+            const removesAccount = deleteOptions.account && isAuthenticated;
+            if (removesAccount && !(await hasRecentLogin())) {
+              Alert.alert(t("settings.delete_account"), t("settings.delete_account_sign_in_again"));
+              return;
+            }
+
+            // The cloud before the account: only its owner may delete the data.
+            if (removesAccount || (deleteOptions.cloud && isAuthenticated)) {
+              const result = await deleteCloudData();
+              if (!result.success) throw new Error(result.message);
+            }
+
             if (deleteOptions.local) {
-              await deleteLocalData();
+              const result = await deleteLocalData();
+              if (!result.success) throw new Error(result.message);
             }
 
-            if (deleteOptions.cloud && isAuthenticated) {
-              await deleteCloudData();
-            }
-
-            if (deleteOptions.account && isAuthenticated) {
-              await logout();
-              setCurrentUser(null);
-              setCurrentAccount(null);
+            if (removesAccount) {
+              const result = await deleteAccount();
+              if (!result.success) throw new Error(result.error);
             }
 
             setDeleteOptions({ local: false, cloud: false, account: false });
             Alert.alert(t("common.success"), t("settings.delete_success"));
-          } catch {
+          } catch (error) {
+            console.error("Data deletion failed:", error);
             Alert.alert(t("common.error"), t("settings.delete_error"));
           }
         },
@@ -534,10 +613,6 @@ export default function SettingsScreen() {
     }
   };
 
-  const switchTrack = {
-    false: theme.colors.border,
-    true: theme.colors.primary,
-  };
   const avatarLabel = (editingName || currentUser?.name || user?.displayName || "?")
     .trim()
     .split(/\s+/)
@@ -554,11 +629,15 @@ export default function SettingsScreen() {
   const handleSelectSound = async (presetId: NotificationSoundConfig["preset"]) => {
     if (presetId === "custom") {
       const picked = await pickCustomNotificationSound();
-      if (picked) setSoundConfig(picked);
+      if (picked) {
+        setSoundConfig(picked);
+        void reconcileNotifications();
+      }
       return;
     }
     const saved = await saveNotificationSoundConfig({ preset: presetId });
     setSoundConfig(saved);
+    void reconcileNotifications();
   };
 
   return (
@@ -748,7 +827,7 @@ export default function SettingsScreen() {
                 <Ionicons name="moon-outline" size={20} color={theme.colors.foreground} />
                 <ThemedText>{t("settings.dark_mode")}</ThemedText>
               </View>
-              <Switch value={isDark} onValueChange={toggleTheme} trackColor={switchTrack} />
+              <Switch value={isDark} onValueChange={toggleTheme} />
             </View>
             <View
               style={{
@@ -786,11 +865,7 @@ export default function SettingsScreen() {
                 <Ionicons name="notifications-outline" size={20} color={theme.colors.foreground} />
                 <ThemedText>{t("settings.reminders")}</ThemedText>
               </View>
-              <Switch
-                value={reminderEnabled}
-                onValueChange={handleNotificationPermission}
-                trackColor={switchTrack}
-              />
+              <Switch value={reminderEnabled} onValueChange={handleNotificationPermission} />
             </View>
             {reminderEnabled ? (
               <SettingRow
@@ -823,33 +898,18 @@ export default function SettingsScreen() {
                 {t("notifications.sound_title", "Son des notifications")}
               </ThemedText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {NOTIFICATION_SOUND_PRESETS.map((p) => {
-                  const active = soundConfig.preset === p.id;
-                  return (
-                    <TouchableOpacity
-                      key={p.id}
-                      onPress={() => void handleSelectSound(p.id)}
-                      style={{
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: theme.borderRadius.full,
-                        borderWidth: 1,
-                        borderColor: active ? theme.colors.primary : theme.colors.border,
-                        backgroundColor: active ? theme.colors.primary + "18" : "transparent",
-                      }}
-                    >
-                      <ThemedText
-                        variant="xs"
-                        weight={active ? "bold" : "medium"}
-                        style={{ color: active ? theme.colors.primary : theme.colors.foreground }}
-                      >
-                        {p.id === "custom" && soundConfig.customName
-                          ? soundConfig.customName
-                          : t(p.labelKey, p.fallback)}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
+                {NOTIFICATION_SOUND_PRESETS.map((p) => (
+                  <Chip
+                    key={p.id}
+                    label={
+                      p.id === "custom" && soundConfig.customName
+                        ? soundConfig.customName
+                        : t(p.labelKey, p.fallback)
+                    }
+                    selected={soundConfig.preset === p.id}
+                    onPress={() => void handleSelectSound(p.id)}
+                  />
+                ))}
               </View>
             </View>
           </Card>
@@ -867,12 +927,12 @@ export default function SettingsScreen() {
                 </ThemedText>
                 {lastBackupDate ? (
                   <ThemedText variant="sm" color="mutedForeground">
-                    {t("settings.last_backup")} : {new Date(lastBackupDate).toLocaleDateString()}
+                    {t("settings.last_backup")} : {formatDate(lastBackupDate)}
                   </ThemedText>
                 ) : null}
                 {lastRestoreDate ? (
                   <ThemedText variant="sm" color="mutedForeground">
-                    {t("settings.last_restore")} : {new Date(lastRestoreDate).toLocaleDateString()}
+                    {t("settings.last_restore")} : {formatDate(lastRestoreDate)}
                   </ThemedText>
                 ) : null}
                 <View
@@ -889,7 +949,6 @@ export default function SettingsScreen() {
                     onValueChange={(value) => {
                       void setSyncEnabled(value);
                     }}
-                    trackColor={switchTrack}
                   />
                 </View>
                 {pendingCount > 0 || failedCount > 0 ? (
@@ -955,7 +1014,6 @@ export default function SettingsScreen() {
                       setAppLockEnabled(false);
                     }
                   }}
-                  trackColor={switchTrack}
                 />
               </View>
               {isBiometricEnabled ? (
@@ -980,11 +1038,7 @@ export default function SettingsScreen() {
                       />
                       <ThemedText>{t("settings.app_lock")}</ThemedText>
                     </View>
-                    <Switch
-                      value={isAppLockEnabled}
-                      onValueChange={setAppLockEnabled}
-                      trackColor={switchTrack}
-                    />
+                    <Switch value={isAppLockEnabled} onValueChange={setAppLockEnabled} />
                   </View>
                   {isAppLockEnabled ? (
                     <SettingRow
@@ -1069,7 +1123,6 @@ export default function SettingsScreen() {
                 accessibilityLabel={t("settings.widget_amounts_visible")}
                 value={widgetAmountsVisible}
                 onValueChange={(value) => void handleToggleWidgetAmounts(value)}
-                trackColor={switchTrack}
               />
             </View>
             <ThemedText variant="xs" color="mutedForeground">
@@ -1146,6 +1199,7 @@ export default function SettingsScreen() {
           <ScrollView style={{ maxHeight: 400 }}>
             {countries.map((country) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={country.code}
                 onPress={() => {
                   setSelectedCountry(country);
@@ -1177,6 +1231,7 @@ export default function SettingsScreen() {
           </ThemedText>
           {currencies.map((currency) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={currency}
               onPress={() => {
                 setSelectedCurrency(currency);
@@ -1298,140 +1353,32 @@ export default function SettingsScreen() {
             {t("settings.delete_data")}
           </ThemedText>
 
-          <TouchableOpacity
-            onPress={() => setDeleteOptions((prev) => ({ ...prev, local: !prev.local }))}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingVertical: theme.spacing.md,
-              borderBottomWidth: 1,
-              borderBottomColor: theme.colors.border,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: theme.spacing.sm,
-              }}
-            >
-              <Ionicons name="phone-portrait-outline" size={20} color={theme.colors.foreground} />
-              <View>
-                <ThemedText>{t("settings.delete_local")}</ThemedText>
-                <ThemedText variant="sm" color="mutedForeground">
-                  {t("settings.delete_local_desc") ||
-                    "Supprime les données stockées sur cet appareil"}
-                </ThemedText>
-              </View>
-            </View>
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 4,
-                borderWidth: 2,
-                borderColor: deleteOptions.local ? theme.colors.primary : theme.colors.border,
-                backgroundColor: deleteOptions.local ? theme.colors.primary : "transparent",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {deleteOptions.local && <Ionicons name="checkmark" size={16} color="white" />}
-            </View>
-          </TouchableOpacity>
-
-          {isAuthenticated && (
-            <TouchableOpacity
-              onPress={() => setDeleteOptions((prev) => ({ ...prev, cloud: !prev.cloud }))}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingVertical: theme.spacing.md,
-                borderBottomWidth: 1,
-                borderBottomColor: theme.colors.border,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: theme.spacing.sm,
-                }}
-              >
-                <Ionicons name="cloud-outline" size={20} color={theme.colors.foreground} />
-                <View>
-                  <ThemedText>{t("settings.delete_cloud")}</ThemedText>
-                  <ThemedText variant="sm" color="mutedForeground">
-                    {t("settings.delete_cloud_desc") ||
-                      "Supprime les données sauvegardées en ligne"}
-                  </ThemedText>
-                </View>
-              </View>
-              <View
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 4,
-                  borderWidth: 2,
-                  borderColor: deleteOptions.cloud ? theme.colors.primary : theme.colors.border,
-                  backgroundColor: deleteOptions.cloud ? theme.colors.primary : "transparent",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {deleteOptions.cloud && <Ionicons name="checkmark" size={16} color="white" />}
-              </View>
-            </TouchableOpacity>
-          )}
-
-          {isAuthenticated && (
-            <TouchableOpacity
-              onPress={() =>
-                setDeleteOptions((prev) => ({
-                  ...prev,
-                  account: !prev.account,
-                }))
-              }
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingVertical: theme.spacing.md,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: theme.spacing.sm,
-                }}
-              >
-                <Ionicons name="person-remove-outline" size={20} color={theme.colors.foreground} />
-                <View>
-                  <ThemedText>{t("settings.delete_account")}</ThemedText>
-                  <ThemedText variant="sm" color="mutedForeground">
-                    {t("settings.delete_account_desc") || "Déconnecte et supprime votre session"}
-                  </ThemedText>
-                </View>
-              </View>
-              <View
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 4,
-                  borderWidth: 2,
-                  borderColor: deleteOptions.account ? theme.colors.primary : theme.colors.border,
-                  backgroundColor: deleteOptions.account ? theme.colors.primary : "transparent",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {deleteOptions.account && <Ionicons name="checkmark" size={16} color="white" />}
-              </View>
-            </TouchableOpacity>
-          )}
+          <CheckRow
+            icon="phone-portrait-outline"
+            label={t("settings.delete_local")}
+            description={t("settings.delete_local_desc")}
+            checked={deleteOptions.local}
+            onChange={(local) => setDeleteOptions((prev) => ({ ...prev, local }))}
+          />
+          {isAuthenticated ? (
+            <>
+              <CheckRow
+                icon="cloud-offline-outline"
+                label={t("settings.delete_cloud")}
+                description={t("settings.delete_cloud_desc")}
+                checked={deleteOptions.cloud || deleteOptions.account}
+                disabled={deleteOptions.account}
+                onChange={(cloud) => setDeleteOptions((prev) => ({ ...prev, cloud }))}
+              />
+              <CheckRow
+                icon="person-remove-outline"
+                label={t("settings.delete_account")}
+                description={t("settings.delete_account_desc")}
+                checked={deleteOptions.account}
+                onChange={(account) => setDeleteOptions((prev) => ({ ...prev, account }))}
+              />
+            </>
+          ) : null}
 
           <View style={{ marginTop: theme.spacing.xl, gap: theme.spacing.sm }}>
             <Button variant="destructive" onPress={handleDeleteData}>

@@ -1,12 +1,15 @@
+import { DEFAULT_TRANSACTION_FILTERS } from "@/features/transactions/filter-defaults";
 // src/components/finance/TransactionFilters.tsx
 
 import React, { useState, useRef } from "react";
+import type { TFunction } from "i18next";
 import {
   View,
   TouchableOpacity,
   ScrollView,
   Modal,
   TextInput as RNTextInput,
+  type TextInputInstance,
   StyleSheet,
   Platform,
 } from "react-native";
@@ -16,8 +19,6 @@ import { useTheme } from "@/contexts/theme-context";
 import ThemedText from "@/components/ui/text";
 import Card from "@/components/ui/card";
 import Button from "@/components/ui/button";
-import Spacer from "@/components/ui/spacer";
-import { Badge } from "@/components/ui/badge";
 import { useCategories } from "@/features/categories/hooks";
 import { useBudgets } from "@/features/budgets/hooks";
 import { useAppStore } from "@/stores/app-store";
@@ -53,7 +54,7 @@ export const TransactionFiltersModal = ({
     () => budgetResult?.data || (Array.isArray(budgetResult) ? budgetResult : []),
     [budgetResult]
   );
-  const searchInputRef = useRef<RNTextInput>(null);
+  const searchInputRef = useRef<TextInputInstance>(null);
 
   const [localFilters, setLocalFilters] = useState<TransactionFilters>({ ...filters });
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -109,7 +110,10 @@ export const TransactionFiltersModal = ({
 
   const handleDatePreset = (preset: DatePreset) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setLocalFilters((prev) => ({ ...prev, presetDate: preset }));
+    setLocalFilters((prev) => ({
+      ...prev,
+      presetDate: prev.presetDate === preset ? undefined : preset,
+    }));
   };
 
   const handleApply = () => {
@@ -120,15 +124,7 @@ export const TransactionFiltersModal = ({
 
   const handleReset = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const resetFilters: TransactionFilters = {
-      type: "all",
-      sortField: "date",
-      sortDirection: "desc",
-      search: "",
-      categoryIds: [],
-      presetDate: "month",
-    };
-    setLocalFilters(resetFilters);
+    setLocalFilters(DEFAULT_TRANSACTION_FILTERS);
   };
 
   const getSortIcon = (field: SortField) => {
@@ -217,7 +213,7 @@ export const TransactionFiltersModal = ({
                 accessibilityLabel={t("common.search")}
                 returnKeyType="search"
               />
-              {localFilters.search && (
+              {!!localFilters.search && (
                 <TouchableOpacity
                   onPress={() => setLocalFilters((prev) => ({ ...prev, search: "" }))}
                   accessibilityRole="button"
@@ -471,7 +467,7 @@ export const TransactionFiltersModal = ({
                 {t("common.summary")}
               </ThemedText>
               <ThemedText variant="xs" color="mutedForeground" style={styles.summaryText}>
-                {getFilterSummary(localFilters)}
+                {getFilterSummary(localFilters, t)}
               </ThemedText>
             </Card>
           </View>
@@ -496,37 +492,19 @@ export const TransactionFiltersModal = ({
   );
 };
 
-// Helper pour le résumé
-const getFilterSummary = (filters: TransactionFilters): string => {
+function getFilterSummary(filters: TransactionFilters, t: TFunction): string {
   const parts: string[] = [];
-
-  if (filters.type && filters.type !== "all") {
-    parts.push(
-      filters.type === "income" ? "Revenus" : filters.type === "expense" ? "Dépenses" : "Virements"
-    );
+  if (filters.type && filters.type !== "all") parts.push(t(`finance.${filters.type}`));
+  if (filters.search?.trim()) parts.push(`"${filters.search.trim()}"`);
+  if (filters.categoryIds?.length) {
+    parts.push(t("transactions.summary_categories", { total: filters.categoryIds.length }));
   }
-
-  if (filters.search && filters.search.trim()) {
-    parts.push(`"${filters.search.trim()}"`);
-  }
-
-  if (filters.categoryIds && filters.categoryIds.length > 0) {
-    parts.push(`${filters.categoryIds.length} catégorie(s)`);
-  }
-
   if (filters.presetDate && filters.presetDate !== "custom") {
-    const labels: Record<DatePreset, string> = {
-      today: "Aujourd'hui",
-      week: "Cette semaine",
-      month: "Ce mois",
-      year: "Cette année",
-      custom: "Personnalisé",
-    };
-    parts.push(labels[filters.presetDate]);
+    const key = filters.presetDate === "today" ? "today" : `this_${filters.presetDate}`;
+    parts.push(t(`periods.${key}`));
   }
-
-  return parts.length > 0 ? `Filtres: ${parts.join(" • ")}` : "Toutes les transactions";
-};
+  return parts.length > 0 ? parts.join(" • ") : t("transactions.summary_all");
+}
 
 const styles = StyleSheet.create({
   container: {

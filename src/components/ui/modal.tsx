@@ -1,7 +1,13 @@
 // @/components/ui/modal.tsx
 import { useTheme } from "@/contexts/theme-context";
 import { ReactNode, forwardRef, useMemo } from "react";
-import { ModalProps, Modal as RNModal, StyleSheet, TouchableWithoutFeedback } from "react-native";
+import {
+  ModalProps,
+  Modal as RNModal,
+  StyleSheet,
+  TouchableWithoutFeedback,
+  type ModalInstance,
+} from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useOverlayLifecycle } from "@/hooks/use-overlay-lifecycle";
 import { isOverlayInteractive } from "@/features/ui/overlay-lifecycle";
@@ -17,7 +23,7 @@ interface ThemedModalProps extends ModalProps {
   dismissOnOverlayPress?: boolean;
 }
 
-const ThemedModal = forwardRef<RNModal, ThemedModalProps>(
+const ThemedModal = forwardRef<ModalInstance, ThemedModalProps>(
   (
     {
       children,

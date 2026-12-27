@@ -1,3 +1,4 @@
+import { goBackOrHome } from "@/lib/navigation";
 // src/app/auth/forgot-password.tsx
 
 import React, { useState } from "react";
@@ -61,7 +62,9 @@ export default function ForgotPasswordScreen() {
       >
         <View style={{ flex: 1, padding: theme.spacing.lg }}>
           <TouchableOpacity
-            onPress={() => router.back()}
+            accessibilityLabel={t("common.back")}
+            accessibilityRole="button"
+            onPress={goBackOrHome}
             style={{
               marginBottom: theme.spacing.lg,
               backgroundColor: theme.colors.primary + "20",
@@ -155,7 +158,7 @@ export default function ForgotPasswordScreen() {
                     keyboardType="email-address"
                     autoCapitalize="none"
                     error={!!errors.email}
-                    style={{ marginBottom: theme.spacing.sm }}
+                    containerStyle={{ marginBottom: theme.spacing.md }}
                     leftIcon={
                       <Ionicons
                         name="mail-outline"
@@ -183,7 +186,9 @@ export default function ForgotPasswordScreen() {
               {/* button */}
               <Button
                 size="lg"
-                onPress={handleSubmit(onSubmit)}
+                onPress={() => {
+                  void handleSubmit(onSubmit)();
+                }}
                 disabled={isLoading}
                 isFullWidth
                 style={{ borderRadius: theme.borderRadius.xl, flex: 1 }}

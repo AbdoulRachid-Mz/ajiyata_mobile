@@ -28,14 +28,20 @@ export const TOTAL_PHRASES: WeightedPhrase[] = [
 /** Amount tendered by the customer (not necessarily the total). */
 export const PAID_PHRASES = [
   "montant paye",
+  "montant recu",
+  "montant verse",
   "paye",
   "encaisse",
+  "especes",
+  "carte bancaire",
+  "orange money",
+  "airtel money",
+  "mobile money",
+  "wave",
   "amount paid",
   "payment received",
   "paid",
-  "recu",
-  "reçu",
-  "cash tendered",
+  "cash",
   "tendered",
 ];
 
@@ -47,26 +53,84 @@ export const CHANGE_PHRASES = [
   "change due",
   "change",
   "monnaie",
+  "a rendre",
 ];
 
 /** Subtotal before taxes/discounts. */
-export const SUBTOTAL_PHRASES = ["sous-total", "sous total", "subtotal", "sub-total", "st"];
+export const SUBTOTAL_PHRASES = [
+  "sous-total",
+  "sous total",
+  "subtotal",
+  "sub-total",
+  "sub total",
+  "total ht",
+  "montant ht",
+  "net ht",
+];
 
 /** Tax amounts (excluded from total candidates). */
-export const TAX_PHRASES = ["tva", "taxe", "tax", "vat"];
+export const TAX_PHRASES = ["tva", "taxe", "tax", "vat", "timbre"];
 
 /** Discount lines. */
 export const DISCOUNT_PHRASES = ["remise", "reduction", "discount", "promo"];
+
+/** Lines whose numbers are references or quantities, never prices. */
+export const NOT_MONEY_PHRASES = [
+  "tel",
+  "telephone",
+  "phone",
+  "whatsapp",
+  "fax",
+  "bp",
+  "nif",
+  "rccm",
+  "siret",
+  "ifu",
+  "n°",
+  "no",
+  "ref",
+  "reference",
+  "ticket",
+  "facture",
+  "recu",
+  "invoice",
+  "receipt",
+  "caisse",
+  "caissier",
+  "cashier",
+];
+
+/** "Total articles 12": a count, even next to the word "total". */
+export const QUANTITY_PHRASES = ["article", "items", "qte", "quantite", "qty", "table"];
+
+/** Header lines that are not the shop's name. */
+export const GENERIC_HEADER_PHRASES = [
+  "bienvenue",
+  "welcome",
+  "merci",
+  "thank you",
+  "duplicata",
+  "copie",
+  "client",
+  "customer",
+  "adresse",
+  "address",
+  "date",
+  "heure",
+  "www",
+];
 
 /** Currency tokens -> ISO code. */
 export const CURRENCY_TOKENS: Array<{ token: string; code: string }> = [
   { token: "fcfa", code: "XOF" },
   { token: "f cfa", code: "XOF" },
+  { token: "francs cfa", code: "XOF" },
   { token: "xof", code: "XOF" },
-  { token: "xaf", code: "XOF" },
+  { token: "xaf", code: "XAF" },
   { token: "cfa", code: "XOF" },
   { token: "ngn", code: "NGN" },
   { token: "naira", code: "NGN" },
+  { token: "₦", code: "NGN" },
   { token: "usd", code: "USD" },
   { token: "$", code: "USD" },
   { token: "eur", code: "EUR" },
@@ -104,16 +168,13 @@ export const MERCHANT_TYPE_KEYWORDS = [
 ];
 
 export interface CategoryRule {
-  /** Stable key (display label is resolved by the caller/UI). */
   key: string;
-  labelFr: string;
   keywords: string[];
 }
 
 export const CATEGORY_RULES: CategoryRule[] = [
   {
     key: "food",
-    labelFr: "Alimentation",
     keywords: [
       "supermarche",
       "super marche",
@@ -143,7 +204,6 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
   {
     key: "transport",
-    labelFr: "Transport",
     keywords: [
       "essence",
       "station",
@@ -163,7 +223,6 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
   {
     key: "shopping",
-    labelFr: "Shopping",
     keywords: [
       "magasin",
       "boutique",
@@ -180,7 +239,6 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
   {
     key: "health",
-    labelFr: "Santé",
     keywords: [
       "pharmacie",
       "medicament",
@@ -196,12 +254,10 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
   {
     key: "entertainment",
-    labelFr: "Divertissement",
     keywords: ["cinema", "theatre", "concert", "bar", "boite de nuit", "jeux", "nightclub"],
   },
   {
     key: "bills",
-    labelFr: "Factures",
     keywords: [
       "electricite",
       "eau",
@@ -221,7 +277,6 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
   {
     key: "education",
-    labelFr: "Éducation",
     keywords: [
       "ecole",
       "universite",

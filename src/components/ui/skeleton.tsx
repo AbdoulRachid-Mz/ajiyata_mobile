@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { View, StyleSheet, Dimensions, Animated, ViewStyle } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { View, Animated, ViewStyle } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
 
 interface SkeletonProps {

@@ -9,6 +9,7 @@ import {
   savingGoals as savingGoalsTable,
 } from "@/db/schema";
 import i18n from "@/configs/i18n";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
 import { useAppStore } from "@/stores/app-store";
 import { getWidgetAmountsVisible, setWidgetAmountsVisible } from "./widget-settings.repository";
 import {
@@ -139,6 +140,7 @@ export function refreshWidgetSnapshot(): Promise<void> {
       let budgetInputs: WidgetSnapshotBudgetInput[] = [];
       let goalInputs: WidgetSnapshotGoalInput[] = [];
       if (selected?.id) {
+        const t = (key: string) => String(i18n.t(key));
         const budgetRows = (await db
           .select({ budget: budgetsTable, category: categoriesTable })
           .from(budgetsTable)
@@ -147,11 +149,13 @@ export function refreshWidgetSnapshot(): Promise<void> {
         budgetInputs = budgetRows.map((row) => ({
           id: row.budget.id,
           accountId: row.budget.accountId,
-          categoryName: row.category?.name ?? null,
+          categoryName: row.category ? resolveCategoryLabel(row.category, t) : null,
           currency: selected.currency ?? null,
           spent: row.budget.spent,
           limit: row.budget.limit,
           status: row.budget.status,
+          startDate: row.budget.startDate,
+          endDate: row.budget.endDate,
         }));
 
         const goalRows = (await db

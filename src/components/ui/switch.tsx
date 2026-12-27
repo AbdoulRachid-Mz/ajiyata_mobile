@@ -1,5 +1,5 @@
 // @/components/ui/switch.tsx
-import { Switch as RNSwitch, SwitchProps, Platform } from "react-native";
+import { Switch as RNSwitch, SwitchProps, Platform, type SwitchInstance } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
 import { forwardRef } from "react";
 
@@ -7,7 +7,7 @@ interface ThemedSwitchProps extends SwitchProps {
   className?: string;
 }
 
-const ThemedSwitch = forwardRef<RNSwitch, ThemedSwitchProps>(({ ...props }, ref) => {
+const ThemedSwitch = forwardRef<SwitchInstance, ThemedSwitchProps>(({ ...props }, ref) => {
   const { theme, isDark } = useTheme();
   // Visible off-state track in both themes (the old border color was nearly
   // invisible on white cards in light mode).
@@ -24,7 +24,8 @@ const ThemedSwitch = forwardRef<RNSwitch, ThemedSwitchProps>(({ ...props }, ref)
         ...(props.accessibilityState ?? {}),
       }}
       trackColor={{ false: offTrack, true: theme.colors.primary, ...(props.trackColor ?? {}) }}
-      thumbColor={Platform.OS === "android" ? theme.colors.card : undefined}
+      thumbColor={Platform.OS === "ios" ? undefined : "#FFFFFF"}
+      {...(Platform.OS === "web" ? { activeThumbColor: "#FFFFFF" } : null)}
       ios_backgroundColor={offTrack}
     />
   );

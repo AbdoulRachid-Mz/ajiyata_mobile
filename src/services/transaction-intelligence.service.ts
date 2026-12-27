@@ -1,18 +1,18 @@
+import { transactionRepository } from "@/features/transactions/repositories";
 // src/services/transaction-intelligence.service.ts
 
 import { db } from "@/db";
+import i18n from "@/configs/i18n";
+import { formatCurrency } from "@/lib/formatters/currency";
+import { useAppStore } from "@/stores/app-store";
 import { transactions, categories } from "@/db/schema";
-import { eq, and, gte, lte, desc, sql } from "drizzle-orm";
-import {
-  startOfMonth,
-  endOfMonth,
-  subMonths,
-  subDays,
-  isWithinInterval,
-  differenceInDays,
-} from "date-fns";
-import { notificationService } from "@/configs/notifications";
-import { Transaction, Category } from "@/types";
+import { eq, and, gte, sql } from "drizzle-orm";
+import { startOfMonth, endOfMonth, subMonths, subDays, differenceInDays } from "date-fns";
+import { Transaction } from "@/types";
+
+/** Suggestions are computed on the account being viewed. */
+const money = (amount: number) =>
+  formatCurrency(Math.round(amount), useAppStore.getState().currentAccount?.currency);
 
 export interface TransactionInsight {
   type: "weekly_summary" | "monthly_summary" | "spike" | "unusual_pattern" | "category_suggestion";
@@ -100,8 +100,11 @@ export class TransactionIntelligenceService {
 
         insights.push({
           type: "weekly_summary",
-          title: "📊 Résumé de la semaine",
-          description: `${weekTransactions.length} transactions cette semaine · ${weekExpense > 0 ? `Dépenses: ${weekExpense.toFixed(0)} FCFA` : "Aucune dépense"}`,
+          title: i18n.t("insights.week_title"),
+          description: i18n.t("insights.week_body", {
+            total: weekTransactions.length,
+            expense: money(weekExpense),
+          }),
           data: {
             income: weekIncome,
             expense: weekExpense,
@@ -111,7 +114,7 @@ export class TransactionIntelligenceService {
           severity: weekBalance < 0 ? "warning" : "info",
           actionable: true,
           action: {
-            label: "Voir les détails",
+            label: i18n.t("insights.details"),
             route: "/(tabs)/transactions",
             params: { presetDate: "week" },
           },
@@ -134,13 +137,15 @@ export class TransactionIntelligenceService {
           const category = await this.getCategoryName(maxTransaction.categoryId);
           insights.push({
             type: "spike",
-            title: "⚠️ Grosse dépense détectée",
-            description: `${maxTransaction.title} · ${Number(maxTransaction.amount).toFixed(0)} FCFA (${category || "Catégorie inconnue"})`,
+            title: i18n.t("insights.spike_title"),
+            description: [maxTransaction.title, money(Number(maxTransaction.amount)), category]
+              .filter(Boolean)
+              .join(" · "),
             data: { transaction: maxTransaction, avgDaily },
             severity: "warning",
             actionable: true,
             action: {
-              label: "Voir la transaction",
+              label: i18n.t("insights.details"),
               route: "/transaction-details",
               params: { id: maxTransaction.id },
             },
@@ -162,13 +167,13 @@ export class TransactionIntelligenceService {
         if (suggestions.length > 0) {
           insights.push({
             type: "category_suggestion",
-            title: "💡 Catégorisation automatique",
-            description: `${suggestions.length} transactions peuvent être catégorisées automatiquement`,
+            title: i18n.t("insights.categorize_title"),
+            description: i18n.t("insights.categorize_body", { total: suggestions.length }),
             data: { suggestions: suggestions.slice(0, 5) },
             severity: "info",
             actionable: true,
             action: {
-              label: "Voir les suggestions",
+              label: i18n.t("insights.details"),
               route: "/(tabs)/transactions",
             },
           });
@@ -185,8 +190,12 @@ export class TransactionIntelligenceService {
 
         insights.push({
           type: "monthly_summary",
-          title: "📈 Résumé du mois",
-          description: `Revenus: ${monthIncome.toFixed(0)} FCFA · Dépenses: ${monthExpense.toFixed(0)} FCFA · Solde: ${monthBalance.toFixed(0)} FCFA`,
+          title: i18n.t("insights.month_title"),
+          description: i18n.t("insights.month_body", {
+            income: money(monthIncome),
+            expense: money(monthExpense),
+            balance: money(monthBalance),
+          }),
           data: {
             income: monthIncome,
             expense: monthExpense,
@@ -196,7 +205,7 @@ export class TransactionIntelligenceService {
           severity: monthBalance < 0 ? "danger" : "info",
           actionable: true,
           action: {
-            label: "Voir les détails",
+            label: i18n.t("insights.details"),
             route: "/(tabs)/transactions",
           },
         });
@@ -257,13 +266,17 @@ export class TransactionIntelligenceService {
           const categoryName = await this.getCategoryName(categoryId);
           insights.push({
             type: "unusual_pattern",
-            title: `📈 Dépenses en hausse pour "${categoryName}"`,
-            description: `Moyenne récente: ${recentAvg.toFixed(0)} FCFA vs ${avg.toFixed(0)} FCFA (${Math.round((ratio - 1) * 100)}% d'augmentation)`,
+            title: i18n.t("insights.pattern_title", { category: categoryName }),
+            description: i18n.t("insights.pattern_body", {
+              recent: money(recentAvg),
+              average: money(avg),
+              percentage: Math.round((ratio - 1) * 100),
+            }),
             data: { categoryId, categoryName, recentAvg, avg, ratio },
             severity: "warning",
             actionable: true,
             action: {
-              label: "Voir les transactions",
+              label: i18n.t("insights.details"),
               route: "/(tabs)/transactions",
               params: { categoryId },
             },
@@ -416,7 +429,10 @@ export class TransactionIntelligenceService {
           suggestedCategoryId: bestMatch.categoryId,
           suggestedCategoryName: bestMatch.categoryName,
           confidence: bestMatch.score,
-          reason: `Le titre "${tx.title}" correspond à la catégorie "${bestMatch.categoryName}"`,
+          reason: i18n.t("insights.title_match", {
+            title: tx.title,
+            category: bestMatch.categoryName,
+          }),
         });
       }
     }
@@ -453,14 +469,11 @@ export class TransactionIntelligenceService {
       for (const suggestion of suggestions) {
         if (suggestion.confidence >= threshold) {
           try {
-            await db
-              .update(transactions)
-              .set({
-                categoryId: suggestion.suggestedCategoryId,
-                updatedAt: new Date(),
-                syncStatus: "pending",
-              })
-              .where(eq(transactions.id, suggestion.transactionId));
+            // Through the repository, so budgets and sync follow.
+            await transactionRepository.update(
+              { id: suggestion.transactionId, categoryId: suggestion.suggestedCategoryId },
+              accountId
+            );
             applied++;
           } catch (error) {
             failed++;
@@ -566,36 +579,6 @@ export class TransactionIntelligenceService {
     } catch (error) {
       console.error("Error analyzing spending patterns:", error);
       return [];
-    }
-  }
-
-  /**
-   * Envoie des notifications pour les insights importants
-   */
-  async sendInsightNotifications(accountId: string): Promise<void> {
-    try {
-      const insights = await this.generateInsights(accountId);
-
-      // Filtrer les insights importants
-      const importantInsights = insights.filter(
-        (i) => i.severity === "danger" || i.severity === "warning"
-      );
-
-      for (const insight of importantInsights) {
-        await notificationService.sendNotification({
-          title: insight.title,
-          body: insight.description,
-          data: {
-            type: "transaction_insight",
-            insightType: insight.type,
-            severity: insight.severity,
-          },
-        });
-      }
-
-      console.log(`📬 ${importantInsights.length} notifications d'insights envoyées`);
-    } catch (error) {
-      console.error("Error sending insight notifications:", error);
     }
   }
 

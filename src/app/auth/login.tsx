@@ -217,7 +217,7 @@ export default function LoginScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   error={!!errors.email}
-                  style={{ marginBottom: theme.spacing.sm }}
+                  containerStyle={{ marginBottom: theme.spacing.md }}
                   leftIcon={
                     <Ionicons name="mail-outline" size={20} color={theme.colors.mutedForeground} />
                   }
@@ -247,7 +247,7 @@ export default function LoginScreen() {
                   onChangeText={onChange}
                   secureTextEntry={!showPassword}
                   error={!!errors.password}
-                  style={{ marginBottom: theme.spacing.sm }}
+                  containerStyle={{ marginBottom: theme.spacing.md }}
                   leftIcon={
                     <Ionicons
                       name="lock-closed-outline"
@@ -256,7 +256,13 @@ export default function LoginScreen() {
                     />
                   }
                   rightIcon={
-                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                    <TouchableOpacity
+                      accessibilityLabel={t(
+                        showPassword ? "auth.hide_password" : "auth.show_password"
+                      )}
+                      accessibilityRole="button"
+                      onPress={() => setShowPassword(!showPassword)}
+                    >
                       <Ionicons
                         name={showPassword ? "eye-outline" : "eye-off-outline"}
                         size={20}
@@ -280,6 +286,7 @@ export default function LoginScreen() {
             )}
 
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => router.push("/auth/forgot-password")}
               style={{ alignSelf: "flex-end", marginBottom: theme.spacing.lg }}
             >
@@ -290,7 +297,9 @@ export default function LoginScreen() {
 
             <Button
               size="lg"
-              onPress={handleSubmit(onSubmit)}
+              onPress={() => {
+                void handleSubmit(onSubmit)();
+              }}
               disabled={isLoading}
               style={{
                 marginBottom: theme.spacing.md,
@@ -303,7 +312,7 @@ export default function LoginScreen() {
             </Button>
 
             {/* {isBiometricAvailable && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={handleBiometricLogin}
                 disabled={isBiometricLoading || isLoading}
                 style={{
@@ -443,7 +452,10 @@ export default function LoginScreen() {
             }}
           >
             <ThemedText color="mutedForeground">{t("auth.no_account")} </ThemedText>
-            <TouchableOpacity onPress={() => router.push("/auth/register")}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.push("/auth/register")}
+            >
               <ThemedText color="primary" weight="bold">
                 {t("auth.create_account")}
               </ThemedText>

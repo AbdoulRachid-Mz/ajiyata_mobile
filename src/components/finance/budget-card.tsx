@@ -1,16 +1,19 @@
 // src/components/finance/budget-card.tsx
 
 import React, { useRef } from "react";
-import { View, StyleSheet, TouchableOpacity, Animated } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Swipeable, GestureHandlerRootView } from "react-native-gesture-handler";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import type { SharedValue } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import Card from "@/components/ui/card";
+import { SwipeActionsContainer } from "@/components/finance/swipe-actions-container";
 import ThemedText from "@/components/ui/text";
 import { useTheme } from "@/contexts/theme-context";
 import { formatCurrency } from "@/lib/formatters/currency";
-import { Budget, BudgetWithRelations, Category } from "@/types";
+import { BudgetWithRelations, Category } from "@/types";
 import { resolveCategoryLabel } from "@/features/categories/category-scope";
 import { useTranslation } from "react-i18next";
 
@@ -35,7 +38,7 @@ export const BudgetCard = ({
 }: BudgetCardProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const swipeableRef = useRef<Swipeable>(null);
+  const swipeableRef = useRef<SwipeableMethods>(null);
 
   const progress = Math.min(budget.spent / budget.limit, 1);
   const isExceeded = budget.spent > budget.limit;
@@ -56,12 +59,12 @@ export const BudgetCard = ({
         : isNearLimit
           ? t("budgets.near_limit")
           : t("budgets.on_track");
-  const percent = Math.round(progress * 100);
+  const percent = budget.limit > 0 ? Math.round((budget.spent / budget.limit) * 100) : 0;
   const accessibilityLabel = [
     categoryLabel,
     periodLabel,
     `${t("budgets.spent")} ${formatCurrency(budget.spent, currency)}`,
-    `${t("budgets.remaining")} ${formatCurrency(Math.max(0, budget.limit - budget.spent), currency)}`,
+    `${t(isExceeded ? "budgets.over_by" : "budgets.remaining")} ${formatCurrency(Math.abs(budget.limit - budget.spent), currency)}`,
     `${t("budgets.total")} ${formatCurrency(budget.limit, currency)}`,
     `${percent}%`,
     statusLabel,
@@ -75,18 +78,18 @@ export const BudgetCard = ({
   };
 
   // Render des actions de swipe
-  const renderRightActions = (progress: Animated.AnimatedInterpolation<number>) => {
-    const translateX = progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [120, 0],
-    });
-
+  const renderRightActions = (progress: SharedValue<number>) => {
     return (
-      <Animated.View style={[styles.swipeActionsContainer, { transform: [{ translateX }] }]}>
+      <SwipeActionsContainer
+        progress={progress}
+        translateFrom={120}
+        translateTo={0}
+        style={styles.swipeActionsContainer}
+      >
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("common.duplicate")}
-          style={[styles.swipeAction, styles.duplicateAction]}
+          style={[styles.swipeAction, { backgroundColor: theme.financialColors.transfer }]}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             if (onDuplicate) {
@@ -95,7 +98,12 @@ export const BudgetCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="copy-outline" size={24} color="#fff" accessible={false} />
+          <Ionicons
+            name="copy-outline"
+            size={24}
+            color={theme.colors.primaryForeground}
+            accessible={false}
+          />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.duplicate")}
           </ThemedText>
@@ -104,7 +112,7 @@ export const BudgetCard = ({
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("common.edit")}
-          style={[styles.swipeAction, styles.editAction]}
+          style={[styles.swipeAction, { backgroundColor: theme.financialColors.saving }]}
           onPress={() => {
             if (onEdit) {
               onEdit(budget);
@@ -112,7 +120,12 @@ export const BudgetCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="create-outline" size={24} color="#fff" accessible={false} />
+          <Ionicons
+            name="create-outline"
+            size={24}
+            color={theme.colors.primaryForeground}
+            accessible={false}
+          />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.edit")}
           </ThemedText>
@@ -121,7 +134,7 @@ export const BudgetCard = ({
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("common.delete")}
-          style={[styles.swipeAction, styles.deleteAction]}
+          style={[styles.swipeAction, { backgroundColor: theme.colors.destructive }]}
           onPress={() => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             if (onDelete) {
@@ -130,12 +143,17 @@ export const BudgetCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="trash-outline" size={24} color="#fff" accessible={false} />
+          <Ionicons
+            name="trash-outline"
+            size={24}
+            color={theme.colors.primaryForeground}
+            accessible={false}
+          />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.delete")}
           </ThemedText>
         </TouchableOpacity>
-      </Animated.View>
+      </SwipeActionsContainer>
     );
   };
 
@@ -155,7 +173,7 @@ export const BudgetCard = ({
     if (isExceeded) {
       return (
         <View style={[styles.statusBadge, { backgroundColor: theme.colors.destructive }]}>
-          <Ionicons name="alert-circle" size={14} color="#fff" />
+          <Ionicons name="alert-circle" size={14} color={theme.colors.primaryForeground} />
           <ThemedText style={styles.statusText} color="destructiveForeground">
             {t("budgets.exceeded")}
           </ThemedText>
@@ -166,7 +184,7 @@ export const BudgetCard = ({
     if (isNearLimit) {
       return (
         <View style={[styles.statusBadge, { backgroundColor: theme.financialColors.budget }]}>
-          <Ionicons name="warning" size={14} color="#fff" />
+          <Ionicons name="warning" size={14} color={theme.colors.primaryForeground} />
           <ThemedText style={styles.statusText} color="primaryForeground">
             {t("budgets.near_limit")}
           </ThemedText>
@@ -176,7 +194,7 @@ export const BudgetCard = ({
 
     return (
       <View style={[styles.statusBadge, { backgroundColor: theme.financialColors.saving }]}>
-        <Ionicons name="checkmark-circle" size={14} color="#fff" />
+        <Ionicons name="checkmark-circle" size={14} color={theme.colors.primaryForeground} />
         <ThemedText style={styles.statusText} color="primaryForeground">
           {t("budgets.on_track")}
         </ThemedText>
@@ -187,6 +205,7 @@ export const BudgetCard = ({
   return (
     <GestureHandlerRootView>
       <Swipeable
+        containerStyle={{ marginBottom: 12, borderRadius: theme.borderRadius.lg }}
         ref={swipeableRef}
         renderRightActions={showActions ? renderRightActions : undefined}
         overshootRight={false}
@@ -201,7 +220,7 @@ export const BudgetCard = ({
           accessibilityLabel={accessibilityLabel}
           accessibilityState={{ disabled: !onPress }}
         >
-          <Card style={{ ...styles.container, marginBottom: 12 }}>
+          <Card style={{ ...styles.container, marginBottom: 0 }}>
             {/* En-tête */}
             <View style={styles.header}>
               <View style={styles.headerLeft}>
@@ -228,10 +247,10 @@ export const BudgetCard = ({
 
             {/* Progression */}
             <View
-              style={styles.progressContainer}
+              style={[styles.progressContainer, { backgroundColor: theme.colors.muted }]}
               accessibilityRole="progressbar"
               accessibilityLabel={`${categoryLabel} ${percent}%`}
-              accessibilityValue={{ min: 0, max: 100, now: percent }}
+              accessibilityValue={{ min: 0, max: 100, now: Math.min(percent, 100) }}
             >
               <View
                 style={[
@@ -261,7 +280,7 @@ export const BudgetCard = ({
 
               <View style={styles.detailCenter}>
                 <ThemedText variant="sm" color="mutedForeground">
-                  {t("budgets.remaining")}
+                  {t(isExceeded ? "budgets.over_by" : "budgets.remaining")}
                 </ThemedText>
                 <ThemedText
                   weight="semibold"
@@ -274,7 +293,7 @@ export const BudgetCard = ({
                   }}
                 >
                   {formatCurrency(
-                    Math.max(0, budget.limit - budget.spent),
+                    Math.abs(budget.limit - budget.spent),
                     budget?.account?.currency || "XOF"
                   )}
                 </ThemedText>
@@ -294,7 +313,7 @@ export const BudgetCard = ({
             <View style={styles.statusContainer}>
               {renderStatus()}
               <ThemedText variant="xs" color="mutedForeground">
-                {Math.round(progress * 100)}%
+                {percent}%
               </ThemedText>
             </View>
           </Card>
@@ -336,7 +355,6 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     height: 8,
-    backgroundColor: "#e5e7eb",
     borderRadius: 4,
     overflow: "hidden",
     marginBottom: 12,
@@ -383,17 +401,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     minWidth: 80,
   },
-  editAction: {
-    backgroundColor: "#3b82f6",
-  },
-  deleteAction: {
-    backgroundColor: "#ef4444",
-  },
-  duplicateAction: {
-    backgroundColor: "#8b5cf6",
-  },
   swipeActionText: {
-    color: "#ffffff",
     fontSize: 10,
     marginTop: 2,
     fontWeight: "600",

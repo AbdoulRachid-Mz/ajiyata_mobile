@@ -1,3 +1,4 @@
+import { resolvePage } from "@/lib/pagination";
 import { db } from "@/db";
 import {
   accounts,
@@ -16,8 +17,9 @@ import type {
   GetAllAccountsOptions,
   NewAccount,
 } from "@/types";
-import { and, eq, ne, or, sql } from "drizzle-orm";
+import { and, eq, ne, or } from "drizzle-orm";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 import { seedSystemCategoriesForAccount } from "@/features/categories/seeding";
 import { isAccountOwnedBy } from "./account-scope";
 import { roundMoney, sumMoney } from "@/lib/finance/money";
@@ -48,8 +50,7 @@ export const accountRepository = {
     userId: string,
     options?: GetAllAccountsOptions
   ): Promise<AccountQueryResult> {
-    const page = Math.max(1, options?.page || 1);
-    const limit = Math.max(1, options?.limit || 20);
+    const { page, limit } = resolvePage(options);
 
     const conditions = [eq(accounts.userId, userId)];
 
@@ -111,7 +112,7 @@ export const accountRepository = {
   async update(accountId: string, updates: Partial<Account>): Promise<Account | null> {
     const [updated] = await db
       .update(accounts)
-      .set({ ...updates, updatedAt: new Date() })
+      .set({ ...updates, ...syncTouch(accounts) } as any)
       .where(eq(accounts.id, accountId))
       .returning();
     const result = updated as Account | null;
@@ -177,7 +178,10 @@ export const accountRepository = {
       {
         entity: "transfers",
         table: transfers,
-        where: or(eq(transfers.sourceAccountId, accountId), eq(transfers.destinationAccountId, accountId)),
+        where: or(
+          eq(transfers.sourceAccountId, accountId),
+          eq(transfers.destinationAccountId, accountId)
+        ),
       },
       { entity: "transactions", table: transactions, where: eq(transactions.accountId, accountId) },
       { entity: "budgets", table: budgets, where: eq(budgets.accountId, accountId) },

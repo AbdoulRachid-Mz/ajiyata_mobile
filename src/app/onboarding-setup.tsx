@@ -117,7 +117,7 @@ export default function OnboardingSetup() {
                 justifyContent: "center",
               }}
             >
-              <Ionicons name="wallet-outline" size={17} color="#FFFFFF" />
+              <Ionicons name="wallet-outline" size={17} color={theme.colors.primaryForeground} />
             </View>
             <ThemedText variant="base" weight="bold">
               Ajiya Ta
@@ -234,7 +234,11 @@ export default function OnboardingSetup() {
                       <ThemedText
                         variant="sm"
                         weight="semibold"
-                        style={{ color: selected ? "#fff" : theme.colors.foreground }}
+                        style={{
+                          color: selected
+                            ? theme.colors.primaryForeground
+                            : theme.colors.foreground,
+                        }}
                       >
                         {c}
                       </ThemedText>

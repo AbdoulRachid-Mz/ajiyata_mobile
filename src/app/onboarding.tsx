@@ -13,6 +13,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import type { SharedValue } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -36,9 +37,118 @@ import {
   ONBOARDING_SLIDES,
   ONBOARDING_SLIDES_SEEN_KEY,
   resolveOnboardingExitRoute,
+  type OnboardingSlideMeta,
 } from "@/features/onboarding/onboarding-flow";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+interface OnboardingSlideProps {
+  slide: OnboardingSlideMeta;
+  index: number;
+  slideCount: number;
+  reducedMotion: boolean;
+  scrollX: SharedValue<number>;
+}
+
+function OnboardingSlide({
+  slide,
+  index,
+  slideCount,
+  reducedMotion,
+  scrollX,
+}: OnboardingSlideProps) {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
+  const input = [(index - 1) * SCREEN_WIDTH, index * SCREEN_WIDTH, (index + 1) * SCREEN_WIDTH];
+  const illustrationStyle = useAnimatedStyle(() => {
+    if (reducedMotion) return { opacity: 1, transform: [{ scale: 1 }] };
+    return {
+      opacity: interpolate(scrollX.value, input, [0.35, 1, 0.35], Extrapolation.CLAMP),
+      transform: [
+        {
+          scale: interpolate(scrollX.value, input, [0.82, 1, 0.82], Extrapolation.CLAMP),
+        },
+      ],
+    };
+  });
+  const textStyle = useAnimatedStyle(() => {
+    if (reducedMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
+    return {
+      opacity: interpolate(scrollX.value, input, [0.2, 1, 0.2], Extrapolation.CLAMP),
+      transform: [
+        {
+          translateY: interpolate(scrollX.value, input, [24, 0, 24], Extrapolation.CLAMP),
+        },
+      ],
+    };
+  });
+  return (
+    <View
+      style={{
+        width: SCREEN_WIDTH,
+        paddingHorizontal: theme.spacing.xl,
+        justifyContent: "center",
+        alignItems: "center",
+        gap: theme.spacing.xl,
+      }}
+    >
+      <Animated.View style={[{ width: "100%", alignItems: "center" }, illustrationStyle]}>
+        <LinearGradient
+          colors={[slide.accent + "26", slide.accent + "05"]}
+          style={{
+            width: 228,
+            height: 228,
+            borderRadius: 114,
+            alignItems: "center",
+            justifyContent: "center",
+            borderWidth: 1,
+            borderColor: slide.accent + "33",
+          }}
+        >
+          <View
+            style={{
+              width: 132,
+              height: 132,
+              borderRadius: 66,
+              backgroundColor: slide.accent + "22",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ionicons name={slide.icon} size={68} color={slide.accent} />
+          </View>
+        </LinearGradient>
+      </Animated.View>
+
+      <Animated.View
+        style={[{ width: "100%", alignItems: "center", gap: theme.spacing.md }, textStyle]}
+      >
+        <View
+          style={{
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+            borderRadius: theme.borderRadius.full,
+            backgroundColor: slide.accent + "18",
+          }}
+        >
+          <ThemedText variant="xs" weight="bold" style={{ color: slide.accent }}>
+            {String(index + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}
+          </ThemedText>
+        </View>
+        <ThemedText variant="3xl" weight="bold" style={{ textAlign: "center", lineHeight: 36 }}>
+          {t(`onboarding.${slide.id}.title`)}
+        </ThemedText>
+        <ThemedText
+          variant="lg"
+          color="mutedForeground"
+          style={{ textAlign: "center", lineHeight: 26 }}
+        >
+          {t(`onboarding.${slide.id}.description`)}
+        </ThemedText>
+      </Animated.View>
+    </View>
+  );
+}
 
 export default function Onboarding() {
   const { theme } = useTheme();
@@ -273,109 +383,16 @@ export default function Onboarding() {
           scrollEventThrottle={16}
           style={{ flex: 1 }}
         >
-          {ONBOARDING_SLIDES.map((slide, index) => {
-            const input = [
-              (index - 1) * SCREEN_WIDTH,
-              index * SCREEN_WIDTH,
-              (index + 1) * SCREEN_WIDTH,
-            ];
-            const illustrationStyle = useAnimatedStyle(() => {
-              if (reducedMotion) return { opacity: 1, transform: [{ scale: 1 }] };
-              return {
-                opacity: interpolate(scrollX.value, input, [0.35, 1, 0.35], Extrapolation.CLAMP),
-                transform: [
-                  {
-                    scale: interpolate(scrollX.value, input, [0.82, 1, 0.82], Extrapolation.CLAMP),
-                  },
-                ],
-              };
-            });
-            const textStyle = useAnimatedStyle(() => {
-              if (reducedMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
-              return {
-                opacity: interpolate(scrollX.value, input, [0.2, 1, 0.2], Extrapolation.CLAMP),
-                transform: [
-                  {
-                    translateY: interpolate(scrollX.value, input, [24, 0, 24], Extrapolation.CLAMP),
-                  },
-                ],
-              };
-            });
-            return (
-              <View
-                key={slide.id}
-                style={{
-                  width: SCREEN_WIDTH,
-                  paddingHorizontal: theme.spacing.xl,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  gap: theme.spacing.xl,
-                }}
-              >
-                <Animated.View style={[{ width: "100%", alignItems: "center" }, illustrationStyle]}>
-                  <LinearGradient
-                    colors={[slide.accent + "26", slide.accent + "05"]}
-                    style={{
-                      width: 228,
-                      height: 228,
-                      borderRadius: 114,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderWidth: 1,
-                      borderColor: slide.accent + "33",
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: 132,
-                        height: 132,
-                        borderRadius: 66,
-                        backgroundColor: slide.accent + "22",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Ionicons name={slide.icon as any} size={68} color={slide.accent} />
-                    </View>
-                  </LinearGradient>
-                </Animated.View>
-
-                <Animated.View
-                  style={[
-                    { width: "100%", alignItems: "center", gap: theme.spacing.md },
-                    textStyle,
-                  ]}
-                >
-                  <View
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 4,
-                      borderRadius: theme.borderRadius.full,
-                      backgroundColor: slide.accent + "18",
-                    }}
-                  >
-                    <ThemedText variant="xs" weight="bold" style={{ color: slide.accent }}>
-                      {String(index + 1).padStart(2, "0")} / {String(slideCount).padStart(2, "0")}
-                    </ThemedText>
-                  </View>
-                  <ThemedText
-                    variant="3xl"
-                    weight="bold"
-                    style={{ textAlign: "center", lineHeight: 36 }}
-                  >
-                    {t(`onboarding.${slide.id}.title`)}
-                  </ThemedText>
-                  <ThemedText
-                    variant="lg"
-                    color="mutedForeground"
-                    style={{ textAlign: "center", lineHeight: 26 }}
-                  >
-                    {t(`onboarding.${slide.id}.description`)}
-                  </ThemedText>
-                </Animated.View>
-              </View>
-            );
-          })}
+          {ONBOARDING_SLIDES.map((slide, index) => (
+            <OnboardingSlide
+              key={slide.id}
+              slide={slide}
+              index={index}
+              slideCount={slideCount}
+              reducedMotion={reducedMotion}
+              scrollX={scrollX}
+            />
+          ))}
         </Animated.ScrollView>
       )}
 

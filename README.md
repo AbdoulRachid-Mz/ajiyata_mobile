@@ -1,3 +1,5 @@
+![Ajiya Ta](/assets/images/primary-640x655.png)
+
 # Ajiya Ta
 
 **Ajiya Ta** — application mobile de gestion financière, hors ligne d’abord, multi-comptes et multi-devises, avec synchronisation cloud optionnelle.
@@ -22,7 +24,7 @@ Version actuelle : **2.1.0**.
 - **Export / Import** : CSV, JSON, XLSX, PDF, ZIP ; points de restauration locaux et cloud (chunks immuables), validation d’intégrité.
 - **Restauration automatique locale** : fréquences `every_2_days`, `weekly`, `monthly` (désactivée par défaut), idempotence par échéance, verrou TTL, vérification au démarrage, au retour au premier plan et manuelle depuis l’écran des points de restauration. Aucune exécution en arrière-plan garantie par l’OS.
 - **Guides de première visite** : 24 écrans couverts, persistance locale par utilisateur ou invité, modal accessible et défilable.
-- **Widgets Android** : deux widgets Glance en lecture seule (résumé et budget), montants masqués par défaut avec opt-in explicite, snapshot local nettoyé à la déconnexion/suppression de compte. Aucun widget iOS implémenté.
+- **Widgets Android** : quatre widgets Glance (résumé, budget, objectif d’épargne, actions rapides), montants masqués par défaut avec opt-in explicite, snapshot local nettoyé à la déconnexion/suppression de compte. Aucun widget iOS implémenté.
 - **Notifications** : catégories (rappel quotidien, rappels d’épargne, alertes de budget, objectifs atteints, astuces), politique centralisée (heures calmes, plafonds journaliers/septendiaux, intervalle minimum, activité récente), variantes localisées déterministes.
 - **Notation** : dialog 5 étoiles + commentaire optionnel, cooldowns, contrôle d’éligibilité (contextes bloqués : onboarding, auth, transactions, modales), persistance locale + cloud (`users_feedback`), intégration native de la revue du store via `expo-store-review`.
 - **Admin & Restore** : rôles d’administration, analytics d’usage agrégé, gestion de versions (semver strict), annonces, mode maintenance, points de restauration, règles Firestore.
@@ -31,8 +33,8 @@ Version actuelle : **2.1.0**.
 
 ## Architecture
 
-- **Expo Router** (`expo-router`), Expo SDK 56, React Native 0.85, React 19.2, TypeScript.
-- **Base de données** : SQLite via `expo-sqlite` + Drizzle ORM (`drizzle-orm`). Migrations additives `0000` → `0010`.
+- **Expo Router** (`expo-router`), Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6, Bun 1.5.0.
+- **Base de données** : SQLite via `expo-sqlite` + Drizzle ORM (`drizzle-orm`). Migrations additives `0000` → `0011`.
 - **Data layer** : repositories/services, hooks React Query, stores Zustand, contextes React.
 - **Offline first** : toutes les opérations principales fonctionnent sans réseau ; synchronisation différée via un outbox, puis cloud optionnel (Firebase Auth/Firestore) avec UID Firebase canonique et liaison d’identité locale/cloud.
 - **UI** : NativeWind/Tailwind, Reanimated 4 / Worklets, Gesture Handler, composants thémés, RTL pour l’arabe.
@@ -71,7 +73,7 @@ Version actuelle : **2.1.0**.
 
 ## Installation
 
-Prérequis : **Bun** (ou npm/yarn), Node.js. Pour Android : JDK 17 et Android SDK.
+Prérequis : **Bun 1.5.0** (gestionnaire de paquets et outillage de référence, `packageManager`), Node.js. Pour Android : JDK 17 et Android SDK (plateforme 37.0 requise par Expo SDK 58).
 
 ```bash
 # 1. Installer les dépendances
@@ -103,7 +105,7 @@ Les variables Firebase et Google sont optionnelles pour le mode hors ligne ; cop
 
 ## Widgets Android
 
-- Module natif `modules/ajiya-widgets` : `AjiyaSummaryWidget` et `AjiyaBudgetWidget` (Jetpack Glance), lecture seule.
+- Module natif `modules/ajiya-widgets` : `AjiyaSummaryWidget`, `AjiyaBudgetWidget`, `AjiyaGoalWidget` et `AjiyaQuickActionsWidget` (Jetpack Glance).
 - Snapshot JSON borné (< 4 Ko), sans UID Firebase, e-mail, token ni liste de transactions.
 - **Montants masqués par défaut** ; activation explicite dans les réglages. Le total multi-devises est `null` si les devises ne peuvent pas être converties de façon fiable.
 - Rafraîchissement sur les caches React Query pertinents (debounce 500 ms) et nettoyage du snapshot natif à la déconnexion, à la suppression de compte et lors des changements d’identité.
@@ -147,10 +149,11 @@ bun run start          # lancer l’app
 bun run android        # lancer sur Android
 bun run ios            # lancer sur iOS
 bun run web            # lancer sur web
-bun run typecheck      # tsc --noEmit
+bun run typecheck      # bun check (typecheck:tsc pour tsc --noEmit)
 bun run lint           # eslint + prettier (repo complet)
 bun run format         # formater tout
-bun run test          # suite de tests
+bun run test           # bun test tests --timeout 30000
+bun run test:node      # runner Node de secours
 bun run db:migrate    # appliquer les migrations
 bun run doctor        # expo-doctor
 bun run aes:build:android  # build EAS Android (préview)
@@ -164,22 +167,24 @@ Build Android local : JDK 17 requis ; le wrapper `scripts/gradle.mjs` force `NOD
 
 ## Tests
 
-Commande de base (Node test runner) :
+Commandes principales :
 
 ```bash
-node --experimental-strip-types --loader ./scripts/alias-loader.mjs --test "tests/**/*.test.ts"
+bun run test        # bun test tests --timeout 30000 (runner principal)
+bun run test:node   # node --experimental-strip-types --loader ./scripts/alias-loader.mjs --test "tests/**/*.test.ts"
 ```
 
-Résultats constatés dans cet environnement :
+Résultats constatés dans cet environnement (Expo SDK 58 / Bun 1.5.0) :
 
-- `tsc --noEmit` : **PASS** (0 erreur).
-- Suite de tests : **312/312 PASS**, 0 échec.
-- ESLint ciblé sur les fichiers modifiés/ajoutés : **PASS** (0 erreur, 0 warning).
-- Prettier ciblé : **PASS**.
+- `bun check` et `bunx tsc --noEmit` : **PASS** (0 erreur).
+- Suite de tests : **364/364 PASS**, 0 échec (Bun et runner Node).
+- ESLint : **PASS** (0 erreur, 61 warnings).
+- Prettier ciblé sur les fichiers modifiés/ajoutés : **PASS**.
+- Export Hermes Android (`bunx expo export --platform android`) : **PASS**.
 - Tests de migrations SQLite (`0000` → `0010`) : **PASS**.
 - Tests statiques des règles Firestore : **PASS**.
 
-Détails et limites de validation : `docs/EVOLUTION.md`.
+État actuel, limites et actions à mener : `docs/ETAT-DU-PROJET.md`. Historique : `docs/EVOLUTION.md` et les rapports dans `docs/implementation-ajiyata/`.
 
 ## i18n et RTL
 

@@ -24,6 +24,9 @@ internal data class WidgetSnapshot(
   val budgetCurrency: String?,
   val budgetSpent: Double?,
   val budgetLimit: Double?,
+  val goalTitle: String?,
+  val goalCurrent: Double?,
+  val goalTarget: Double?,
 ) {
   fun toJson(): String {
     val root = JSONObject()
@@ -56,6 +59,16 @@ internal data class WidgetSnapshot(
       root.put("mainBudget", JSONObject.NULL)
     }
 
+    if (goalTitle != null) {
+      val goal = JSONObject()
+      goal.put("title", goalTitle)
+      goal.put("currentAmount", goalCurrent ?: JSONObject.NULL)
+      goal.put("targetAmount", goalTarget ?: JSONObject.NULL)
+      root.put("selectedGoal", goal)
+    } else {
+      root.put("selectedGoal", JSONObject.NULL)
+    }
+
     return root.toString()
   }
 
@@ -81,6 +94,7 @@ internal data class WidgetSnapshot(
       val visible = root.optBoolean("amountsVisible", false)
       val account = root.optJSONObject("selectedAccount")
       val budget = root.optJSONObject("mainBudget")
+      val goal = root.optJSONObject("selectedGoal")
       val locale = clean(root.optString("locale", "fr"), MAX_LOCALE)?.lowercase() ?: "fr"
 
       return WidgetSnapshot(
@@ -97,6 +111,9 @@ internal data class WidgetSnapshot(
         budgetCurrency = clean(budget?.optString("currency"), MAX_CURRENCY),
         budgetSpent = optMoney(budget, "spent", visible),
         budgetLimit = optMoney(budget, "limit", visible),
+        goalTitle = clean(goal?.optString("title"), MAX_TEXT),
+        goalCurrent = optMoney(goal, "currentAmount", visible),
+        goalTarget = optMoney(goal, "targetAmount", visible),
       )
     }
 

@@ -1,13 +1,12 @@
 // @/components/ui/image.tsx
 import { Image as ExpoImage, ImageProps, ImageStyle } from "expo-image";
 import { useTheme } from "@/contexts/theme-context";
-import { ReactNode, forwardRef, useMemo } from "react";
+import { forwardRef } from "react";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   Easing,
-  AnimatedProps,
 } from "react-native-reanimated";
 
 interface ThemedImageProps extends ImageProps {

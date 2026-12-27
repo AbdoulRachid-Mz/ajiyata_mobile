@@ -1,7 +1,10 @@
+import { budgetPeriodRange, hasOverlappingBudget } from "@/features/budgets/budget-period";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { goBackOrHome } from "@/lib/navigation";
 // src/app/budget-edit.tsx
 
 import Button from "@/components/ui/button";
-import { backIconName } from "@/lib/rtl";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import KeyboardAvoidingView from "@/components/ui/keyboard-avoiding-view";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import Spacer from "@/components/ui/spacer";
@@ -14,21 +17,11 @@ import { CategoryPicker } from "@/features/categories/components/category-picker
 import { BudgetFormData, BudgetFormInput, budgetFormSchema } from "@/lib/validation";
 import { useAppStore } from "@/stores/app-store";
 import { getCurrentTimestamp } from "@/utils/uuid";
-import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { ScrollView, TouchableOpacity, View, Alert } from "react-native";
-import {
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
-  endOfMonth,
-  isWithinInterval,
-} from "date-fns";
+import { ScrollView, Alert } from "react-native";
 import { useTranslation } from "react-i18next";
 import Toast from "react-native-toast-message";
 import { Budget } from "@/types";
@@ -37,7 +30,6 @@ import { ScreenGuide } from "@/components/ui/screen-guide";
 export default function BudgetEdit() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const router = useRouter();
   const params = useLocalSearchParams();
   const budgetId = params.id as string;
   const { currentAccount } = useAppStore();
@@ -91,101 +83,36 @@ export default function BudgetEdit() {
     }
   };
 
-  /**
-   * Vérifier si un budget existe déjà pour la même période (hors celui en cours d'édition)
-   */
-  const isDuplicateBudget = (categoryId: string, period: string): boolean => {
-    if (!bgList || bgList.length === 0) return false;
-
-    const now = new Date();
-    let periodStart: Date;
-    let periodEnd: Date;
-
-    switch (period) {
-      case "daily":
-        periodStart = startOfDay(now);
-        periodEnd = endOfDay(now);
-        break;
-      case "weekly":
-        periodStart = startOfWeek(now, { weekStartsOn: 1 });
-        periodEnd = endOfWeek(now, { weekStartsOn: 1 });
-        break;
-      case "monthly":
-        periodStart = startOfMonth(now);
-        periodEnd = endOfMonth(now);
-        break;
-      default:
-        return false;
-    }
-
-    return bgList.some((b: Budget) => {
-      // Ignorer le budget en cours d'édition
-      if (b.id === budgetId) return false;
-
-      // Vérifier si le budget est actif
-      if (b.status !== "active") return false;
-
-      // Vérifier si c'est la même catégorie
-      if (b.categoryId !== categoryId) return false;
-
-      // Vérifier si c'est la même période
-      if (b.period !== period) return false;
-
-      // Vérifier si les dates se chevauchent
-      const bStart = new Date(b.startDate);
-      const bEnd = new Date(b.endDate);
-
-      return (
-        isWithinInterval(periodStart, { start: bStart, end: bEnd }) ||
-        isWithinInterval(periodEnd, { start: bStart, end: bEnd })
-      );
-    });
-  };
-
   const onSubmit = async (data: BudgetFormData) => {
     if (!currentAccount) return;
 
-    const hasDuplicate = isDuplicateBudget(data.categoryId, data.period);
+    // Changing the limit of a past or future budget must not move it to today.
+    const range =
+      budget && budget.period === data.period
+        ? { startDate: new Date(budget.startDate), endDate: new Date(budget.endDate) }
+        : budgetPeriodRange(data.period);
+    const hasDuplicate = hasOverlappingBudget(bgList ?? [], {
+      id: budgetId,
+      categoryId: data.categoryId,
+      period: data.period,
+      ranges: [range],
+    });
 
     const performUpdate = async () => {
       try {
-        // Recalculer les dates de la période
-        const now = new Date();
-        let startDate: Date;
-        let endDate: Date;
-
-        switch (data.period) {
-          case "daily":
-            startDate = startOfDay(now);
-            endDate = endOfDay(now);
-            break;
-          case "weekly":
-            startDate = startOfWeek(now, { weekStartsOn: 1 });
-            endDate = endOfWeek(now, { weekStartsOn: 1 });
-            break;
-          case "monthly":
-            startDate = startOfMonth(now);
-            endDate = endOfMonth(now);
-            break;
-          default:
-            startDate = now;
-            endDate = now;
-        }
-
         await updateBudget.mutateAsync({
           id: budgetId,
           data: {
             categoryId: data.categoryId,
             limit: data.limit,
             period: data.period,
-            startDate: startDate,
-            endDate: endDate,
+            ...range,
             updatedAt: getCurrentTimestamp(),
             syncStatus: "pending",
           },
         });
         Toast.show({ type: "success", text1: t("budgets.edit_success") });
-        router.back();
+        goBackOrHome();
       } catch (error) {
         console.error("Failed to update budget:", error);
         Alert.alert(t("common.error"), t("errors.update_failed"));
@@ -206,37 +133,7 @@ export default function BudgetEdit() {
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="budget_edit" />
       <KeyboardAvoidingView style={{ flex: 1 }}>
-        {/* Fixed Header */}
-        <ThemedView
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.sm,
-            borderBottomWidth: theme.borders.hairline,
-            borderBottomColor: theme.colors.border,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: theme.colors.primary + "1A",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
-          </TouchableOpacity>
-          <ThemedText variant="lg" weight="bold">
-            {t("budgets.edit")}
-          </ThemedText>
-          <View style={{ width: 44 }} />
-        </ThemedView>
-
+        <ScreenHeader title={t("budgets.edit")} />
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: theme.spacing.md }}
@@ -265,7 +162,7 @@ export default function BudgetEdit() {
                 marginTop: theme.spacing.xs,
               }}
             >
-              {errors.categoryId.message}
+              {t(errors.categoryId.message ?? "common.error")}
             </ThemedText>
           )}
 
@@ -287,7 +184,7 @@ export default function BudgetEdit() {
           />
           {errors.limit && (
             <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
-              {errors.limit.message}
+              {t(errors.limit.message ?? "common.error")}
             </ThemedText>
           )}
 
@@ -300,19 +197,15 @@ export default function BudgetEdit() {
             control={control}
             name="period"
             render={({ field: { onChange, value } }) => (
-              <View style={{ flexDirection: "row", gap: theme.spacing.md }}>
-                {(["daily", "weekly", "monthly"] as const).map((p) => (
-                  <Button
-                    key={p}
-                    variant={value === p ? "default" : "outline"}
-                    style={{ flex: 1 }}
-                    size="sm"
-                    onPress={() => onChange(p)}
-                  >
-                    {getPeriodLabel(p)}
-                  </Button>
-                ))}
-              </View>
+              <SegmentedControl
+                accessibilityLabel={t("budgets.period_type")}
+                options={(["daily", "weekly", "monthly"] as const).map((p) => ({
+                  value: p,
+                  label: getPeriodLabel(p),
+                }))}
+                value={value}
+                onChange={onChange}
+              />
             )}
           />
         </ScrollView>
@@ -324,7 +217,14 @@ export default function BudgetEdit() {
             borderTopColor: theme.colors.border,
           }}
         >
-          <Button size="lg" disabled={isSubmitting} isFullWidth onPress={handleSubmit(onSubmit)}>
+          <Button
+            size="lg"
+            disabled={isSubmitting}
+            isFullWidth
+            onPress={() => {
+              void handleSubmit(onSubmit)();
+            }}
+          >
             {isSubmitting ? t("common.loading") : t("common.save")}
           </Button>
         </ThemedView>

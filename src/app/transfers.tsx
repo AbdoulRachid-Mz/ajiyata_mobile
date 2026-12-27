@@ -1,4 +1,7 @@
+import { formatDate } from "@/lib/formatters/date";
 import React, { useMemo } from "react";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { IconButton } from "@/components/ui/icon-button";
 import { Alert, FlatList, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,7 +12,6 @@ import { useAppStore } from "@/stores/app-store";
 import { useAccounts } from "@/features/accounts/hooks";
 import { useCancelTransfer, useTransfers } from "@/features/transfers/hooks";
 import { formatCurrency } from "@/lib/formatters/currency";
-import { backIconName } from "@/lib/rtl";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
 import Card from "@/components/ui/card";
@@ -62,40 +64,17 @@ export default function TransfersHistoryScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="transfers" />
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
-          borderBottomWidth: theme.borders.hairline,
-          borderBottomColor: theme.colors.border,
-        }}
-      >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{ padding: 8, minWidth: 44, minHeight: 44, justifyContent: "center" }}
-        >
-          <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-        </TouchableOpacity>
-        <ThemedText variant="lg" weight="bold">
-          {t("transfers.history_title", "Historique des transferts")}
-        </ThemedText>
-        <TouchableOpacity
-          onPress={() => router.push("/transfer-create" as any)}
-          style={{
-            padding: 8,
-            minWidth: 44,
-            minHeight: 44,
-            justifyContent: "center",
-            alignItems: "flex-end",
-          }}
-        >
-          <Ionicons name="add-circle-outline" size={24} color={theme.colors.primary} />
-        </TouchableOpacity>
-      </View>
-
+      <ScreenHeader
+        title={t("transfers.history_title")}
+        rightAction={
+          <IconButton
+            icon="add"
+            label={t("transfers.title")}
+            onPress={() => router.push("/transfer-create" as any)}
+            color={theme.colors.primary}
+          />
+        }
+      />
       <FlatList
         data={transfers}
         keyExtractor={(item) => item.id}
@@ -117,16 +96,17 @@ export default function TransfersHistoryScreen() {
               <ThemedText color="mutedForeground" style={{ textAlign: "center" }}>
                 {t("transfers.empty", "Aucun transfert enregistré")}
               </ThemedText>
-              <Button onPress={() => router.push("/transfer-create" as any)}>
+              <Button isFullWidth onPress={() => router.push("/transfer-create" as any)}>
                 {t("transfers.new", "Nouveau transfert")}
               </Button>
             </Card>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => {
-          const srcName = accountMap.get(item.sourceAccountId)?.name ?? item.sourceAccountId;
+          const srcName =
+            accountMap.get(item.sourceAccountId)?.name ?? t("transfers.deleted_account");
           const dstName =
-            accountMap.get(item.destinationAccountId)?.name ?? item.destinationAccountId;
+            accountMap.get(item.destinationAccountId)?.name ?? t("transfers.deleted_account");
           const isCancelled = item.status === "cancelled";
 
           return (
@@ -136,6 +116,7 @@ export default function TransfersHistoryScreen() {
                   flexDirection: "row",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  gap: theme.spacing.sm,
                 }}
               >
                 <ThemedText weight="bold" style={{ flex: 1 }} numberOfLines={1}>
@@ -147,6 +128,9 @@ export default function TransfersHistoryScreen() {
                     : t("transfers.status_completed", "Effectué")}
                 </Badge>
               </View>
+              <ThemedText variant="xs" color="mutedForeground">
+                {formatDate(item.date, "dateTime")}
+              </ThemedText>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <ThemedText variant="sm" color="mutedForeground">
                   -{formatCurrency(item.totalSourceDebit, item.sourceCurrency)}
@@ -166,10 +150,15 @@ export default function TransfersHistoryScreen() {
               ) : null}
               {!isCancelled && (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => handleCancel(item.id)}
-                  style={{ alignSelf: "flex-end", paddingTop: 4 }}
+                  style={{ alignSelf: "flex-end", minHeight: 40, justifyContent: "center" }}
                 >
-                  <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
+                  <ThemedText
+                    variant="sm"
+                    weight="semibold"
+                    style={{ color: theme.colors.destructive }}
+                  >
                     {t("transfers.cancel_action", "Annuler le transfert")}
                   </ThemedText>
                 </TouchableOpacity>

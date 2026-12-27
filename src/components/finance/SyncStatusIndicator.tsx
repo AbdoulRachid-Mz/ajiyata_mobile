@@ -1,121 +1,90 @@
-import React, { useEffect } from "react";
-import { View, TouchableOpacity, ActivityIndicator } from "react-native";
+import React from "react";
+import { ActivityIndicator, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useTheme } from "@/contexts/theme-context";
-import ThemedText from "@/components/ui/text";
-import Card from "@/components/ui/card";
-import { useSyncAll, useSyncStatus } from "@/hooks/use-sync";
-import { useNetworkStatus } from "@/hooks/use-network-status";
 import { useTranslation } from "react-i18next";
+import ThemedText from "@/components/ui/text";
+import { useSync } from "@/contexts/sync-context";
+import { useTheme } from "@/contexts/theme-context";
+import { useNetworkStatus } from "@/hooks/use-network-status";
+import { auth } from "@/configs/firebase/config";
 
+/** Pill showing whether local changes have reached the cloud; tap to sync now. */
 export const SyncStatusIndicator = () => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { isConnected } = useNetworkStatus();
-  const syncAll = useSyncAll();
-  const { data: syncStatus, refetch } = useSyncStatus();
+  const { isSyncing, pendingCount, failedCount, syncEnabled, syncNow } = useSync();
 
-  // Rafraîchir le statut au chargement
-  useEffect(() => {
-    refetch();
-  }, []);
-
-  const isSyncing = syncAll.isPending;
-  const hasPending = (syncStatus?.pending || 0) > 0;
-
-  const handlePress = () => {
-    if (!isConnected) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      return;
-    }
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    syncAll.mutate();
+  const { muted, budget, destructive, saving } = {
+    muted: theme.colors.mutedForeground,
+    budget: theme.financialColors.budget,
+    destructive: theme.colors.destructive,
+    saving: theme.financialColors.saving,
   };
 
-  if (!isConnected) {
-    return (
-      <Card
-        style={{
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-          flexDirection: "row",
-          alignItems: "center",
-          backgroundColor: theme.colors.destructive + "10",
-          borderColor: theme.colors.destructive,
-          borderWidth: 1,
-        }}
-      >
-        <Ionicons name="cloud-offline" size={16} color={theme.colors.destructive} accessible={false} />
-        <ThemedText variant="xs" style={{ marginLeft: 6, color: theme.colors.destructive }}>
-          {t("sync.offline")}
-        </ThemedText>
-      </Card>
-    );
-  }
+  const state: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string } =
+    !auth.currentUser
+      ? { icon: "phone-portrait-outline", color: muted, label: t("sync.local_only") }
+      : !syncEnabled
+        ? { icon: "pause-circle-outline", color: muted, label: t("sync.disabled") }
+        : !isConnected
+          ? {
+              icon: "cloud-offline-outline",
+              color: muted,
+              label:
+                pendingCount > 0 ? `${t("sync.offline")} · ${pendingCount}` : t("sync.offline"),
+            }
+          : isSyncing
+            ? { icon: "sync", color: theme.colors.primary, label: t("sync.syncing").trim() }
+            : failedCount > 0
+              ? {
+                  icon: "alert-circle-outline",
+                  color: destructive,
+                  label: `${failedCount} · ${t("sync.failed")}`,
+                }
+              : pendingCount > 0
+                ? {
+                    icon: "cloud-upload-outline",
+                    color: budget,
+                    label: `${pendingCount} · ${t("sync.pending")}`,
+                  }
+                : { icon: "cloud-done-outline", color: saving, label: t("sync.synced") };
 
-  const statusLabel = isSyncing
-    ? t("sync.syncing")
-    : hasPending
-      ? `${syncStatus?.pending ?? 0} ${t("sync.pending")}`
-      : t("sync.synced");
+  const canSync = !!auth.currentUser && syncEnabled && !!isConnected && !isSyncing;
 
   return (
-    <TouchableOpacity
-      onPress={handlePress}
-      activeOpacity={0.7}
-      disabled={isSyncing}
+    <Pressable
+      onPress={() => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        void syncNow({ manual: true });
+      }}
+      disabled={!canSync}
       accessibilityRole="button"
-      accessibilityLabel={statusLabel}
-      accessibilityState={{ busy: isSyncing, disabled: isSyncing }}
+      accessibilityLabel={state.label}
+      accessibilityHint={canSync ? t("sync.tap_to_sync") : undefined}
+      accessibilityState={{ busy: isSyncing, disabled: !canSync }}
+      accessibilityLiveRegion="polite"
       hitSlop={8}
-      style={{ flexDirection: "row", alignItems: "center" }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        minHeight: 32,
+        paddingHorizontal: 12,
+        borderRadius: 16,
+        backgroundColor: state.color + "14",
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
-      <Card
-        style={{
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-          flexDirection: "row",
-          alignItems: "center",
-          backgroundColor: hasPending ? theme.financialColors.budget + "10" : "transparent",
-          borderColor: hasPending ? theme.financialColors.budget : "transparent",
-          borderWidth: hasPending ? 1 : 0,
-        }}
-      >
-        {isSyncing ? (
-          <>
-            <ActivityIndicator size="small" color={theme.colors.primary} />
-            <ThemedText variant="xs" style={{ marginLeft: 6 }}>
-              {t("sync.syncing")}
-            </ThemedText>
-          </>
-        ) : hasPending ? (
-          <>
-            <Ionicons
-              name="cloud-outline"
-              size={16}
-              color={theme.financialColors.budget}
-              accessible={false}
-            />
-            <ThemedText variant="xs" style={{ marginLeft: 6, color: theme.financialColors.budget }}>
-              {syncStatus?.pending ?? 0} {t("sync.pending")}
-            </ThemedText>
-          </>
-        ) : (
-          <>
-            <Ionicons
-              name="cloud-done"
-              size={16}
-              color={theme.financialColors.saving}
-              accessible={false}
-            />
-            <ThemedText variant="xs" style={{ marginLeft: 6 }}>
-              {t("sync.synced")}
-            </ThemedText>
-          </>
-        )}
-      </Card>
-    </TouchableOpacity>
+      {isSyncing ? (
+        <ActivityIndicator size="small" color={state.color} />
+      ) : (
+        <Ionicons name={state.icon} size={16} color={state.color} accessible={false} />
+      )}
+      <ThemedText variant="xs" weight="medium" style={{ color: state.color }}>
+        {state.label}
+      </ThemedText>
+    </Pressable>
   );
 };

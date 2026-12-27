@@ -1,6 +1,14 @@
 // @/components/ui/badge.tsx
 import React, { useMemo } from "react";
-import { Pressable, View, Text, StyleSheet, ViewStyle, TextStyle, ActivityIndicator } from "react-native";
+import {
+  Pressable,
+  View,
+  Text,
+  StyleSheet,
+  ViewStyle,
+  TextStyle,
+  ActivityIndicator,
+} from "react-native";
 import { useTheme } from "@/contexts/theme-context";
 
 // Variants supported by the badge component
@@ -220,18 +228,26 @@ export const Badge: React.FC<BadgeProps> = ({
     const variantStyles = getVariantStyles();
     const sizeStyles = getSizeStyles();
 
-    // Override styles for error state
-    if (error) {
-      variantStyles.container.backgroundColor = theme.colors.destructive;
-      variantStyles.text.color = theme.colors.destructiveForeground;
-      variantStyles.iconColor = theme.colors.destructiveForeground;
-      variantStyles.spinnerColor = theme.colors.destructiveForeground;
-    }
+    // Override styles for error state without mutating readonly style objects
+    const resolvedVariantStyles = error
+      ? {
+          container: {
+            ...variantStyles.container,
+            backgroundColor: theme.colors.destructive,
+          },
+          text: {
+            ...variantStyles.text,
+            color: theme.colors.destructiveForeground,
+          },
+          iconColor: theme.colors.destructiveForeground,
+          spinnerColor: theme.colors.destructiveForeground,
+        }
+      : variantStyles;
 
     return {
       containerStyles: {
         ...styles.baseContainer,
-        ...variantStyles.container,
+        ...resolvedVariantStyles.container,
         ...sizeStyles.container,
         borderRadius: rounded ? theme.borderRadius.full : theme.borderRadius.sm,
         ...(onPress && styles.clickable),
@@ -239,13 +255,13 @@ export const Badge: React.FC<BadgeProps> = ({
       } as ViewStyle,
       textStyles: {
         ...styles.baseText,
-        ...variantStyles.text,
+        ...resolvedVariantStyles.text,
         ...sizeStyles.text,
         fontWeight: "500",
         ...textStyle,
       } as TextStyle,
-      iconColor: variantStyles.iconColor,
-      spinnerColor: variantStyles.spinnerColor,
+      iconColor: resolvedVariantStyles.iconColor,
+      spinnerColor: resolvedVariantStyles.spinnerColor,
     };
   }, [theme, isDark, variant, size, error, rounded, onPress, style, textStyle]);
 
@@ -300,7 +316,6 @@ const styles = StyleSheet.create({
   },
   baseText: {
     textAlign: "center",
-    fontFamily: "System",
     includeFontPadding: false,
     textAlignVertical: "center",
   },

@@ -1,19 +1,17 @@
 // src/services/notification-scheduler.service.ts
 //
-// Single notification scheduler (Phase G). All scheduling flows through
-// stable identifiers + reconciliation against the actually scheduled
-// notifications, so app restarts and re-renders never duplicate.
-// Immediate budget/goal alerts are deduplicated with persisted fired keys.
-// This service NEVER calls cancelAll: it only cancels its own managed
-// identifiers (prefix "ajiya:").
+// Single notification scheduler. Every notification goes through a stable
+// identifier and a reconciliation against what the OS has pending, so restarts
+// and re-renders never duplicate anything. It only cancels its own identifiers
+// (prefix "ajiya:"), never all of them.
 
-import { notificationService } from "@/configs/notifications";
+import { notificationService, type ScheduledNotification } from "@/configs/notifications";
 import i18n from "@/configs/i18n";
 import { Storage } from "@/lib/storage";
 import {
   adjustScheduledTimeForQuietHours,
-  evaluateImmediatePolicy,
   recordImmediateSend,
+  resolveImmediateSendTime,
   type NotificationPolicyState,
 } from "@/features/notifications/notification-policy";
 import {
@@ -23,36 +21,55 @@ import {
 } from "@/features/notifications/notification-policy.repository";
 import {
   budgetAlertContent,
-  dailyReminderContent,
+  budgetAlertIdentifier,
+  budgetAlertLevel,
+  contentIdentifier,
   dailyReminderIdentifier,
+  EVERY_WEEKDAY,
   goalAchievedContent,
   goalAchievedIdentifier,
+  MANAGED_NOTIFICATION_PREFIX,
   parseReminderTime,
   planBudgetAlerts,
   planReconciliation,
-  savingsDailyContent,
+  planWeeklyReminder,
+  reminderVariantContent,
   savingsReminderIdentifier,
   SAVINGS_REMINDER_TIME,
+  SAVINGS_REMINDER_WEEKDAYS,
+  VARIANT_COUNTS,
   type BudgetAlertInput,
 } from "@/features/notifications/notification-plan";
+import {
+  localDayKey,
+  planRecommendations,
+  recommendationContent,
+} from "@/features/notifications/notification-recommendations";
+import { loadRecommendationContext } from "@/features/notifications/recommendation-context";
+import {
+  readRecommendationHistory,
+  saveRecommendationPlan,
+} from "@/features/notifications/recommendation-history.repository";
+import { getNotificationSoundConfig } from "@/features/notifications/notification-sound";
 
 const FIRED_KEYS_STORAGE = "ajiya_notif_fired_keys_v1";
 const MAX_FIRED_KEYS = 300;
-const MANAGED_PREFIX = "ajiya:";
 
-export interface DailyReminderOptions {
+export interface ReconcileOptions {
+  /** Master switch: turns off reminders and recommendations. */
   enabled: boolean;
   time: string;
   userId?: string | null;
+  accountId?: string | null;
 }
 
-function daySeed(identifier: string, now = new Date()): string {
-  return `${identifier}:${now.toISOString().slice(0, 10)}`;
-}
+type Desired = ScheduledNotification & { identifier: string };
 
 export class NotificationScheduler {
   private static instance: NotificationScheduler;
   private firedCache: Set<string> | null = null;
+  /** Read-plan-write sequences must not interleave (caps, fired keys, pending list). */
+  private queue: Promise<unknown> = Promise.resolve();
 
   private constructor() {}
 
@@ -61,6 +78,12 @@ export class NotificationScheduler {
       NotificationScheduler.instance = new NotificationScheduler();
     }
     return NotificationScheduler.instance;
+  }
+
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task, task);
+    this.queue = run.catch(() => undefined);
+    return run;
   }
 
   private translate(): (key: string, options?: Record<string, unknown>) => string {
@@ -73,268 +96,258 @@ export class NotificationScheduler {
 
   private async loadFiredKeys(): Promise<Set<string>> {
     if (this.firedCache) return this.firedCache;
-    try {
-      const stored = await Storage.getItem<string[]>(FIRED_KEYS_STORAGE);
-      this.firedCache = new Set(Array.isArray(stored) ? stored : []);
-    } catch {
-      this.firedCache = new Set();
-    }
+    const stored = await Storage.getItem<string[]>(FIRED_KEYS_STORAGE).catch(() => null);
+    this.firedCache = new Set(Array.isArray(stored) ? stored : []);
     return this.firedCache;
   }
 
   private async persistFiredKeys(keys: Set<string>): Promise<void> {
-    try {
-      const trimmed = [...keys].slice(-MAX_FIRED_KEYS);
-      this.firedCache = new Set(trimmed);
-      await Storage.setItem(FIRED_KEYS_STORAGE, trimmed);
-    } catch {
-      this.firedCache = keys;
-    }
-  }
-
-  private async markFired(identifier: string): Promise<void> {
-    const fired = await this.loadFiredKeys();
-    fired.add(identifier);
-    await this.persistFiredKeys(fired);
+    this.firedCache = new Set([...keys].slice(-MAX_FIRED_KEYS));
+    await Storage.setItem(FIRED_KEYS_STORAGE, [...this.firedCache]).catch(() => undefined);
   }
 
   // ---------------------------------------------------------------------
-  // Central frequency policy (single source for all notification flows)
+  // Recurring reminders and recommendations
   // ---------------------------------------------------------------------
 
-  async getPolicyState(): Promise<NotificationPolicyState> {
-    return getNotificationPolicyState();
-  }
-
-  async savePolicyState(state: NotificationPolicyState): Promise<NotificationPolicyState> {
-    return saveNotificationPolicyState(state);
-  }
-
-  // ---------------------------------------------------------------------
-  // Reconciliation (daily reminders)
-  // ---------------------------------------------------------------------
-
-  async reconcileDailyReminder(
-    options: DailyReminderOptions & { policyState?: NotificationPolicyState }
-  ): Promise<string | null> {
-    const policyState = options.policyState ?? (await this.getPolicyState());
-    const enabled = options.enabled && policyState.policy.categories.daily_reminder;
-    const adjusted = adjustScheduledTimeForQuietHours(options.time, policyState.policy.quietHours);
-    const parsed = parseReminderTime(adjusted.time);
-    const desired = enabled ? [dailyReminderIdentifier(options.userId, parsed.normalized)] : [];
-
+  private async apply(prefix: string, desired: Desired[]): Promise<void> {
     const existing = await notificationService.getAllScheduledNotifications();
     const plan = planReconciliation(
       existing.map((n) => n.identifier),
-      desired,
-      `${MANAGED_PREFIX}daily:`
+      desired.map((n) => n.identifier),
+      prefix
     );
-
     for (const identifier of plan.toCancel) {
       await notificationService.cancelNotification(identifier);
     }
-    for (const identifier of plan.toSchedule) {
-      const t = this.translate();
-      const content = dailyReminderContent(t, daySeed(identifier));
-      await notificationService.scheduleNotification({
-        identifier,
-        title: content.title,
-        body: content.body,
-        data: { type: "daily_reminder", route: "/(tabs)/dashboard" },
-        categoryIdentifier: "DAILY_REMINDER",
-        trigger: { hour: parsed.hour, minute: parsed.minute, repeats: true },
-      });
-    }
-    return desired[0] ?? null;
-  }
-
-  async reconcileSavingsReminder(options: {
-    enabled: boolean;
-    userId?: string | null;
-    policyState?: NotificationPolicyState;
-  }): Promise<string | null> {
-    const policyState = options.policyState ?? (await this.getPolicyState());
-    const enabled = options.enabled && policyState.policy.categories.savings_reminder;
-    const desired = enabled ? [savingsReminderIdentifier(options.userId)] : [];
-    const existing = await notificationService.getAllScheduledNotifications();
-    const plan = planReconciliation(
-      existing.map((n) => n.identifier),
-      desired,
-      `${MANAGED_PREFIX}savings-daily:`
-    );
-
-    for (const identifier of plan.toCancel) {
-      await notificationService.cancelNotification(identifier);
-    }
-    for (const identifier of plan.toSchedule) {
-      const t = this.translate();
-      const content = savingsDailyContent(t, daySeed(identifier));
-      const adjusted = adjustScheduledTimeForQuietHours(
-        SAVINGS_REMINDER_TIME,
-        policyState.policy.quietHours
-      );
-      const parsed = parseReminderTime(adjusted.time);
-      await notificationService.scheduleNotification({
-        identifier,
-        title: content.title,
-        body: content.body,
-        data: { type: "savings_reminder", route: "/(tabs)/goals" },
-        categoryIdentifier: "SAVINGS_REMINDER",
-        trigger: { hour: parsed.hour, minute: parsed.minute, repeats: true },
-      });
-    }
-    return desired[0] ?? null;
-  }
-
-  /** Boot/reconnect reconciliation for all managed daily reminders. */
-  async reconcileAll(options: DailyReminderOptions): Promise<void> {
-    const policyState = await this.getPolicyState();
-    await this.reconcileDailyReminder({ ...options, policyState });
-    await this.reconcileSavingsReminder({
-      enabled: options.enabled,
-      userId: options.userId,
-      policyState,
-    });
-  }
-
-  /** Cancels only notifications owned by this scheduler (never cancelAll). */
-  async cancelManagedNotifications(): Promise<void> {
-    const existing = await notificationService.getAllScheduledNotifications();
-    for (const scheduled of existing) {
-      if (scheduled.identifier.startsWith(MANAGED_PREFIX)) {
-        await notificationService.cancelNotification(scheduled.identifier);
+    const missing = new Set(plan.toSchedule);
+    for (const notification of desired) {
+      if (missing.has(notification.identifier)) {
+        await notificationService.scheduleNotification(notification);
       }
     }
   }
 
-  // ---------------------------------------------------------------------
-  // Immediate alerts (deduplicated)
-  // ---------------------------------------------------------------------
-
-  private async allowImmediate(
-    category: "budget_alerts" | "goal_alerts"
-  ): Promise<{ policyState: NotificationPolicyState; allowed: boolean }> {
-    const policyState = await this.getPolicyState();
-    const lastAppActiveAt = await getLastAppActiveAt();
-    const decision = evaluateImmediatePolicy(policyState, {
-      category,
-      lastAppActiveAt,
-    });
-    return { policyState, allowed: decision.allowed };
-  }
-
-  async emitBudgetAlerts(budgets: BudgetAlertInput[]): Promise<string[]> {
-    const fired = await this.loadFiredKeys();
-    const planned = planBudgetAlerts(budgets, fired);
+  private weeklyReminder(
+    group: "daily_reminder" | "savings_daily",
+    input: { baseIdentifier: string; weekdays: number[]; time: string; soundKey: string },
+    extra: Pick<Desired, "data" | "categoryIdentifier">
+  ): Desired[] {
     const t = this.translate();
-    const sent: string[] = [];
-    let { policyState, allowed } = await this.allowImmediate("budget_alerts");
-    if (!allowed) return sent;
-
-    for (const alert of planned) {
-      if (!allowed) break;
-      const budget = budgets.find((b) => b.id === alert.budgetId);
-      const content = budgetAlertContent(t, {
-        level: alert.level,
-        categoryName: budget?.categoryName || "",
-        percentage: alert.percentage,
-        seed: daySeed(alert.identifier),
-      });
-      await notificationService.sendNotification({
-        identifier: alert.identifier,
-        title: content.title,
-        body: content.body,
-        data: {
-          type: alert.level === "exceeded" ? "budget_alert" : "budget_warning",
-          budgetId: alert.budgetId,
-          route: "/(tabs)/budgets",
-        },
-        categoryIdentifier: "BUDGET_ALERT",
-      });
-      policyState = recordImmediateSend(policyState);
-      await saveNotificationPolicyState(policyState);
-      await this.markFired(alert.identifier);
-      sent.push(alert.identifier);
-
-      // Re-evaluate central policy between alerts (caps/min interval).
-      const next = await this.allowImmediate("budget_alerts");
-      allowed = next.allowed;
-    }
-    return sent;
+    const { hour, minute } = parseReminderTime(input.time);
+    return planWeeklyReminder({
+      baseIdentifier: input.baseIdentifier,
+      weekdays: input.weekdays,
+      variantCount: VARIANT_COUNTS[group],
+      soundKey: input.soundKey,
+      content: (variant) => reminderVariantContent(t, group, variant),
+    }).map(({ weekday, ...content }) => ({
+      ...content,
+      ...extra,
+      trigger: { weekday, hour, minute },
+    }));
   }
 
-  async emitGoalAchieved(goal: {
+  private async planTips(
+    options: ReconcileOptions,
+    policyState: NotificationPolicyState,
+    soundKey: string
+  ): Promise<Desired[]> {
+    const t = this.translate();
+    const now = new Date();
+    const history = await readRecommendationHistory(now);
+    const context = options.accountId
+      ? await loadRecommendationContext(options.accountId, t, now)
+      : { budgets: [], goals: [], topCategory: null, daysSinceLastTransaction: null };
+    const planned = planRecommendations({
+      now,
+      seed: options.userId || "local",
+      context,
+      quietHours: policyState.policy.quietHours,
+      history,
+    });
+    await saveRecommendationPlan(history, planned);
+
+    return planned.map((item) => {
+      const content = recommendationContent(t, item);
+      return {
+        ...content,
+        identifier: contentIdentifier(
+          `${MANAGED_NOTIFICATION_PREFIX}tip:${item.day}`,
+          content.title,
+          content.body,
+          soundKey
+        ),
+        data: { type: "tip", route: item.route },
+        categoryIdentifier: "TIPS",
+        trigger: { date: item.date },
+      };
+    });
+  }
+
+  /** Aligns what the OS has pending with the preferences, language and data. */
+  reconcileAll(options: ReconcileOptions): Promise<void> {
+    return this.enqueue(async () => {
+      const policyState = await getNotificationPolicyState();
+      const { categories, quietHours } = policyState.policy;
+      const sound = await getNotificationSoundConfig();
+      const soundKey = `${sound.preset}:${sound.customUri ?? ""}`;
+
+      const dailyTime = adjustScheduledTimeForQuietHours(options.time, quietHours).time;
+      await this.apply(
+        `${MANAGED_NOTIFICATION_PREFIX}daily:`,
+        options.enabled && categories.daily_reminder
+          ? this.weeklyReminder(
+              "daily_reminder",
+              {
+                baseIdentifier: dailyReminderIdentifier(options.userId, dailyTime),
+                weekdays: EVERY_WEEKDAY,
+                time: dailyTime,
+                soundKey,
+              },
+              {
+                data: { type: "daily_reminder", route: "/(tabs)/dashboard" },
+                categoryIdentifier: "DAILY_REMINDER",
+              }
+            )
+          : []
+      );
+
+      const savingsTime = adjustScheduledTimeForQuietHours(SAVINGS_REMINDER_TIME, quietHours).time;
+      await this.apply(
+        `${MANAGED_NOTIFICATION_PREFIX}savings-daily:`,
+        options.enabled && categories.savings_reminder
+          ? this.weeklyReminder(
+              "savings_daily",
+              {
+                baseIdentifier: `${savingsReminderIdentifier(options.userId)}:${savingsTime}`,
+                weekdays: SAVINGS_REMINDER_WEEKDAYS,
+                time: savingsTime,
+                soundKey,
+              },
+              {
+                data: { type: "savings_reminder", route: "/(tabs)/goals" },
+                categoryIdentifier: "SAVINGS_REMINDER",
+              }
+            )
+          : []
+      );
+
+      await this.apply(
+        `${MANAGED_NOTIFICATION_PREFIX}tip:`,
+        options.enabled && categories.tips
+          ? await this.planTips(options, policyState, soundKey)
+          : []
+      );
+    });
+  }
+
+  /** Cancels only the notifications owned by this scheduler. */
+  cancelManagedNotifications(): Promise<void> {
+    return this.enqueue(() => this.apply(MANAGED_NOTIFICATION_PREFIX, []));
+  }
+
+  // ---------------------------------------------------------------------
+  // Alerts (deduplicated, delivered at the first moment the policy allows)
+  // ---------------------------------------------------------------------
+
+  /** Returns false when the policy refuses the alert or scheduling fails. */
+  private async deliver(
+    category: "budget_alerts" | "goal_alerts",
+    notification: Omit<Desired, "trigger">
+  ): Promise<boolean> {
+    const policyState = await getNotificationPolicyState();
+    const now = new Date();
+    const at = resolveImmediateSendTime(policyState, {
+      category,
+      now,
+      lastAppActiveAt: await getLastAppActiveAt(),
+    });
+    if (!at) return false;
+
+    const identifier = await notificationService.scheduleNotification({
+      ...notification,
+      trigger: at.getTime() - now.getTime() < 1000 ? { seconds: 1 } : { date: at },
+    });
+    if (!identifier) return false;
+
+    await saveNotificationPolicyState(recordImmediateSend(policyState, at));
+    const fired = await this.loadFiredKeys();
+    fired.add(notification.identifier);
+    await this.persistFiredKeys(fired);
+    return true;
+  }
+
+  /** Drops pending alerts the user already dealt with (limit raised, expense removed…). */
+  private async cancelOutdatedBudgetAlerts(budgets: BudgetAlertInput[]): Promise<void> {
+    const pending = await notificationService.getAllScheduledNotifications();
+    const fired = await this.loadFiredKeys();
+    let changed = false;
+    for (const { identifier } of pending) {
+      const budget = budgets.find((b) =>
+        identifier.startsWith(`${MANAGED_NOTIFICATION_PREFIX}budget:${b.id}:`)
+      );
+      if (!budget) continue;
+      const level = budgetAlertLevel(budget.spent, budget.limit);
+      if (level && identifier === budgetAlertIdentifier(budget.id, level, budget.periodStart)) {
+        continue;
+      }
+      await notificationService.cancelNotification(identifier);
+      changed = fired.delete(identifier) || changed;
+    }
+    if (changed) await this.persistFiredKeys(fired);
+  }
+
+  emitBudgetAlerts(budgets: BudgetAlertInput[]): Promise<string[]> {
+    return this.enqueue(async () => {
+      await this.cancelOutdatedBudgetAlerts(budgets);
+      const t = this.translate();
+      const sent: string[] = [];
+      for (const alert of planBudgetAlerts(budgets, await this.loadFiredKeys())) {
+        const content = budgetAlertContent(t, {
+          level: alert.level,
+          categoryName: budgets.find((b) => b.id === alert.budgetId)?.categoryName || "",
+          percentage: alert.percentage,
+          seed: `${alert.identifier}:${localDayKey(new Date())}`,
+        });
+        const delivered = await this.deliver("budget_alerts", {
+          identifier: alert.identifier,
+          ...content,
+          data: {
+            type: alert.level === "exceeded" ? "budget_alert" : "budget_warning",
+            budgetId: alert.budgetId,
+            route: "/(tabs)/budgets",
+          },
+          categoryIdentifier: "BUDGET_ALERT",
+        });
+        if (!delivered) break;
+        sent.push(alert.identifier);
+      }
+      return sent;
+    });
+  }
+
+  emitGoalAchieved(goal: {
     id: string;
     title: string;
     targetAmount: number;
     amountLabel: string;
   }): Promise<boolean> {
-    const identifier = goalAchievedIdentifier(goal.id, goal.targetAmount);
-    const fired = await this.loadFiredKeys();
-    if (fired.has(identifier)) return false;
-
-    const { policyState, allowed } = await this.allowImmediate("goal_alerts");
-    if (!allowed) return false;
-
-    const t = this.translate();
-    const content = goalAchievedContent(t, {
-      goalTitle: goal.title,
-      amountLabel: goal.amountLabel,
-      seed: daySeed(identifier),
+    return this.enqueue(async () => {
+      const identifier = goalAchievedIdentifier(goal.id, goal.targetAmount);
+      if ((await this.loadFiredKeys()).has(identifier)) return false;
+      const content = goalAchievedContent(this.translate(), {
+        goalTitle: goal.title,
+        amountLabel: goal.amountLabel,
+        seed: `${identifier}:${localDayKey(new Date())}`,
+      });
+      return this.deliver("goal_alerts", {
+        identifier,
+        ...content,
+        data: { type: "goal_achieved", goalId: goal.id, route: "/(tabs)/goals" },
+        categoryIdentifier: "GOAL_ACHIEVED",
+      });
     });
-    await notificationService.sendNotification({
-      identifier,
-      title: content.title,
-      body: content.body,
-      data: { type: "goal_achieved", goalId: goal.id, route: "/(tabs)/goals" },
-      categoryIdentifier: "GOAL_ACHIEVED",
-    });
-    await saveNotificationPolicyState(recordImmediateSend(policyState));
-    await this.markFired(identifier);
-    return true;
-  }
-
-  // ---------------------------------------------------------------------
-  // Legacy wrappers (kept for compatibility with older call sites)
-  // ---------------------------------------------------------------------
-
-  /** @deprecated Use reconcileDailyReminder */
-  async scheduleBudgetReminder(hour: number = 20, minute: number = 0): Promise<string> {
-    const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-    const id = await this.reconcileDailyReminder({ enabled: true, time, userId: "local" });
-    return id ?? "";
-  }
-
-  /** @deprecated Use reconcileSavingsReminder */
-  async scheduleSavingsReminder(
-    _dayOfWeek: number = 1,
-    _hour: number = 18,
-    _minute: number = 0
-  ): Promise<string> {
-    const id = await this.reconcileSavingsReminder({ enabled: true, userId: "local" });
-    return id ?? "";
-  }
-
-  /** @deprecated Use emitBudgetAlerts */
-  async sendBudgetAlert(
-    budgetId: string,
-    categoryName: string,
-    spent: number,
-    limit: number
-  ): Promise<void> {
-    await this.emitBudgetAlerts([
-      { id: budgetId, categoryName, spent, limit, periodStart: new Date() },
-    ]);
-  }
-
-  /** @deprecated Use emitGoalAchieved */
-  async sendGoalAchieved(goalId: string, goalTitle: string, amount: number): Promise<void> {
-    await this.emitGoalAchieved({
-      id: goalId,
-      title: goalTitle,
-      targetAmount: amount,
-      amountLabel: String(amount),
-    }).catch(() => undefined);
   }
 }
 

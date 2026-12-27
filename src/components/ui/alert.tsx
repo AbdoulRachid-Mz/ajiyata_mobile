@@ -1,14 +1,6 @@
 // @/components/ui/alert.tsx
 import React, { createContext, useContext } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Animated,
-  ViewStyle,
-  TextStyle,
-} from "react-native";
+import { View, Text, StyleSheet, Animated, ViewStyle, TextStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
 
@@ -147,7 +139,7 @@ const AlertTitle = ({ children, style }: AlertTitleProps) => {
         {
           color: theme?.colors?.cardForeground || theme?.colors?.cardForeground,
           fontSize: theme?.typography?.base,
-          fontFamily: "Inter-SemiBold",
+          fontWeight: "600",
         },
         style,
       ]}
@@ -169,7 +161,6 @@ const AlertDescription = ({ children, style }: AlertDescriptionProps) => {
           color: theme?.colors?.mutedForeground || theme?.colors?.mutedForeground,
           fontSize: theme?.typography?.sm,
           marginTop: theme?.spacing?.xs,
-          fontFamily: "Inter-Regular",
         },
         style,
       ]}

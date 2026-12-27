@@ -12,15 +12,17 @@ internal object WidgetRefresh {
   fun refreshAsync(context: Context) {
     val appContext = context.applicationContext
     CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-      try {
-        AjiyaSummaryWidget().updateAll(appContext)
-      } catch (_: Exception) {
-        // Best effort: a failed widget refresh must never affect the app.
-      }
-      try {
-        AjiyaBudgetWidget().updateAll(appContext)
-      } catch (_: Exception) {
-        // Best effort.
+      for (widget in listOf(
+        AjiyaSummaryWidget(),
+        AjiyaBudgetWidget(),
+        AjiyaGoalWidget(),
+        AjiyaQuickActionsWidget(),
+      )) {
+        try {
+          widget.updateAll(appContext)
+        } catch (_: Exception) {
+          // Best effort: a failed widget refresh must never affect the app.
+        }
       }
     }
   }

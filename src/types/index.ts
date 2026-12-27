@@ -1,4 +1,4 @@
-import { InferSelectModel, InferInsertModel, Relations, relations } from "drizzle-orm";
+import { InferSelectModel, InferInsertModel } from "drizzle-orm";
 import {
   users,
   accounts,

@@ -1,5 +1,6 @@
 // src/hooks/use-language.ts
 
+import { reloadAppAsync } from "expo";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore } from "@/stores/settings.store";
 import { useAppStore } from "@/stores/app-store";
@@ -63,24 +64,10 @@ export const useLanguage = (): UseLanguageReturn => {
   );
 
   const reloadApp = useCallback(() => {
-    // Forcer le rechargement de l'application (nécessaire pour le flip RTL)
-    console.log("🔄 Rechargement de l'application...");
-    try {
-      // expo-updates est optionnel : chargement paresseux pour ne pas
-      // casser le bundle s'il n'est pas installé.
-      const Updates = require("expo-updates");
-      if (Updates?.reloadAsync) {
-        void Updates.reloadAsync();
-        return;
-      }
-      throw new Error("expo-updates unavailable");
-    } catch {
-      // Fallback: la préférence RTL est persistée et appliquée au prochain
-      // démarrage manuel de l'application.
-      console.warn(
-        "⚠️ Redémarrage automatique indisponible (expo-updates absent) : redémarrage manuel requis pour appliquer RTL."
-      );
-    }
+    // The writing direction only changes when the app starts again.
+    reloadAppAsync("language").catch((error) => {
+      console.warn("App reload failed, the direction applies on the next start:", error);
+    });
   }, []);
 
   return {

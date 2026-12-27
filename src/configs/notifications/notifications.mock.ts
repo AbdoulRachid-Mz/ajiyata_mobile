@@ -3,7 +3,6 @@ import {
   NotificationData,
   ScheduledNotification,
   ScheduledNotificationInfo,
-  LastNotificationRoute,
 } from "./index";
 import { generateUUID } from "@/utils/uuid";
 
@@ -23,8 +22,8 @@ export class MockNotificationService implements INotificationService {
     return MockNotificationService.instance;
   }
 
-  async initialize(): Promise<void> {
-    console.log("🔕 Notifications désactivées (Expo Go)");
+  async initialize(): Promise<boolean> {
+    return false;
   }
 
   async sendNotification(notification: NotificationData): Promise<void> {
@@ -56,9 +55,7 @@ export class MockNotificationService implements INotificationService {
     }));
   }
 
-  async getLastNotificationRoute(): Promise<LastNotificationRoute | null> {
-    return null;
-  }
+  async clearBadge(): Promise<void> {}
 
   cleanup(): void {
     console.log("🧹 [MOCK] Nettoyage des notifications");

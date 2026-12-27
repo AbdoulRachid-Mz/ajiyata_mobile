@@ -92,7 +92,10 @@ export const ToggleThemeButton: React.FC<ToggleThemeButtonProps> = ({
   // Accessibility label for screen readers
   const getAccessibilityLabel = useCallback(() => {
     const modeLabel = t(`settings.theme_${mode}`, mode);
-    const nextModeLabel = t(`settings.theme_${mode === "light" ? "dark" : "light"}`, mode === "light" ? "dark" : "light");
+    const nextModeLabel = t(
+      `settings.theme_${mode === "light" ? "dark" : "light"}`,
+      mode === "light" ? "dark" : "light"
+    );
     return t("settings.toggle_theme_label", {
       mode: modeLabel,
       nextMode: nextModeLabel,

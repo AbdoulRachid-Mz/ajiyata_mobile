@@ -1,9 +1,51 @@
 import { firestore } from "@/configs/firebase/config";
 import { db } from "@/db";
-import * as schema from "@/db/schema";
+import { accounts, syncOutbox } from "@/db/schema";
+import { getSyncTable, resetPullCursor } from "@/features/sync/firestore.adapter";
+import { runSyncPass } from "@/features/sync/sync-runner";
 import type { SyncEntity } from "@/features/sync/types";
 import { Storage } from "@/lib/storage";
-import { collection, doc, getDocs, query, Timestamp, where, writeBatch } from "firebase/firestore";
+import { eq, inArray } from "drizzle-orm";
+import {
+  collection,
+  doc,
+  getDocsFromServer,
+  limit,
+  query,
+  serverTimestamp,
+  Timestamp,
+  where,
+  writeBatch,
+  type DocumentReference,
+} from "firebase/firestore";
+
+/** Every synced entity, children before parents (safe deletion order). */
+const DATA_ENTITIES: SyncEntity[] = [
+  "attachments",
+  "savingGoalEntries",
+  "transfers",
+  "transactions",
+  "budgets",
+  "savingGoals",
+  "categories",
+  "accounts",
+  "settings",
+];
+
+const COLLECTIONS: Partial<Record<SyncEntity, string>> = {
+  savingGoals: "saving_goals",
+  savingGoalEntries: "saving_goal_entries",
+};
+
+const FIRESTORE_BATCH_SIZE = 400;
+
+export interface SyncIdentity {
+  /** Firebase uid (cloud owner). */
+  uid: string;
+  /** Local user row linked to that uid. */
+  localOwnerId: string;
+  deviceId: string;
+}
 
 const STORAGE_KEY_LAST_BACKUP = "ajiya_last_backup";
 const STORAGE_KEY_LAST_RESTORE = "ajiya_last_restore";
@@ -23,261 +65,140 @@ export class SyncService {
   // ============================================
   // HELPER METHODS
   // ============================================
-  private getTable(entity: SyncEntity) {
-    const tables = {
-      users: schema.users,
-      accounts: schema.accounts,
-      transactions: schema.transactions,
-      categories: schema.categories,
-      budgets: schema.budgets,
-      savingGoals: schema.savingGoals,
-      savingGoalEntries: schema.savingGoalEntries,
-      // No dedicated transfers table: transfers are transactions with type="transfer".
-      transfers: schema.transactions,
-      attachments: schema.attachments,
-      settings: schema.settings,
-    };
-    return tables[entity];
-  }
-
   private getCollectionName(entity: SyncEntity): string {
-    const collections: Record<SyncEntity, string> = {
-      users: "users",
-      accounts: "accounts",
-      transactions: "transactions",
-      categories: "categories",
-      budgets: "budgets",
-      savingGoals: "saving_goals",
-      savingGoalEntries: "saving_goal_entries",
-      transfers: "transfers",
-      attachments: "attachments",
-      settings: "settings",
-    };
-    return collections[entity];
+    return COLLECTIONS[entity] ?? entity;
   }
 
   private prepareForFirestore(data: any): any {
     const result = { ...data };
-    const dateFields = [
-      "createdAt",
-      "updatedAt",
-      "deletedAt",
-      "lastSyncedAt",
-      "date",
-      "startDate",
-      "endDate",
-      "deadline",
-      "lastActiveAt",
-    ];
-
-    for (const field of dateFields) {
-      if (result[field] && result[field] instanceof Date) {
-        result[field] = Timestamp.fromDate(result[field]);
-      }
+    for (const [key, value] of Object.entries(result)) {
+      if (value instanceof Date) result[key] = Timestamp.fromDate(value);
     }
-
     delete result.syncStatus;
     delete result.isSynced;
-    return result;
-  }
-
-  private prepareForSQLite(data: any): any {
-    const result = { ...data };
-    const dateFields = [
-      "createdAt",
-      "updatedAt",
-      "deletedAt",
-      "lastSyncedAt",
-      "date",
-      "startDate",
-      "endDate",
-      "deadline",
-      "lastActiveAt",
-    ];
-
-    for (const field of dateFields) {
-      if (result[field] && result[field].toDate) {
-        result[field] = result[field].toDate();
-      }
-    }
-
     return result;
   }
 
   // ============================================
   // BACKUP TO FIRESTORE
   // ============================================
-  async backupToCloud(
-    userId: string
-  ): Promise<{ success: boolean; message: string; count: number }> {
-    let backedUpCount = 0;
+  /**
+   * Complete copy of the user's data. A sync pass runs first so records edited
+   * on another device are merged instead of being overwritten, and only rows
+   * owned by this user are uploaded (the device may hold several profiles).
+   */
+  async backupToCloud({ uid, localOwnerId, deviceId }: SyncIdentity): Promise<number> {
+    await runSyncPass({ userId: uid, localOwnerId, deviceId });
 
-    try {
-      // Skip 'users' entity for backup - we'll handle user profile separately
-      const entities: SyncEntity[] = [
-        "accounts",
-        "categories",
-        "transactions",
-        "budgets",
-        "savingGoals",
-        "settings",
-      ];
-      let batch = writeBatch(firestore);
-      const batchSize = 500;
-      let currentBatchSize = 0;
+    const owned = await db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(eq(accounts.userId, localOwnerId));
+    const accountIds = owned.map((a) => a.id);
 
-      for (const entity of entities) {
-        const table = this.getTable(entity);
-        if (!table) continue;
+    let batch = writeBatch(firestore);
+    let batchSize = 0;
+    let count = 0;
 
-        // @ts-ignore - Dynamic query
-        const items = await db.select().from(table);
+    for (const entity of DATA_ENTITIES) {
+      const table = getSyncTable(entity);
+      const byUser = entity === "accounts" || entity === "settings" || entity === "transfers";
+      if (!byUser && accountIds.length === 0) continue;
+      const items = (await db
+        .select()
+        .from(table)
+        .where(
+          byUser ? eq(table.userId, localOwnerId) : inArray(table.accountId, accountIds)
+        )) as any[];
 
-        for (const item of items) {
-          // Exclude default categories from being backed up to cloud
-          if (entity === "categories" && (item as any).isDefault) {
-            continue;
-          }
-
-          const itemWithUserId = { ...item, userId };
-          // Idempotent by construction: docs are keyed by local id and
-          // written with merge semantics (Phase K removed the per-row
-          // duplicate-check Firestore queries — N network calls per backup).
-          const collectionName = this.getCollectionName(entity);
-          const docRef = doc(firestore, collectionName, item.id);
-          const firestoreData = this.prepareForFirestore(itemWithUserId);
-          firestoreData.backedUpAt = Timestamp.now();
-
-          batch.set(docRef, firestoreData, { merge: true });
-          currentBatchSize++;
-          backedUpCount++;
-
-          if (currentBatchSize >= batchSize) {
-            await batch.commit();
-            batch = writeBatch(firestore);
-            currentBatchSize = 0;
-          }
+      for (const item of items) {
+        const data = this.prepareForFirestore({ ...item, userId: uid });
+        // A path on this device means nothing elsewhere.
+        if (entity === "attachments") delete data.localUri;
+        data.syncedAt = serverTimestamp();
+        data.backedUpAt = serverTimestamp();
+        batch.set(doc(firestore, this.getCollectionName(entity), item.id), data, { merge: true });
+        batchSize++;
+        count++;
+        if (batchSize >= FIRESTORE_BATCH_SIZE) {
+          await batch.commit();
+          batch = writeBatch(firestore);
+          batchSize = 0;
         }
       }
-
-      if (currentBatchSize > 0) {
-        await batch.commit();
-      }
-
-      await Storage.setItem(STORAGE_KEY_LAST_BACKUP, new Date().toISOString());
-
-      return {
-        success: true,
-        message: `Sauvegarde terminée avec succès (${backedUpCount} éléments)`,
-        count: backedUpCount,
-      };
-    } catch (error) {
-      console.error("Backup error:", error);
-      return {
-        success: false,
-        message: "Erreur lors de la sauvegarde",
-        count: backedUpCount,
-      };
     }
+    if (batchSize > 0) await batch.commit();
+
+    await Storage.setItem(STORAGE_KEY_LAST_BACKUP, new Date().toISOString());
+    return count;
   }
 
   // ============================================
   // RESTORE FROM FIRESTORE (controlled merge import)
   // ============================================
   /**
-   * Merges cloud records into the local db without ever wiping local rows:
-   * each remote record is applied only if it wins the LWW decision against
-   * the local row (see pullAndMerge / decideRemoteAction). Local-only rows
-   * and newer local pending edits are preserved. This replaced the previous
-   * destructive implementation (delete-all + insert) which could lose
-   * offline-created data.
+   * Reads every cloud record again and merges it without ever wiping local
+   * rows: local-only rows and newer local edits are preserved.
    */
-  async restoreFromCloud(
-    userId: string
-  ): Promise<{ success: boolean; message: string; count: number }> {
-    try {
-      const { pullAndMerge } = await import("@/features/sync/firestore.adapter");
-      const merged = await pullAndMerge({ userId, deviceId: "restore-import" });
-
-      await Storage.setItem(STORAGE_KEY_LAST_RESTORE, new Date().toISOString());
-
-      const count = merged.inserted + merged.updated;
-      return {
-        success: true,
-        message: `Restauration terminée avec succès (${count} éléments fusionnés)`,
-        count,
-      };
-    } catch (error) {
-      console.error("Restore error:", error);
-      return {
-        success: false,
-        message: "Erreur lors de la restauration",
-        count: 0,
-      };
+  async restoreFromCloud({ uid, localOwnerId, deviceId }: SyncIdentity): Promise<number> {
+    const { pulled } = await runSyncPass({ userId: uid, localOwnerId, deviceId }, { full: true });
+    if (pulled.failedEntities.length > 0) {
+      throw new Error(`Cloud restore incomplete: ${pulled.failedEntities.join(", ")}`);
     }
+    await Storage.setItem(STORAGE_KEY_LAST_RESTORE, new Date().toISOString());
+    return pulled.inserted + pulled.updated;
   }
 
   // ============================================
   // DELETE DATA METHODS
   // ============================================
-  async deleteLocalData(): Promise<void> {
-    try {
-      const entities: SyncEntity[] = [
-        "accounts",
-        "categories",
-        "transactions",
-        "budgets",
-        "savingGoals",
-        "attachments",
-        "settings",
-      ];
-
-      for (const entity of entities) {
-        const table = this.getTable(entity);
-        if (!table) continue;
-
-        // @ts-ignore - Dynamic delete
-        await db.delete(table);
-      }
-
-      // Also clear sync-related storage
-      await Storage.removeItem(STORAGE_KEY_LAST_BACKUP);
-      await Storage.removeItem(STORAGE_KEY_LAST_RESTORE);
-    } catch (error) {
-      console.error("Error deleting local data:", error);
-      throw error;
+  async deleteLocalData(uid: string | null): Promise<void> {
+    // Queued pushes for wiped rows must not be replayed on other devices.
+    await db.delete(syncOutbox);
+    for (const entity of DATA_ENTITIES) {
+      await db.delete(getSyncTable(entity));
     }
+    // Everything still in the cloud must be readable again on the next sync.
+    if (uid) await resetPullCursor(uid);
+    await Storage.removeItem(STORAGE_KEY_LAST_BACKUP);
+    await Storage.removeItem(STORAGE_KEY_LAST_RESTORE);
   }
 
   async deleteCloudData(userId: string): Promise<void> {
     try {
-      const entities: SyncEntity[] = [
-        "accounts",
-        "categories",
-        "transactions",
-        "budgets",
-        "savingGoals",
-        "attachments",
-        "settings",
-      ];
       let batch = writeBatch(firestore);
       let batchSize = 0;
-      const maxBatchSize = 500;
+      const remove = async (ref: DocumentReference) => {
+        batch.delete(ref);
+        batchSize++;
+        if (batchSize >= FIRESTORE_BATCH_SIZE) {
+          await batch.commit();
+          batch = writeBatch(firestore);
+          batchSize = 0;
+        }
+      };
 
-      for (const entity of entities) {
+      // Cloud backups hold a full copy of the data. A subcollection is not
+      // deleted with its document.
+      const backups = await getDocsFromServer(
+        query(
+          collection(firestore, "users", userId, "restore_points"),
+          where("ownerUid", "==", userId)
+        )
+      );
+      for (const backup of backups.docs) {
+        const chunks = await getDocsFromServer(collection(backup.ref, "chunks"));
+        for (const chunk of chunks.docs) await remove(chunk.ref);
+        await remove(backup.ref);
+      }
+
+      for (const entity of DATA_ENTITIES) {
         const collectionName = this.getCollectionName(entity);
         const q = query(collection(firestore, collectionName), where("userId", "==", userId));
-        const snapshot = await getDocs(q);
+        const snapshot = await getDocsFromServer(q);
 
         for (const docSnapshot of snapshot.docs) {
-          batch.delete(doc(firestore, collectionName, docSnapshot.id));
-          batchSize++;
-
-          if (batchSize >= maxBatchSize) {
-            await batch.commit();
-            batch = writeBatch(firestore);
-            batchSize = 0;
-          }
+          await remove(docSnapshot.ref);
         }
       }
 
@@ -298,11 +219,11 @@ export class SyncService {
   // ============================================
   async hasCloudData(userId: string): Promise<boolean> {
     try {
-      const q = query(collection(firestore, "accounts"), where("userId", "==", userId));
-      const snapshot = await getDocs(q);
+      const q = query(collection(firestore, "accounts"), where("userId", "==", userId), limit(1));
+      const snapshot = await getDocsFromServer(q);
       return !snapshot.empty;
     } catch (error) {
-      console.error("Error checking cloud data:", error);
+      console.warn("Cloud data check unavailable", error);
       return false;
     }
   }

@@ -1,7 +1,7 @@
 // src/utils/filter-utils.ts
 
 import { Transaction } from "@/types";
-import { startOfDay, endOfDay, subDays, subWeeks, subMonths, subYears } from "date-fns";
+import { getDatePresetRange } from "@/features/transactions/filter-defaults";
 import {
   DatePreset,
   SortDirection,
@@ -46,27 +46,7 @@ export const filterTransactions = (
       return txDate >= start && txDate <= end;
     });
   } else if (filters.presetDate && filters.presetDate !== "custom") {
-    const now = new Date();
-    let start: Date;
-    const end: Date = endOfDay(now);
-
-    switch (filters.presetDate) {
-      case "today":
-        start = startOfDay(now);
-        break;
-      case "week":
-        start = startOfDay(subWeeks(now, 1));
-        break;
-      case "month":
-        start = startOfDay(subMonths(now, 1));
-        break;
-      case "year":
-        start = startOfDay(subYears(now, 1));
-        break;
-      default:
-        start = startOfDay(now);
-    }
-
+    const { start, end } = getDatePresetRange(filters.presetDate);
     filtered = filtered.filter((tx) => {
       const txDate = new Date(tx.date);
       return txDate >= start && txDate <= end;
@@ -130,25 +110,6 @@ export const sortTransactions = (
   return sorted;
 };
 
-export const getDatePresetRange = (preset: DatePreset): { start: Date; end: Date } => {
-  const now = new Date();
-  const start = startOfDay(now);
-  const end = endOfDay(now);
-
-  switch (preset) {
-    case "today":
-      return { start: startOfDay(now), end: endOfDay(now) };
-    case "week":
-      return { start: startOfDay(subWeeks(now, 1)), end: endOfDay(now) };
-    case "month":
-      return { start: startOfDay(subMonths(now, 1)), end: endOfDay(now) };
-    case "year":
-      return { start: startOfDay(subYears(now, 1)), end: endOfDay(now) };
-    default:
-      return { start, end };
-  }
-};
-
 export const getFilterSummary = (filters: TransactionFilters): string => {
   const t = i18n.t.bind(i18n);
   const parts: string[] = [];
@@ -168,9 +129,7 @@ export const getFilterSummary = (filters: TransactionFilters): string => {
   }
 
   if (filters.categoryIds && filters.categoryIds.length > 0) {
-    parts.push(
-      `${filters.categoryIds.length} ${t("finance.category")}${filters.categoryIds.length > 1 ? "s" : ""}`
-    );
+    parts.push(t("transactions.summary_categories", { total: filters.categoryIds.length }));
   }
 
   if (filters.presetDate && filters.presetDate !== "custom") {

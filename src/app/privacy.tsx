@@ -1,7 +1,8 @@
 // src/app/privacy.tsx
 
 import React, { useRef } from "react";
-import { backIconName } from "@/lib/rtl";
+import { formatDate } from "@/lib/formatters/date";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import {
   ScrollView,
   NativeSyntheticEvent,
@@ -9,12 +10,9 @@ import {
   TouchableOpacity,
   Linking,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
-import ThemedView from "@/components/ui/view";
 import Card from "@/components/ui/card";
 import Spacer from "@/components/ui/spacer";
 import { useUIStore } from "@/stores/ui-store";
@@ -23,7 +21,6 @@ import { useTranslation } from "react-i18next";
 export default function PrivacyScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const router = useRouter();
   const { setTabBarVisible } = useUIStore();
   const lastScrollY = useRef(0);
 
@@ -44,6 +41,7 @@ export default function PrivacyScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScreenHeader title={t("privacy.title")} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: 120 }}
@@ -51,36 +49,10 @@ export default function PrivacyScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <ThemedView
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            marginBottom: theme.spacing.lg,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: theme.colors.primary + "20",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Ionicons name={backIconName()} size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
-          <ThemedText variant="xl" weight="bold" style={{ marginLeft: theme.spacing.md }}>
-            {t("privacy.title")}
-          </ThemedText>
-        </ThemedView>
-
         {/* Date de mise à jour */}
         <Card style={{ padding: theme.spacing.md, marginBottom: theme.spacing.lg }}>
           <ThemedText variant="sm" color="mutedForeground">
-            {t("privacy.last_updated")} : 1er mars 2026
+            {t("privacy.last_updated")} : {formatDate(new Date(2026, 2, 1), "long")}
           </ThemedText>
         </Card>
 
@@ -145,7 +117,7 @@ export default function PrivacyScreen() {
           </ThemedText>
           <ThemedText style={{ lineHeight: 22 }}>{t("privacy.rights_list")}</ThemedText>
           <Spacer height={theme.spacing.sm} />
-          <TouchableOpacity onPress={handleEmailPress}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleEmailPress}>
             <ThemedText color="primary" weight="semibold">
               {t("privacy.exercise_rights")}
             </ThemedText>
@@ -168,7 +140,7 @@ export default function PrivacyScreen() {
           <ThemedText style={{ lineHeight: 22, marginBottom: theme.spacing.sm }}>
             {t("privacy.contact_desc")}
           </ThemedText>
-          <TouchableOpacity onPress={handleEmailPress}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleEmailPress}>
             <ThemedText color="primary" weight="semibold">
               📧 support@ajiyata.com
             </ThemedText>

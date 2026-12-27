@@ -53,10 +53,7 @@ export const BalanceCard = ({
       <LinearGradient
         // Opaque enough in light mode so white text keeps >= 4.5:1 contrast
         // across the whole gradient (no washed-out translucent end stop).
-        colors={[
-          theme.colors.primary,
-          theme.colors.primary + (isDark ? "E6" : "FF"),
-        ]}
+        colors={[theme.colors.primary, theme.colors.primary + (isDark ? "E6" : "FF")]}
         style={{ padding: theme.spacing.xl }}
       >
         <View

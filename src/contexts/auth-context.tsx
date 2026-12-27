@@ -46,6 +46,7 @@ interface AuthContextType {
   }) => Promise<AuthResponse>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResponse>;
   deleteAccount: () => Promise<AuthResponse>;
+  hasRecentLogin: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -364,6 +365,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     updateProfile,
     changePassword,
     deleteAccount,
+    hasRecentLogin: () => authService.hasRecentLogin(),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -22,6 +22,8 @@ export interface ScheduledNotification extends NotificationData {
     date?: Date;
     hour?: number;
     minute?: number;
+    /** 0 = Sunday. With `hour`: repeats weekly instead of daily. */
+    weekday?: number;
   };
 }
 
@@ -30,21 +32,18 @@ export interface ScheduledNotificationInfo {
   data?: Record<string, unknown>;
 }
 
-export interface LastNotificationRoute {
-  route: string;
-  params?: Record<string, string>;
-}
-
 // Interface du service
 export interface INotificationService {
-  initialize(): Promise<void>;
+  /** Resolves to whether notifications may be displayed (permission granted). */
+  initialize(): Promise<boolean>;
   sendNotification(notification: NotificationData): Promise<void>;
+  /** Resolves to the identifier, or an empty string when scheduling failed. */
   scheduleNotification(notification: ScheduledNotification): Promise<string>;
   cancelNotification(identifier: string): Promise<void>;
   cancelAllNotifications(): Promise<void>;
   getAllScheduledNotifications(): Promise<ScheduledNotificationInfo[]>;
-  /** Route stored in the notification that launched the app (cold start), if any. */
-  getLastNotificationRoute(): Promise<LastNotificationRoute | null>;
+  /** Resets the app icon badge once the user is back in the app. */
+  clearBadge(): Promise<void>;
   cleanup(): void;
 }
 

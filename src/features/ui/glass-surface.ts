@@ -13,6 +13,8 @@ export interface GlassSurfaceTokens {
   tintColor: string;
   /** Minimum opacity of the background fill in this mode. */
   backgroundOpacity: number;
+  /** Light caught by the top edge, which reads as glass without any blur. */
+  highlightColor: string;
   /** Whether the native liquid-glass effect can be used. */
   useNativeGlass: boolean;
 }
@@ -20,18 +22,32 @@ export interface GlassSurfaceTokens {
 export interface GlassSurfaceOptions {
   reduceTransparency?: boolean;
   nativeGlassAvailable?: boolean;
+  /** The platform blurs what is behind the surface, so it can be see-through. */
+  blurAvailable?: boolean;
 }
 
 export function resolveGlassSurface(
   mode: GlassMode,
   options: GlassSurfaceOptions = {}
 ): GlassSurfaceTokens {
-  const { reduceTransparency = false, nativeGlassAvailable = false } = options;
+  const {
+    reduceTransparency = false,
+    nativeGlassAvailable = false,
+    blurAvailable = false,
+  } = options;
   const isLight = mode === "light";
 
   // Light mode needs a much more opaque surface: white cards over a light
   // page otherwise wash out and look blurry. Dark mode can be more translucent.
-  const backgroundOpacity = reduceTransparency ? 1 : isLight ? 0.97 : 0.9;
+  const backgroundOpacity = reduceTransparency
+    ? 1
+    : blurAvailable
+      ? isLight
+        ? 0.72
+        : 0.62
+      : isLight
+        ? 0.97
+        : 0.9;
   const backgroundColor = isLight
     ? `rgba(255, 255, 255, ${backgroundOpacity})`
     : `rgba(15, 23, 42, ${backgroundOpacity})`;
@@ -43,6 +59,7 @@ export function resolveGlassSurface(
     backgroundColor,
     borderColor,
     tintColor,
+    highlightColor: isLight ? "rgba(255, 255, 255, 0.9)" : "rgba(248, 250, 252, 0.14)",
     backgroundOpacity,
     useNativeGlass: nativeGlassAvailable && !reduceTransparency,
   };

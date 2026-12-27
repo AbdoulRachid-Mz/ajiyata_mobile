@@ -4,4 +4,8 @@
   <string name="ajiya_widget_summary_description">Ma\'aunin asusun da aka zaɓa da jimillar dukiya. Ana ɓoye kuɗin har sai an kunna shi a Saituna → Sirri.</string>
   <string name="ajiya_widget_budget_label">Ajiya Ta · Babban kasafin kuɗi</string>
   <string name="ajiya_widget_budget_description">Kasafin kuɗin da ake amfani da shi sosai tare da ci gabansa. Ana ɓoye kuɗin har sai an kunna shi a Saituna → Sirri.</string>
+  <string name="ajiya_widget_goal_label">Ajiya Ta · Burin ajiya</string>
+  <string name="ajiya_widget_goal_description">Burin ajiya da ya fi kusa da cikawa. Ana ɓoye kuɗin har sai an kunna shi a Saituna → Sirri.</string>
+  <string name="ajiya_widget_actions_label">Ajiya Ta · Ayyuka masu sauri</string>
+  <string name="ajiya_widget_actions_description">Rubuta kashewa, kuɗin shiga ko canja wuri, ko ɗauki hoton rasit da taɓawa ɗaya.</string>
 </resources>

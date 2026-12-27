@@ -149,6 +149,7 @@ export function TimePicker({ visible, value, onConfirm, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity
+        accessibilityRole="button"
         style={styles.backdrop}
         activeOpacity={1}
         onPress={onClose}

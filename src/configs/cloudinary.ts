@@ -1,9 +1,12 @@
+// Only EXPO_PUBLIC_ variables reach the app bundle. The Cloudinary API key and
+// secret must never be referenced here: uploads use an unsigned preset.
 export const CLOUDINARY_CONFIG = {
-  cloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
-  uploadPreset: process.env.CLOUDINARY_UPLOAD_PRESET || "",
-  apiKey: process.env.CLOUDINARY_API_KEY || "",
-  apiSecret: process.env.CLOUDINARY_API_SECRET || "",
+  cloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || "",
+  uploadPreset: process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "",
 };
+
+export const isCloudinaryConfigured = () =>
+  !!CLOUDINARY_CONFIG.cloudName && !!CLOUDINARY_CONFIG.uploadPreset;
 
 export const getCloudinaryUploadUrl = () => {
   return `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`;

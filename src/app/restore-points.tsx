@@ -1,4 +1,6 @@
+import { Chip } from "@/components/ui/chip";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { formatDate as formatLocalizedDate } from "@/lib/formatters/date";
 import { ActivityIndicator, Alert, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -38,7 +40,7 @@ function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString();
+  return formatLocalizedDate(date, "dateTime");
 }
 
 function formatBytes(value: number | null | undefined): string {
@@ -482,9 +484,8 @@ export default function RestorePointsScreen() {
               </ThemedText>
             </TouchableOpacity>
           ) : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View style={{ gap: 8 }}>
             <Button
-              size="sm"
               loading={busyKey === "create-local"}
               disabled={!!busyKey}
               onPress={() => void handleCreateLocal()}
@@ -492,8 +493,7 @@ export default function RestorePointsScreen() {
               {t("restore_points.create_local")}
             </Button>
             <Button
-              size="sm"
-              variant="secondary"
+              variant="outline"
               loading={busyKey === "create-cloud"}
               disabled={!!busyKey}
               onPress={handleCreateCloud}
@@ -501,7 +501,6 @@ export default function RestorePointsScreen() {
               {t("restore_points.create_cloud")}
             </Button>
             <Button
-              size="sm"
               variant="outline"
               loading={busyKey === "import-file"}
               disabled={!!busyKey}
@@ -550,29 +549,13 @@ export default function RestorePointsScreen() {
             ).map(([value, label]) => {
               const selected = autoConfig.frequency === value;
               return (
-                <TouchableOpacity
+                <Chip
                   key={value}
-                  accessibilityRole="radio"
-                  accessibilityState={{
-                    selected,
-                    disabled: !autoConfig.enabled || autoLoading || autoRunning,
-                  }}
-                  onPress={() => void setAutoFrequency(value as AutoRestoreFrequency)}
+                  label={label}
+                  selected={selected}
                   disabled={!autoConfig.enabled || autoLoading || autoRunning}
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                    borderRadius: theme.borderRadius.full,
-                    borderWidth: 1,
-                    borderColor: selected ? theme.colors.primary : theme.colors.border,
-                    backgroundColor: selected ? theme.colors.accent : theme.colors.card,
-                    opacity: !autoConfig.enabled ? 0.6 : 1,
-                  }}
-                >
-                  <ThemedText variant="xs" weight={selected ? "semibold" : "normal"}>
-                    {label}
-                  </ThemedText>
-                </TouchableOpacity>
+                  onPress={() => void setAutoFrequency(value as AutoRestoreFrequency)}
+                />
               );
             })}
           </View>

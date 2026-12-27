@@ -62,7 +62,15 @@
     "contact_support": "Gaza ciyaŋ se",
     "today": "Hõ",
     "total": "Kulu",
-    "clear": "Fay"
+    "clear": "Fay",
+    "ok": "OK",
+    "share": "Partager",
+    "copy": "Copier",
+    "increase": "Augmenter",
+    "decrease": "Diminuer",
+    "color_number": "Couleur {{number}}",
+    "icon_number": "Icône {{number}}",
+    "backspace": "Effacer le dernier chiffre"
   },
   "notifications": {
     "title": "Alhabar-izey",
@@ -88,7 +96,7 @@
     },
     "goal_achieved": {
       "title": "🎉 Ndaare anniya to!",
-      "body": "Fo-da-goy! Ni to ni anniya wo se: \"{{goalTitle}}\" da {{amount}} FCFA."
+      "body": "Fo-da-goy! Ni to ni anniya wo se: \"{{goalTitle}}\" da {{amount}}."
     },
     "daily_reminder": {
       "title": "💰 Ajiya Ta - Zaari Gun-da-gun",
@@ -123,7 +131,7 @@
     "sync_label": "Hinkikoy daabandi",
     "sync_desc": "Alhabar-izey ndaare daabandi boori ra",
     "tips_label": "Nooru saawa-izey",
-    "tips_desc": "Saawa-izey ka nooru ganay alheri ra",
+    "tips_desc": "Quelques recommandations par semaine, adaptées à vos budgets et objectifs",
     "test_button": "Shii alhabar-izey",
     "sound_title": "Bayrandiyan jinde",
     "variants": {
@@ -135,6 +143,18 @@
         "variant_2": {
           "title": "📊 Ni zaari hoto",
           "body": "Daƙiƙa kaɗan sun isa ni nooru sabunta so."
+        },
+        "variant_3": {
+          "title": "🧾 Une dépense à noter ?",
+          "body": "Ajoutez-la maintenant, vous n'aurez plus à y penser."
+        },
+        "variant_4": {
+          "title": "☀️ Où en est votre argent ?",
+          "body": "Un coup d'œil à vos comptes et la journée commence sereinement."
+        },
+        "variant_5": {
+          "title": "✅ Une minute pour vos comptes",
+          "body": "La régularité fait la différence : notez, vérifiez, c'est fini."
         }
       },
       "savings_daily": {
@@ -145,6 +165,14 @@
         "variant_2": {
           "title": "🌱 Mataki kayna ni ndaare se",
           "body": "Hala kayna no, ni ndaare anniyey maan ka ban."
+        },
+        "variant_3": {
+          "title": "🎯 Vos projets avancent",
+          "body": "Pouvez-vous mettre un peu de côté aujourd'hui ?"
+        },
+        "variant_4": {
+          "title": "🪙 Pièce après pièce",
+          "body": "Un versement régulier compte plus qu'un gros versement rare."
         }
       },
       "budget_alert": {
@@ -183,13 +211,13 @@
     "categories_title": "Alhabar rukuni",
     "frequency_title": "Aikawa iyakey",
     "quiet_hours": "Shiru wakati",
-    "quiet_hours_desc": "Babu alhabar wakati wo ra.",
+    "quiet_hours_desc": "Les notifications attendent la fin de cette plage.",
     "quiet_start": "Farko",
     "quiet_end": "Ƙarshe",
     "max_per_day": "Zaari mafi yawa",
     "max_per_week": "Zaari hebu mafi yawa",
     "min_interval": "Tazara kayna (miniti)",
-    "recent_activity": "Tsallake idan porogaram goy tun (miniti)",
+    "recent_activity": "Attendre après la dernière utilisation (minutes)",
     "per_day_short": "zaari",
     "per_week_short": "hebu",
     "minutes_short": "miniti",
@@ -198,7 +226,55 @@
     "policy_saved": "An adana alhabar zaɓi",
     "policy_note": "Zaari pongandey maan ka fatta shiru wakati ra.",
     "goal_alerts_label": "Ndaare anniya to",
-    "goal_alerts_desc": "Alhabar idan ni ndaare anniya to"
+    "goal_alerts_desc": "Alhabar idan ni ndaare anniya to",
+    "tips": {
+      "title_1": "💡 Le conseil du jour",
+      "title_2": "🌱 Une idée pour votre argent",
+      "title_3": "🧭 Petit geste, grand effet",
+      "title_4": "✨ Le saviez-vous ?",
+      "fifty_thirty_twenty": "Un repère simple : 50 % pour les besoins, 30 % pour les envies, 20 % pour l'épargne. Où en êtes-vous ?",
+      "pay_yourself_first": "Épargnez dès que l'argent arrive, avant les dépenses. Ce qui est mis de côté tôt n'est pas dépensé.",
+      "small_expenses": "Les petites dépenses répétées pèsent lourd en fin de mois. Jetez un œil à celles de la semaine.",
+      "emergency_fund": "Un fonds d'urgence de trois mois de dépenses protège des imprévus. Commencez par une semaine.",
+      "wait_a_day": "Envie d'un achat non prévu ? Attendez 24 heures : s'il compte encore demain, il le mérite.",
+      "weekly_review": "Cinq minutes par semaine sur vos statistiques suffisent pour repérer ce qui dérape.",
+      "scan_receipts": "Scannez vos reçus dès l'achat : la dépense est notée et le justificatif reste à portée de main.",
+      "subscriptions": "Abonnements, forfaits, cotisations : lequel n'avez-vous pas utilisé ce mois-ci ?",
+      "shopping_list": "Une liste et un montant maximum avant le marché, et le budget courses tient mieux.",
+      "separate_accounts": "Séparez l'argent du quotidien, de l'activité et de l'épargne : chaque compte devient plus clair.",
+      "round_up": "Arrondissez vos dépenses au montant supérieur et mettez la différence de côté.",
+      "backup": "Changement de téléphone en vue ? Créez un point de restauration pour ne rien perdre."
+    },
+    "insights": {
+      "budget_watch": {
+        "title": "👀 {{categoryName}} : gardez un œil dessus",
+        "body": "{{percentage}} % du budget est déjà utilisé. Un petit ajustement maintenant évite le dépassement."
+      },
+      "goal_deadline": {
+        "title": "⏳ « {{goalTitle}} » approche de l'échéance",
+        "body": "Vous êtes à {{percentage}} %. Ajoutez un versement ou décalez la date en toute tranquillité."
+      },
+      "goal_close": {
+        "title": "🎯 « {{goalTitle}} » avance bien",
+        "body": "Déjà {{percentage}} % ! Un versement de plus vous rapproche de l'arrivée."
+      },
+      "top_category": {
+        "title": "🔍 {{categoryName}} en tête ce mois-ci",
+        "body": "Cette catégorie représente {{percentage}} % de vos dépenses. Est-ce ce que vous vouliez ?"
+      },
+      "record_expenses": {
+        "title": "📝 Rien noté depuis quelques jours ?",
+        "body": "Ajoutez vos dernières dépenses tant qu'elles sont fraîches : une minute suffit."
+      },
+      "first_budget": {
+        "title": "📊 Et si vous fixiez un budget ?",
+        "body": "Choisissez une catégorie et une limite : nous vous préviendrons avant de la dépasser."
+      },
+      "first_goal": {
+        "title": "🎯 Un projet en tête ?",
+        "body": "Créez un objectif d'épargne et avancez pas à pas, à votre rythme."
+      }
+    }
   },
   "onboarding": {
     "welcome": {
@@ -429,7 +505,14 @@
     "skip": "Daaru",
     "continue_offline": "Goy ba asusu",
     "guest_account_name": "N'walat",
-    "local_init_failed": "Man'a sintin ni gida goy boori."
+    "local_init_failed": "Man'a sintin ni gida goy boori.",
+    "biometric_prompts": {
+      "unlock": "Déverrouiller Ajiya Ta",
+      "enable": "Autoriser la biométrie pour Ajiya Ta",
+      "use_pin": "Utiliser le code PIN"
+    },
+    "show_password": "Afficher le mot de passe",
+    "hide_password": "Masquer le mot de passe"
   },
   "app_lock": {
     "title": "Porogaram daabandi",
@@ -587,20 +670,21 @@
     "no_results": "Hay-ka-fay kulu mana duwandi",
     "no_results_description": "Hay-ka-fay kulu si saawa da \"{{query}}\"",
     "create_first_description": "Te ni hay-ka-fay jina wo ka ni fureeyey ganay boori ra.",
-    "duplicate_success": "Hay-ka-fay kangandi da alheri",
+    "duplicate_success": "Budget reconduit : {{period}}",
     "suggestions": "Saawa-izey hay-ka-fayeey se",
     "budget": "hay-ka-fay",
     "edit_success": "Hay-ka-fay tajefandi da alheri",
     "create_success_multiple": "Hay-ka-fay {{count}} teeyan ban da alheri",
     "create_count": "Hay-ka-fay adadu kaŋ ga teendi",
-    "create_count_info": "Hay-ka-fay {{count}} kaŋ fayandi zaari {{days}} da cere game ra",
+    "create_count_info": "{{count}} budgets à la suite, à partir de la période en cours",
     "single_budget": "Hay-ka-fay folloŋ",
     "duplicate_title": "Hay-ka-fay go no panda",
     "duplicate_message": "Hay-ka-fay goy-ante go da no panda fu wo se wakati wo ra. Ni daaci ni ga baa ka te tana?",
     "duplicate_edit_message": "Hay-ka-fay goy-ante tana go da no fu wo se wakati wo ra. Ni daaci ni ga baa ka barmay wo?",
     "create_anyway": "Te d'a mo kul",
     "update_anyway": "Tajandi d'a mo kul",
-    "period_type": "Wakati dumi"
+    "period_type": "Wakati dumi",
+    "over_by": "Dépassement"
   },
   "goals": {
     "title": "Ndaare anniyey",
@@ -636,7 +720,9 @@
     "edit_success": "Buru kɔ kaŋa siima",
     "target_label": "Amar gaabandiyan",
     "title_label": "Buru maaš",
-    "title_placeholder": "Duba: har moto"
+    "title_placeholder": "Duba: har moto",
+    "deadline_optional": "Date limite (facultatif)",
+    "no_deadline": "Aucune date limite"
   },
   "settings": {
     "title": "Seeti",
@@ -705,7 +791,7 @@
     "delete_description": "Gonda da juwal ni alhabarey nda ni asusu",
     "delete_local_desc": "Kaa alhabarey ka go jiin'a wo ra",
     "delete_cloud_desc": "Kaa alhabarey ka gaabandi interneti ra",
-    "delete_account_desc": "Kattaw da kaa ni gonda-yan wo",
+    "delete_account_desc": "Supprimer définitivement votre compte et vos données Cloud",
     "permission_denied": "Noi fondo alhabar-izey se ni jiin'a seeti ra.",
     "financial_accounts": "Nawfu ayyaŋay",
     "display_preferences": "Ton",
@@ -724,7 +810,10 @@
     "active_account": "Kontu goykoy",
     "switch_account": "Kontu barmay",
     "notification_policy": "Alhabar zaɓi",
-    "notification_policy_desc": "Rukuni, adadi, shiru wakati da hana yawan aikawa."
+    "notification_policy_desc": "Rukuni, adadi, shiru wakati da hana yawan aikawa.",
+    "user_not_identified": "Utilisateur non identifié.",
+    "profile_update_failed": "Impossible de mettre à jour le profil.",
+    "delete_account_sign_in_again": "Par sécurité, déconnectez-vous puis reconnectez-vous avant de supprimer votre compte. Rien n'a été supprimé."
   },
   "transactions": {
     "delete_title": "Kaa goy-ize wo",
@@ -774,7 +863,9 @@
     "note": "Hantum",
     "save_expense": "Nooru fatta jisi",
     "save_income": "Nooru furo jisi",
-    "title_label": "Maa"
+    "title_label": "Maa",
+    "summary_all": "Toutes les transactions",
+    "summary_categories": "Catégories : {{total}}"
   },
   "receipt_scanner": {
     "title": "Gun rasiti",
@@ -813,7 +904,14 @@
     "qr_detected": "QR Kodu dii",
     "qr_detected_title": "QR Kodu dii",
     "qr_hint": "QR kodoo daŋ kwaaroo ra kaŋ a m'a neesi.",
-    "qr_title": "QR Banayan / Risii"
+    "qr_title": "QR Banayan / Risii",
+    "frame_hint": "Cadrez le reçu entier, bien à plat et éclairé.",
+    "torch": "Lampe torche",
+    "scan_again": "Scanner à nouveau",
+    "receipt_image": "Photo du reçu",
+    "other_amounts": "Autres montants lus sur le reçu",
+    "currency_mismatch": "Le reçu est en {{receiptCurrency}} et votre compte en {{accountCurrency}}. Convertissez le montant avant d'enregistrer.",
+    "image_not_saved": "Transaction enregistrée, mais sans la photo du reçu."
   },
   "image_viewer": {
     "download": "Zumbu-nda",
@@ -830,7 +928,7 @@
     "title": "Sutura shene",
     "last_updated": "Tajefandi koraa",
     "legal_framework": "Asariya Fondoo & Sintin",
-    "intro": "Ajiya Ta (\"iri\", \"iri-nga\") go gaabandi ka sutura ni goy-coyey sutura-izey. Shene wo kayandi ka saawa da **Asariya N° 2017-28 hanki 3 Moolo 2017** kaŋ ga saba da boro-nga alhabarey gaabandi Niger Kwara ra da **CEDEAO Asariya N° A/SA.1/01/10**.",
+    "intro": "Ajiya Ta (\"iri\", \"iri-nga\") go gaabandi ka sutura ni goy-coyey sutura-izey. Shene wo kayandi ka saawa da Asariya N° 2017-28 hanki 3 Moolo 2017 kaŋ ga saba da boro-nga alhabarey gaabandi Niger Kwara ra da CEDEAO Asariya N° A/SA.1/01/10.",
     "consent": "Da ni goy da Ajiya Ta, ni yarda da alhabarey margayan da goy-yan mate kaŋ cina ne banda ra.",
     "data_collected": "Alhabarey kaŋ margandi",
     "identification": "Boro-bayandikayey",
@@ -845,17 +943,17 @@
     "biometric_note": "Ni kambe-kabe / moy-cee alhabarey ga goyandi ni wayyo nga-boro soolu-ra, iri si du ey abada.",
     "your_rights": "Ni Alhaki-izey",
     "rights_intro": "Ka saawa da Niger da CEDEAO asariyey, ni gond'a alhakookey woey:",
-    "rights_list": "• **Hurutu alhaki:** Du kaagandi kaŋ ni alhabarey go goy ra.\n• **Hanandi alhaki:** Ceeci ka barmay alhabarey kaŋ si saawa.\n• **Kaa alhaki:** Ñaarandi ka kaa ni alhabarey hal abada.\n• **Gangi alhaki:** Kaa ni gonda-yan alhabar goy-yan se sababu boori ra.",
+    "rights_list": "• Hurutu alhaki: Du kaagandi kaŋ ni alhabarey go goy ra.\n• Hanandi alhaki: Ceeci ka barmay alhabarey kaŋ si saawa.\n• Kaa alhaki: Ñaarandi ka kaa ni alhabarey hal abada.\n• Gangi alhaki: Kaa ni gonda-yan alhabar goy-yan se sababu boori ra.",
     "exercise_rights": "Goy da ni alhakookey: support@ajiyata.com",
     "regulatory_authority": "Asariya-Juwal Juwa-coy",
-    "regulatory_desc": "Da falgandi go no kaŋ mana ban iri do, ni gond'a alhaki ka koy **Haute Autorité de Protection des Données (HAPDP)** Niger kwara ra.",
+    "regulatory_desc": "Da falgandi go no kaŋ mana ban iri do, ni gond'a alhaki ka koy Haute Autorité de Protection des Données (HAPDP) Niger kwara ra.",
     "contact_desc": "Hãyan kulu se shene wo ga:"
   },
   "terms": {
     "title": "Goy-yan alhabarey",
     "last_updated": "Tajefandi koraa",
     "object": "1. Masaala da Yarda-yan",
-    "object_text": "Goy-yan Alhabarey woey (CGU) ga juwal hurutu da goy-yan porogaram wo ga **Ajiya Ta**.",
+    "object_text": "Goy-yan Alhabarey woey (CGU) ga juwal hurutu da goy-yan porogaram wo ga Ajiya Ta.",
     "acceptance": "Porogaram wo goy-yan ga kaagandi kaŋ goy-coy yarda da shene woey kul zaa sintin ga.",
     "service_nature": "2. Goy-wo Dumi",
     "service_nature_desc": "Ajiya Ta ni nooru da hay-ka-fay juwal jinay-ize no. Porogaram wo ga naŋ ni ma nooru dirawey hani, ka ganay hay-ka-fayey da juwal asusuey.",
@@ -865,8 +963,8 @@
     "liability": "4. Zanka-zaa Iyaka",
     "liability_text": "Ajiya Ta ga no cew-yaney da alhabarey bayandikay se. Iri si zanka zaa da goy-coy dam-fato go, alhabar-diga jiin'a hallagay ra, wala goy-kayandi zaari-ize ra.",
     "applicable_law": "5. Asariya Kaŋ Ga Goy da Tana-fay",
-    "law_text": "CGU woey go **Niger Kwara Asariya** ra.",
-    "jurisdiction": "Tana-fay kulu kaŋ mana ban alheri ra ga koy **Niamey Ciya-fuey** do.",
+    "law_text": "CGU woey go Niger Kwara Asariya ra.",
+    "jurisdiction": "Tana-fay kulu kaŋ mana ban alheri ra ga koy Niamey Ciya-fuey do.",
     "contact_desc": "Asariya hãyan wala falgandi se :",
     "service_desc": "Ajiya Ta goy-di ni borey gaabandiyan har-am nda kar guusu. App ga ni damma har nda gaabandi, hay-ka-fay tubu, nda asusu jirbay."
   },
@@ -933,7 +1031,22 @@
     "offline": "Interneti-jaŋay",
     "syncing": "Hinkikoy go... ",
     "pending": "Batu-ra",
-    "synced": "Hinkikoy ban"
+    "synced": "Hinkikoy ban",
+    "busy": "Une synchronisation est déjà en cours.",
+    "login_required": "Connectez-vous pour synchroniser vos données.",
+    "unreachable": "Le serveur est injoignable. Vos données restent enregistrées sur cet appareil.",
+    "backup_success": "Sauvegarde terminée : {{count}} éléments envoyés.",
+    "backup_error": "La sauvegarde a échoué. Réessayez dans un instant.",
+    "restore_success": "Restauration terminée : {{count}} éléments récupérés.",
+    "restore_error": "La restauration a échoué. Vos données locales n'ont pas été effacées.",
+    "delete_local_success": "Les données de cet appareil ont été supprimées.",
+    "delete_local_error": "Impossible de supprimer les données de cet appareil.",
+    "delete_cloud_success": "Les données du cloud ont été supprimées.",
+    "delete_cloud_error": "Impossible de supprimer les données du cloud.",
+    "failed": "À réessayer",
+    "disabled": "Synchro désactivée",
+    "local_only": "Sur cet appareil",
+    "tap_to_sync": "Touchez pour synchroniser"
   },
   "budget_card": {
     "daily": "Zaari kul",
@@ -959,7 +1072,9 @@
   },
   "transaction_item": {
     "validate": "Kalbata",
-    "category": "Fu-ize"
+    "category": "Fu-ize",
+    "client": "Client / Fournisseur",
+    "paid_by": "Payé par"
   },
   "export": {
     "title": "Fita-nda alhabarey",
@@ -1014,7 +1129,9 @@
     "share_action": "Žemna"
   },
   "calculator": {
-    "title": "Cew-jinay"
+    "title": "Cew-jinay",
+    "recent_history": "Historique récent",
+    "no_history": "Aucun calcul récent"
   },
   "currency_converter": {
     "title": "Musanya",
@@ -1029,7 +1146,8 @@
     "rates_updated": "Labu banfan: {{date}}",
     "retry": "Maji",
     "offline_no_cache": "Si internet, nawfu si tun.",
-    "api_unavailable": "Nawfu maalay si tiiri."
+    "api_unavailable": "Nawfu maalay si tiiri.",
+    "swap": "Inverser les devises"
   },
   "attachments": {
     "pick_error": "Si hirr kɔ gaabandi.",
@@ -1108,12 +1226,14 @@
     "activity": "Maaley waati kulu",
     "top_categories": "Tubey beene",
     "recent": "Maaley woona",
-    "transfers_separate": "Labu & kaŋ (si ga tiiri)",
+    "transfers_separate": "Transferts et épargne (à part)",
     "empty": "Baaru si waati din",
     "custom_start": "Hari",
     "custom_end": "Ban",
     "apply": "Zaari",
-    "no_currency_mix": "Nawfu foolo si ga wumba."
+    "no_currency_mix": "Nawfu foolo si ga wumba.",
+    "no_category": "Sans catégorie",
+    "other_categories": "Autres catégories"
   },
   "wallet": {
     "swipe_hint": "Gumba gaaba foolo ayyaŋ",
@@ -1183,7 +1303,13 @@
     "status_completed": "A ben",
     "status_cancelled": "A kaa",
     "empty": "Barmay kul si bara",
-    "new": "Barmay taji"
+    "new": "Barmay taji",
+    "fee_title": "Frais de transfert ({{from}} → {{to}})",
+    "fee_refund_title": "Remboursement des frais de transfert",
+    "fee_source": "Source",
+    "fee_destination": "Destinataire",
+    "fee_paid_by": "Frais payés par « {{name}} »",
+    "deleted_account": "Compte supprimé"
   },
   "app_management": {
     "access_denied_desc": "Amiḍan nnek ur yettwasireg ara ad ikcem ɣer tmanit.",
@@ -1676,5 +1802,67 @@
       ],
       "tip": "Alhaali kaŋ hanse boryo ga appoo tee war boŋ wane."
     }
+  },
+  "app": {
+    "tagline": "Gérez vos finances et budgets en toute simplicité",
+    "database_loading": "Préparation de vos données…",
+    "database_error": "Impossible d'ouvrir vos données",
+    "database_error_hint": "Fermez puis rouvrez l'application. Ne la désinstallez pas : les données non synchronisées seraient perdues."
+  },
+  "validation": {
+    "amount_positive": "Saisissez un montant supérieur à zéro.",
+    "too_short": "Texte trop court (2 caractères minimum).",
+    "too_long": "Texte trop long.",
+    "category_required": "Choisissez une catégorie.",
+    "count_required": "Indiquez au moins 1."
+  },
+  "insights": {
+    "week_title": "Résumé de la semaine",
+    "week_body": "Transactions : {{total}} · Dépenses : {{expense}}",
+    "spike_title": "Grosse dépense détectée",
+    "pattern_title": "Dépenses en hausse : {{category}}",
+    "pattern_body": "Moyenne récente {{recent}}, contre {{average}} d'habitude (+{{percentage}} %)",
+    "categorize_title": "Catégorisation automatique",
+    "categorize_body": "Transactions pouvant être classées : {{total}}",
+    "month_title": "Résumé du mois",
+    "month_body": "Revenus : {{income}} · Dépenses : {{expense}} · Solde : {{balance}}",
+    "details": "Voir les détails",
+    "title_match": "« {{title}} » correspond à « {{category}} »",
+    "budget_month_reason": "Dépenses récentes : {{total}} ({{amount}} en 3 mois)",
+    "budget_week_reason": "Transactions sur 3 mois : {{total}} ({{amount}} par semaine)",
+    "emergency_title": "Fonds d'urgence",
+    "emergency_reason": "Trois mois de dépenses ({{amount}} par mois)",
+    "category_goal_title": "Épargne - {{category}}",
+    "holiday_title": "Vacances",
+    "holiday_reason": "D'après vos dépenses de loisirs ({{amount}} par mois)"
+  },
+  "currencies": {
+    "XOF": "Franc CFA (BCEAO)",
+    "XAF": "Franc CFA (BEAC)",
+    "USD": "Dollar américain",
+    "EUR": "Euro",
+    "GBP": "Livre sterling",
+    "NGN": "Naira nigérian",
+    "GHS": "Cedi ghanéen",
+    "MAD": "Dirham marocain",
+    "DZD": "Dinar algérien",
+    "TND": "Dinar tunisien",
+    "KES": "Shilling kényan",
+    "ZAR": "Rand sud-africain",
+    "EGP": "Livre égyptienne",
+    "ETB": "Birr éthiopien",
+    "RWF": "Franc rwandais",
+    "UGX": "Shilling ougandais",
+    "TZS": "Shilling tanzanien",
+    "MXN": "Peso mexicain",
+    "BRL": "Réal brésilien",
+    "INR": "Roupie indienne",
+    "CNY": "Yuan chinois",
+    "JPY": "Yen japonais",
+    "AED": "Dirham des Émirats",
+    "SAR": "Riyal saoudien",
+    "CAD": "Dollar canadien",
+    "AUD": "Dollar australien",
+    "CHF": "Franc suisse"
   }
 }

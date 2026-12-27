@@ -1,4 +1,5 @@
 import { auth, firestore } from "@/configs/firebase/config";
+import i18n from "@/configs/i18n";
 import { Storage } from "@/lib/storage";
 import {
   createUserWithEmailAndPassword,
@@ -181,7 +182,7 @@ export class FirebaseAuthService {
     try {
       return {
         success: false,
-        error: "La connexion Google n'est pas encore configurée pour l'application mobile.",
+        error: i18n.t("auth.errors.google_signin_failed"),
         code: "auth/unsupported-operation",
       };
     } catch (error: any) {
@@ -248,7 +249,7 @@ export class FirebaseAuthService {
       if (!user) {
         return {
           success: false,
-          error: "Utilisateur non connecté.",
+          error: i18n.t("settings.user_not_identified"),
         };
       }
 
@@ -288,7 +289,7 @@ export class FirebaseAuthService {
       if (!user || !user.email) {
         return {
           success: false,
-          error: "Utilisateur non connecté.",
+          error: i18n.t("settings.user_not_identified"),
         };
       }
 
@@ -321,7 +322,7 @@ export class FirebaseAuthService {
       if (!user) {
         return {
           success: false,
-          error: "Utilisateur non connecté.",
+          error: i18n.t("settings.user_not_identified"),
         };
       }
 
@@ -354,21 +355,19 @@ export class FirebaseAuthService {
    * Récupérer le message d'erreur approprié
    */
   private getErrorMessage(code: string): string {
-    const errors: { [key: string]: string } = {
-      "auth/email-already-in-use": "Cette adresse email est déjà utilisée.",
-      "auth/invalid-email": "Adresse email invalide.",
-      "auth/user-disabled": "Ce compte a été désactivé.",
-      "auth/user-not-found": "Aucun compte associé à cette adresse email.",
-      "auth/wrong-password": "Mot de passe incorrect.",
-      "auth/too-many-requests": "Trop de tentatives. Veuillez réessayer plus tard.",
-      "auth/operation-not-allowed": "Cette opération n'est pas autorisée.",
-      "auth/weak-password": "Le mot de passe doit contenir au moins 6 caractères.",
-      "auth/network-request-failed": "Erreur réseau. Vérifiez votre connexion.",
-      "auth/requires-recent-login": "Veuillez vous reconnecter pour effectuer cette action.",
-      // 'auth/email-not-verified': 'Veuillez vérifier votre adresse email avant de vous connecter.', // Plus utilisé
+    const keys: Record<string, string> = {
+      "auth/email-already-in-use": "email_already_in_use",
+      "auth/invalid-email": "invalid_email",
+      "auth/user-disabled": "user_disabled",
+      "auth/user-not-found": "user_not_found",
+      "auth/wrong-password": "wrong_password",
+      "auth/too-many-requests": "too_many_requests",
+      "auth/operation-not-allowed": "operation_not_allowed",
+      "auth/weak-password": "weak_password",
+      "auth/network-request-failed": "network_error",
+      "auth/requires-recent-login": "requires_recent_login",
     };
-
-    return errors[code] || "Une erreur est survenue. Veuillez réessayer.";
+    return i18n.t(`auth.errors.${keys[code] ?? "unknown"}`);
   }
 }
 

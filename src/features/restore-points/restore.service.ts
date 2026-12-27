@@ -32,6 +32,8 @@ import {
   getDocs,
   setDoc,
   writeBatch,
+  query,
+  where,
 } from "firebase/firestore";
 import {
   buildCloudSnapshotMeta,
@@ -361,7 +363,7 @@ export async function createLocalRestorePoint(
   const dir = ensureRestoreDirectory();
   const filename = snapshotFileName(manifest.backupId, new Date(manifest.createdAt));
   const file = new File(dir, filename);
-  file.write(zipBytes);
+  await file.write(zipBytes);
   const record = await insertRestorePointRow({
     id: manifest.backupId,
     name: options.name?.trim() || `Restore point ${new Date(manifest.createdAt).toLocaleString()}`,
@@ -395,7 +397,7 @@ export async function createCloudRestorePoint(
   const dir = ensureRestoreDirectory();
   const filename = snapshotFileName(manifest.backupId, new Date(manifest.createdAt));
   const file = new File(dir, filename);
-  file.write(zipBytes);
+  await file.write(zipBytes);
 
   const record = await insertRestorePointRow({
     id: manifest.backupId,
@@ -626,7 +628,7 @@ export async function importRestorePointBytes(
   const dir = ensureRestoreDirectory();
   const filename = snapshotFileName(manifest.backupId, new Date(manifest.createdAt));
   const file = new File(dir, filename);
-  file.write(zipBytes);
+  await file.write(zipBytes);
 
   const existing = await getRestorePoint(manifest.backupId);
   let record: RestorePointRecord;
@@ -681,9 +683,16 @@ export async function listCloudRestorePoints(
 ): Promise<Array<Record<string, any> & { id: string }>> {
   if (!firebaseUid || firebaseUid === "local") return [];
   try {
-    const snap = await getDocs(collection(firestore, "users", firebaseUid, "restore_points"));
+    // The rules only allow a list that is limited to the owner's documents.
+    const snap = await getDocs(
+      query(
+        collection(firestore, "users", firebaseUid, "restore_points"),
+        where("ownerUid", "==", firebaseUid)
+      )
+    );
     return snap.docs.map((d) => ({ ...(d.data() as Record<string, any>), id: d.id }));
-  } catch {
+  } catch (error) {
+    console.warn("Cloud restore points could not be listed:", error);
     return [];
   }
 }

@@ -1,8 +1,12 @@
+import { Chip } from "@/components/ui/chip";
+import { FormModal } from "@/components/ui/form-modal";
 // Dedicated accounts management screen (Final Polish Phase 3).
 // All business rules live in the existing repositories/hooks — this screen
 // only composes them (switch/delete/create/update).
 
 import React, { useMemo, useState } from "react";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { IconButton } from "@/components/ui/icon-button";
 import { ActivityIndicator, Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -30,11 +34,9 @@ import { useSavingGoals } from "@/features/saving-goals/hooks";
 import { useTransactions } from "@/features/transactions/hooks";
 import { useDevice } from "@/hooks/use-device";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
-import { backIconName } from "@/lib/rtl";
 import { formatCurrency } from "@/lib/formatters/currency";
 
 import SafeAreaView from "@/components/ui/safe-area-view";
-import ThemedView from "@/components/ui/view";
 import ThemedText from "@/components/ui/text";
 import Card from "@/components/ui/card";
 import Button from "@/components/ui/button";
@@ -69,6 +71,16 @@ export default function AccountsScreen() {
 
   const { data, isLoading } = useAccounts(currentUser?.id ?? "");
   const accounts = useMemo(() => (data?.data ?? []) as Account[], [data]);
+  // One total per currency, the current account's first: amounts in different
+  // currencies cannot be added up.
+  const [mainTotal, ...otherTotals] = useMemo(() => {
+    const totals = new Map<string, number>([[currentAccount?.currency || "XOF", 0]]);
+    for (const account of accounts) {
+      const code = account.currency || "XOF";
+      totals.set(code, (totals.get(code) ?? 0) + (Number(account.balance) || 0));
+    }
+    return [...totals].filter(([, total], index) => index === 0 || total !== 0);
+  }, [accounts, currentAccount?.currency]);
 
   const createAccount = useCreateAccount();
   const updateAccount = useUpdateAccount();
@@ -185,56 +197,27 @@ export default function AccountsScreen() {
   const handleToggleActive = async (a: Account) => {
     try {
       await updateAccount.mutateAsync({ accountId: a.id, updates: { isActive: !a.isActive } });
-    } catch {
-      /* best-effort */
+    } catch (e) {
+      console.error("Account update failed:", e);
+      Toast.show({ type: "error", text1: t("common.error") });
     }
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="accounts" />
-      {/* Fixed Header */}
-      <ThemedView
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
-          borderBottomWidth: theme.borders.hairline,
-          borderBottomColor: theme.colors.border,
-        }}
-      >
-        <View
-          style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, flex: 1 }}
-        >
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-          >
-            <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <ThemedText variant="lg" weight="bold" numberOfLines={1}>
-              {t("accounts.title")}
-            </ThemedText>
-            <ThemedText variant="xs" color="mutedForeground" numberOfLines={1}>
-              {t("accounts.subtitle")}
-            </ThemedText>
-          </View>
-        </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => router.push("/transfer-create" as any)}
-          hitSlop={8}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <Ionicons name="repeat" size={22} color={theme.financialColors.transfer} />
-        </TouchableOpacity>
-      </ThemedView>
-
+      <ScreenHeader
+        title={t("accounts.title")}
+        subtitle={t("accounts.subtitle")}
+        rightAction={
+          <IconButton
+            icon="repeat"
+            label={t("transfers.title")}
+            onPress={() => router.push("/transfer-create" as any)}
+            color={theme.financialColors.transfer}
+          />
+        }
+      />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md }}
@@ -252,19 +235,26 @@ export default function AccountsScreen() {
                 ...theme.shadows.md,
               }}
             >
-              <ThemedText variant="xs" style={{ color: "#FFFFFF", opacity: 0.85 }}>
-                {t("accounts.total_wealth", "Patrimoine total")}
+              <ThemedText
+                variant="xs"
+                style={{ color: theme.colors.primaryForeground, opacity: 0.85 }}
+              >
+                {t("accounts.available")}
               </ThemedText>
               <ThemedText
                 variant="2xl"
                 weight="bold"
-                style={{ color: "#FFFFFF", fontSize: 28, lineHeight: 34 }}
+                style={{ color: theme.colors.primaryForeground, fontSize: 28, lineHeight: 34 }}
               >
-                {formatCurrency(
-                  accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0),
-                  currentAccount?.currency || accounts[0]?.currency || "XOF"
-                )}
+                {formatCurrency(mainTotal[1], mainTotal[0])}
               </ThemedText>
+              {otherTotals.length > 0 ? (
+                <ThemedText variant="sm" style={{ color: theme.colors.primaryForeground }}>
+                  {otherTotals
+                    .map(([code, total]) => `+ ${formatCurrency(total, code)}`)
+                    .join("  ")}
+                </ThemedText>
+              ) : null}
               <View style={{ flexDirection: "row", gap: theme.spacing.lg, marginTop: 4 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <View
@@ -272,12 +262,12 @@ export default function AccountsScreen() {
                       width: 8,
                       height: 8,
                       borderRadius: 4,
-                      backgroundColor: "#86EFAC",
+                      backgroundColor: theme.colors.primaryForeground,
                     }}
                   />
                   <ThemedText
                     variant="xs"
-                    style={{ color: "#FFFFFF", opacity: 0.9 }}
+                    style={{ color: theme.colors.primaryForeground, opacity: 0.9 }}
                   >
                     {accounts.filter((a) => a.isActive).length} {t("accounts.active", "actifs")}
                   </ThemedText>
@@ -287,6 +277,7 @@ export default function AccountsScreen() {
 
             <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.8}
                 onPress={() => router.push("/transfer-create" as any)}
                 style={{
@@ -308,6 +299,7 @@ export default function AccountsScreen() {
                 </ThemedText>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.8}
                 onPress={() => router.push("/transfers" as any)}
                 style={{
@@ -366,146 +358,126 @@ export default function AccountsScreen() {
           ))
         )}
 
-        {formOpen ? (
-          <Card style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
-            <ThemedText variant="lg" weight="bold">
-              {editing ? t("accounts.edit") : t("accounts.create")}
-            </ThemedText>
-
-            <TextInput
-              label={t("accounts.name")}
-              placeholder={t("accounts.name")}
-              value={name}
-              onChangeText={setName}
-            />
-
-            <View style={{ gap: theme.spacing.xs }}>
-              <ThemedText variant="sm" weight="medium">
-                {t("accounts.type")}
-              </ThemedText>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
-                {ACCOUNT_TYPES.map((tp) => {
-                  const selected = type === tp;
-                  const accent = accountTypeAccent(theme, tp);
-                  return (
-                    <TouchableOpacity
-                      key={tp}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => setType(tp)}
-                      style={{
-                        width: "31.5%",
-                        alignItems: "center",
-                        gap: 4,
-                        paddingVertical: 10,
-                        paddingHorizontal: 4,
-                        borderRadius: theme.borderRadius.md,
-                        borderWidth: selected ? 2 : 1,
-                        borderColor: selected ? accent : theme.colors.border,
-                        backgroundColor: selected ? accent + "18" : theme.colors.card,
-                      }}
-                    >
-                      <Ionicons
-                        name={accountTypeIcon(tp) as any}
-                        size={20}
-                        color={selected ? accent : theme.colors.mutedForeground}
-                      />
-                      <ThemedText variant="xs" weight={selected ? "bold" : "medium"} numberOfLines={1}>
-                        {accountTypeLabel(tp, t)}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={{ gap: theme.spacing.xs }}>
-              <ThemedText variant="sm" weight="medium">
-                {t("accounts.currency")}
-              </ThemedText>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
-                {CURRENCIES.map((c) => {
-                  const selected = currency === c;
-                  return (
-                    <TouchableOpacity
-                      key={c}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      disabled={currencyLocked}
-                      onPress={() => setCurrency(c)}
-                      style={{
-                        paddingHorizontal: 12,
-                        paddingVertical: 8,
-                        borderRadius: theme.borderRadius.full,
-                        borderWidth: 1,
-                        borderColor: selected ? theme.colors.primary : theme.colors.border,
-                        backgroundColor: selected ? theme.colors.primary : theme.colors.card,
-                        opacity: currencyLocked ? 0.5 : 1,
-                      }}
-                    >
-                      <ThemedText
-                        variant="sm"
-                        weight="semibold"
-                        style={{ color: selected ? "#fff" : theme.colors.foreground }}
-                      >
-                        {c}
-                      </ThemedText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-              {currencyLocked ? (
-                <ThemedText variant="xs" color="mutedForeground">
-                  {t("accounts.initial_balance_locked_hint")}
-                </ThemedText>
-              ) : null}
-            </View>
-
-            {editing ? (
-              <View style={{ gap: 2 }}>
-                <ThemedText variant="sm" weight="medium">
-                  {t("accounts.initial_balance")}
-                </ThemedText>
-                <ThemedText variant="base">{initialBalance}</ThemedText>
-                <ThemedText variant="xs" color="mutedForeground">
-                  {t("accounts.initial_balance_locked_hint")}
-                </ThemedText>
-              </View>
-            ) : (
-              <TextInput
-                label={t("accounts.initial_balance")}
-                placeholder="0"
-                keyboardType="decimal-pad"
-                value={initialBalance}
-                onChangeText={setInitialBalance}
-              />
-            )}
-
-            <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
-              <Button
-                variant="outline"
-                style={{ flex: 1 }}
-                onPress={() => {
-                  setFormOpen(false);
-                  setEditing(null);
-                }}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button style={{ flex: 2 }} disabled={saving} loading={saving} onPress={handleSave}>
-                {t("common.save")}
-              </Button>
-            </View>
-          </Card>
-        ) : (
-          <Button size="lg" isFullWidth onPress={openCreate}>
-            <Ionicons name="add" size={20} color={theme.colors.primaryForeground} />{" "}
-            {t("accounts.create")}
-          </Button>
-        )}
+        <Button accessibilityLabel={t("common.add")} size="lg" isFullWidth onPress={openCreate}>
+          <Ionicons name="add" size={20} color={theme.colors.primaryForeground} />{" "}
+          {t("accounts.create")}
+        </Button>
 
         <Spacer height={theme.spacing.xl} />
       </ScrollView>
+      <FormModal
+        visible={formOpen}
+        title={editing ? t("accounts.edit") : t("accounts.create")}
+        onClose={() => setFormOpen(false)}
+      >
+        <TextInput
+          label={t("accounts.name")}
+          placeholder={t("accounts.name")}
+          value={name}
+          onChangeText={setName}
+        />
+
+        <View style={{ gap: theme.spacing.xs }}>
+          <ThemedText variant="sm" weight="medium">
+            {t("accounts.type")}
+          </ThemedText>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
+            {ACCOUNT_TYPES.map((tp) => {
+              const selected = type === tp;
+              const accent = accountTypeAccent(theme, tp);
+              return (
+                <TouchableOpacity
+                  key={tp}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setType(tp)}
+                  style={{
+                    width: "31.5%",
+                    alignItems: "center",
+                    gap: 4,
+                    paddingVertical: 10,
+                    paddingHorizontal: 4,
+                    borderRadius: theme.borderRadius.md,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? accent : theme.colors.border,
+                    backgroundColor: selected ? accent + "18" : theme.colors.card,
+                  }}
+                >
+                  <Ionicons
+                    name={accountTypeIcon(tp) as any}
+                    size={20}
+                    color={selected ? accent : theme.colors.mutedForeground}
+                  />
+                  <ThemedText variant="xs" weight={selected ? "bold" : "medium"} numberOfLines={1}>
+                    {accountTypeLabel(tp, t)}
+                  </ThemedText>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={{ gap: theme.spacing.xs }}>
+          <ThemedText variant="sm" weight="medium">
+            {t("accounts.currency")}
+          </ThemedText>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs }}>
+            {CURRENCIES.map((c) => {
+              const selected = currency === c;
+              return (
+                <Chip
+                  key={c}
+                  label={c}
+                  selected={selected}
+                  disabled={currencyLocked}
+                  onPress={() => setCurrency(c)}
+                />
+              );
+            })}
+          </View>
+          {currencyLocked ? (
+            <ThemedText variant="xs" color="mutedForeground">
+              {t("accounts.initial_balance_locked_hint")}
+            </ThemedText>
+          ) : null}
+        </View>
+
+        {editing ? (
+          <View style={{ gap: 2 }}>
+            <ThemedText variant="sm" weight="medium">
+              {t("accounts.initial_balance")}
+            </ThemedText>
+            <ThemedText variant="base">{initialBalance}</ThemedText>
+            <ThemedText variant="xs" color="mutedForeground">
+              {t("accounts.initial_balance_locked_hint")}
+            </ThemedText>
+          </View>
+        ) : (
+          <TextInput
+            label={t("accounts.initial_balance")}
+            placeholder="0"
+            keyboardType="decimal-pad"
+            value={initialBalance}
+            onChangeText={setInitialBalance}
+          />
+        )}
+
+        <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
+          <Button
+            variant="outline"
+            style={{ flex: 1 }}
+            onPress={() => {
+              setFormOpen(false);
+              setEditing(null);
+            }}
+          >
+            {t("common.cancel")}
+          </Button>
+          <Button style={{ flex: 2 }} disabled={saving} loading={saving} onPress={handleSave}>
+            {t("common.save")}
+          </Button>
+        </View>
+      </FormModal>
     </SafeAreaView>
   );
 }

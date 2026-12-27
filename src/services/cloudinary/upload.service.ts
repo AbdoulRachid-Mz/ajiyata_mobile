@@ -1,7 +1,10 @@
-import * as FileSystem from "expo-file-system";
-import * as ImageManipulator from "expo-image-manipulator";
-import { CLOUDINARY_CONFIG, getCloudinaryUploadUrl } from "@/configs/cloudinary";
-import { Storage } from "@/lib/storage";
+import { File } from "expo-file-system";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import {
+  CLOUDINARY_CONFIG,
+  getCloudinaryUploadUrl,
+  isCloudinaryConfigured,
+} from "@/configs/cloudinary";
 
 interface UploadResult {
   publicId: string;
@@ -36,24 +39,20 @@ export class CloudinaryUploadService {
    * Upload une image depuis l'URI locale vers Cloudinary
    */
   async uploadImage(uri: string, options: UploadOptions = {}): Promise<UploadResult> {
+    if (!isCloudinaryConfigured()) {
+      throw new Error("CLOUDINARY_NOT_CONFIGURED");
+    }
     try {
       // Optimiser l'image avant upload
       const optimizedUri = await this.optimizeImage(uri, options);
 
       // Lire le fichier en base64
-      const base64 = await FileSystem.readAsStringAsync(optimizedUri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
+      const base64 = await new File(optimizedUri).base64();
 
       // Préparer le formulaire
       const formData = new FormData();
       formData.append("file", `data:image/jpeg;base64,${base64}`);
-      formData.append(
-        "upload_preset",
-        process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET ||
-          process.env.CLOUDINARY_UPLOAD_PRESET ||
-          ""
-      );
+      formData.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
       formData.append("folder", "ajiya-ta/attachments");
 
       // Upload vers Cloudinary
@@ -87,24 +86,22 @@ export class CloudinaryUploadService {
    * Optimiser l'image avant upload
    */
   private async optimizeImage(uri: string, options: UploadOptions): Promise<string> {
-    const { quality = 80, maxWidth = 1024, maxHeight = 1024 } = options;
+    const { quality = 80, maxWidth = 1600, maxHeight = 2400 } = options;
 
     try {
-      const result = await ImageManipulator.manipulateAsync(
-        uri,
-        [
-          {
-            resize: {
-              width: maxWidth,
-              height: maxHeight,
-            },
-          },
-        ],
-        {
-          compress: quality / 100,
-          format: ImageManipulator.SaveFormat.JPEG,
-        }
-      );
+      const context = ImageManipulator.manipulate(uri);
+      let image = await context.renderAsync();
+      // Shrink only, along the longest side: forcing both dimensions would
+      // distort the picture (receipts are much taller than wide).
+      const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
+      if (scale < 1) {
+        context.resize({ width: Math.round(image.width * scale) });
+        image = await context.renderAsync();
+      }
+      const result = await image.saveAsync({
+        compress: quality / 100,
+        format: SaveFormat.JPEG,
+      });
 
       return result.uri;
     } catch (error) {

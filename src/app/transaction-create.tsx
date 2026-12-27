@@ -1,4 +1,9 @@
+import { goBackOrHome } from "@/lib/navigation";
 import React, { useMemo, useState } from "react";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { IconButton } from "@/components/ui/icon-button";
+import { formatDate } from "@/lib/formatters/date";
 import { Alert, Modal, Platform, ScrollView, TouchableOpacity, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
@@ -140,7 +145,7 @@ export default function TransactionCreate() {
       }
 
       Toast.show({ type: "success", text1: t("transactions.create_success") });
-      router.back();
+      goBackOrHome();
     } catch (error) {
       console.error("Failed to create transaction:", error);
       Alert.alert(t("common.error"), t("errors.create_failed"));
@@ -152,85 +157,35 @@ export default function TransactionCreate() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="transaction_create" />
-      {/* Fixed Header */}
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
+      <ScreenHeader
+        title={t("transactions.create")}
+        backIcon="close"
+        rightAction={
+          <IconButton
+            icon="scan-outline"
+            label={t("receipt_scanner.title")}
+            onPress={() => router.push("/receipt-scanner")}
+            color={theme.colors.primary}
+          />
+        }
+      />
+      <SegmentedControl<"expense" | "income" | "transfer">
+        options={[
+          { value: "expense", label: t("transactions.expense") },
+          { value: "income", label: t("transactions.income") },
+          { value: "transfer", label: t("transfers.short") },
+        ]}
+        value={txType}
+        onChange={(tab) => {
+          if (tab === "transfer") {
+            router.replace("/transfer-create");
+            return;
+          }
+          setTxType(tab);
+          setSelectedCategory(null);
         }}
-      >
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => router.back()}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <Ionicons name="close" size={24} color={theme.colors.foreground} />
-        </TouchableOpacity>
-        <ThemedText variant="lg" weight="bold">
-          {t("transactions.create")}
-        </ThemedText>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => router.push("/receipt-scanner")}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <Ionicons name="scan-outline" size={22} color={theme.colors.primary} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Segmented Type Pill */}
-      <View style={{ paddingHorizontal: theme.spacing.lg, marginBottom: theme.spacing.sm }}>
-        <View
-          style={{
-            flexDirection: "row",
-            backgroundColor: theme.colors.secondary,
-            borderRadius: theme.borderRadius.full,
-            padding: 4,
-          }}
-        >
-          {(["expense", "income", "transfer"] as const).map((tab) => {
-            const active = tab === txType;
-            return (
-              <TouchableOpacity
-                key={tab}
-                activeOpacity={0.8}
-                onPress={() => {
-                  if (tab === "transfer") {
-                    router.replace("/transfer-create" as any);
-                    return;
-                  }
-                  setTxType(tab);
-                  setSelectedCategory(null);
-                }}
-                style={{
-                  flex: 1,
-                  paddingVertical: 10,
-                  borderRadius: theme.borderRadius.full,
-                  backgroundColor: active ? theme.colors.primary : "transparent",
-                  alignItems: "center",
-                }}
-              >
-                <ThemedText
-                  variant="sm"
-                  weight="semibold"
-                  style={{
-                    color: active ? theme.colors.primaryForeground : theme.colors.mutedForeground,
-                  }}
-                >
-                  {tab === "expense"
-                    ? t("transactions.expense")
-                    : tab === "income"
-                      ? t("transactions.income")
-                      : t("transfers.short", "Virement")}
-                </ThemedText>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+        style={{ marginHorizontal: theme.spacing.md, marginVertical: theme.spacing.sm }}
+      />
 
       {/* Hero Amount + Category Pill */}
       <View
@@ -277,6 +232,7 @@ export default function TransactionCreate() {
 
         {/* Category Dialog Trigger Pill */}
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={0.8}
           onPress={() => setCategoryModalOpen(true)}
           style={{
@@ -345,12 +301,13 @@ export default function TransactionCreate() {
           >
             <Ionicons name="wallet-outline" size={15} color={theme.colors.mutedForeground} />
             <ThemedText variant="xs" weight="semibold" numberOfLines={1}>
-              {currentAccount?.name || "Compte"}
+              {currentAccount?.name || t("accounts.title")}
             </ThemedText>
           </View>
 
           {/* Date Dialog Button (defaults to today) */}
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.75}
             onPress={() => setDatePickerOpen(true)}
             style={{
@@ -369,12 +326,13 @@ export default function TransactionCreate() {
           >
             <Ionicons name="calendar-outline" size={15} color={theme.colors.primary} />
             <ThemedText variant="xs" weight="semibold" numberOfLines={1}>
-              {isToday ? t("common.today", "Aujourd'hui") : date.toLocaleDateString()}
+              {isToday ? t("common.today", "Aujourd'hui") : formatDate(date)}
             </ThemedText>
           </TouchableOpacity>
 
           {/* Note & Title & Attachments Dialog Button */}
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.75}
             onPress={() => setDetailsModalOpen(true)}
             style={{
@@ -457,6 +415,8 @@ export default function TransactionCreate() {
             }}
           >
             <TouchableOpacity
+              accessibilityLabel={t("common.close")}
+              accessibilityRole="button"
               onPress={() => setDetailsModalOpen(false)}
               style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
             >
@@ -466,6 +426,7 @@ export default function TransactionCreate() {
               {t("transactions.details", "Détails")}
             </ThemedText>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => setDetailsModalOpen(false)}
               style={{ paddingHorizontal: 12, height: 44, justifyContent: "center" }}
             >

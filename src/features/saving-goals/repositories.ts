@@ -1,3 +1,4 @@
+import { resolvePage } from "@/lib/pagination";
 import { db } from "@/db";
 import { accounts, savingGoalEntries, savingGoals } from "@/db/schema";
 import type {
@@ -16,6 +17,7 @@ import type {
 } from "@/types";
 import { and, eq } from "drizzle-orm";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 import { isRecordInAccount } from "@/features/accounts/account-scope";
 import { generateUUID } from "@/utils/uuid";
 import { parseMoneyAmount, roundMoney } from "@/lib/finance/money";
@@ -64,8 +66,7 @@ export const savingGoalRepository = {
     accountId: string,
     options?: GetAllGoalsOptions
   ): Promise<GoalQueryResult> {
-    const page = Math.max(1, options?.page || 1);
-    const limit = Math.max(1, options?.limit || 20);
+    const { page, limit } = resolvePage(options);
 
     const conditions = [eq(savingGoals.accountId, accountId)];
 
@@ -178,6 +179,7 @@ export const savingGoalRepository = {
         ...(data.targetAmount !== undefined
           ? { targetAmount: roundMoney(Number(data.targetAmount) || 0) }
           : {}),
+        ...syncTouch(savingGoals),
       } as any)
       .where(eq(savingGoals.id, goalId))
       .returning();
@@ -426,7 +428,9 @@ export const savingGoalRepository = {
     const roundedAmount = parseMoneyAmount(amountInput, currency) as number;
 
     if (kind === "contribution") {
-      const availableBalance = await transactionRepository.recalculateAccountBalance(goal.accountId);
+      const availableBalance = await transactionRepository.recalculateAccountBalance(
+        goal.accountId
+      );
       if (roundedAmount > availableBalance) {
         throw new Error("INSUFFICIENT_ACCOUNT_BALANCE");
       }
@@ -516,7 +520,9 @@ export const savingGoalRepository = {
     }
 
     if (original.kind === "withdrawal") {
-      const availableBalance = await transactionRepository.recalculateAccountBalance(goal.accountId);
+      const availableBalance = await transactionRepository.recalculateAccountBalance(
+        goal.accountId
+      );
       if (roundMoney(Number(original.amount) || 0, original.currency) > availableBalance) {
         throw new Error("INSUFFICIENT_ACCOUNT_BALANCE");
       }

@@ -1,4 +1,4 @@
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "@/lib/secure-store";
 import { sessionRepository, AuthSession } from "@/features/auth/repositories/session.repository";
 import * as Device from "expo-device";
 import { Platform } from "react-native";

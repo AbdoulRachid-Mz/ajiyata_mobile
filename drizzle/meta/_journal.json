@@ -78,6 +78,13 @@
       "when": 1783764000000,
       "tag": "0010_usage_sync_batches",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1783850400000,
+      "tag": "0011_outbox_owner",
+      "breakpoints": true
     }
   ]
 }

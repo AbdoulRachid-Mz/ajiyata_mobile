@@ -10,13 +10,13 @@ import {
   NotificationData,
   ScheduledNotification,
   ScheduledNotificationInfo,
-  LastNotificationRoute,
 } from "./index";
 import {
   setupNotificationHandler,
   setupNotificationCategories,
   setupAndroidChannels,
 } from "./handler";
+import { openNotificationTarget } from "@/features/notifications/notification-navigation";
 import { resolveNotificationSoundOption } from "@/features/notifications/notification-sound";
 
 // Configuration du handler
@@ -24,9 +24,9 @@ setupNotificationHandler();
 
 export class NativeNotificationService implements INotificationService {
   private static instance: NativeNotificationService;
-  private notificationListener: any;
-  private responseListener: any;
-  private isRegistered: boolean = false;
+  private responseListener: { remove(): void } | null = null;
+  private handledResponse: string | null = null;
+  private permissionRequested = false;
   private isInitialized: boolean = false;
 
   private constructor() {}
@@ -41,8 +41,10 @@ export class NativeNotificationService implements INotificationService {
   /**
    * Initialise le service de notifications
    */
-  async initialize(): Promise<void> {
-    if (this.isInitialized) return;
+  async initialize(): Promise<boolean> {
+    // expo-notifications cannot schedule local notifications on the web.
+    if (Platform.OS === "web") return false;
+    if (this.isInitialized) return true;
 
     try {
       await setupAndroidChannels();
@@ -51,23 +53,27 @@ export class NativeNotificationService implements INotificationService {
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
 
-      if (existingStatus !== "granted") {
+      // Ask once per launch; later calls only pick up a change made in the system settings.
+      if (existingStatus !== "granted" && !this.permissionRequested) {
+        this.permissionRequested = true;
         const { status } = await Notifications.requestPermissionsAsync();
         finalStatus = status;
       }
 
       if (finalStatus !== "granted") {
-        console.log("🔕 Permissions de notification refusées");
-        return;
+        return false;
       }
 
-      await this.registerForPushNotifications();
       this.addListeners();
-
       this.isInitialized = true;
-      console.log("✅ Notifications initialisées avec succès");
+      await this.handleLaunchNotification();
+
+      // Never awaited: registration needs the network and must not delay local reminders.
+      void this.registerForPushNotifications();
+      return true;
     } catch (error) {
       console.error("❌ Erreur lors de l'initialisation des notifications:", error);
+      return this.isInitialized;
     }
   }
 
@@ -92,10 +98,8 @@ export class NativeNotificationService implements INotificationService {
       }
       const token = await Notifications.getExpoPushTokenAsync({ projectId });
 
-      console.log("📱 Expo Push Token:", token.data);
       await this.savePushToken(token.data);
       await this.sendTokenToServer(token.data);
-      this.isRegistered = true;
     } catch (error) {
       // Non-fatal: remote push registration can fail offline / on restricted networks.
       console.warn("⚠️ Push token registration skipped:", error);
@@ -119,9 +123,10 @@ export class NativeNotificationService implements INotificationService {
    */
   private async sendTokenToServer(token: string): Promise<void> {
     try {
-      const { firestore } = await import("@/configs/firebase/config");
+      const { auth, firestore } = await import("@/configs/firebase/config");
       const { doc, setDoc, serverTimestamp } = await import("firebase/firestore");
-      const userId = await this.getUserId();
+      // The security rules require the document owner to be the Firebase uid.
+      const userId = auth.currentUser?.uid;
 
       if (!userId) {
         console.log("⚠️ Utilisateur non connecté, token non sauvegardé");
@@ -144,55 +149,20 @@ export class NativeNotificationService implements INotificationService {
     }
   }
 
-  /**
-   * Récupère l'ID utilisateur
-   */
-  private async getUserId(): Promise<string | null> {
-    try {
-      const { Storage } = await import("@/lib/storage");
-      return await Storage.getSession();
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Ajoute les listeners de notifications
-   */
   private addListeners(): void {
-    this.notificationListener = Notifications.addNotificationReceivedListener((notification) => {
-      console.log("📬 Notification reçue:", notification);
-      this.handleNotificationReceived(notification);
-    });
-
-    this.responseListener = Notifications.addNotificationResponseReceivedListener((response) => {
-      console.log("👆 Notification cliquée:", response);
-      this.handleNotificationResponse(response);
-    });
+    this.responseListener?.remove();
+    this.responseListener = Notifications.addNotificationResponseReceivedListener((response) =>
+      this.handleNotificationResponse(response)
+    );
   }
 
-  /**
-   * Gère les notifications reçues
-   */
-  private handleNotificationReceived(notification: Notifications.Notification): void {
-    const data = notification.request.content.data;
-    const type = data?.type;
-
-    switch (type) {
-      case "budget_alert":
-        console.log("💰 Alerte budget:", data);
-        break;
-      case "budget_reminder":
-        console.log("💡 Rappel budget:", data);
-        break;
-      case "savings_reminder":
-        console.log("💾 Rappel épargne:", data);
-        break;
-      case "daily_reminder":
-        console.log("📅 Rappel quotidien:", data);
-        break;
-      default:
-        console.log("📬 Notification:", data);
+  /** Notification that launched the app, if any. */
+  private async handleLaunchNotification(): Promise<void> {
+    try {
+      const response = await Notifications.getLastNotificationResponseAsync();
+      if (response) this.handleNotificationResponse(response);
+    } catch {
+      // Not supported on this platform: the app simply opens on its home screen.
     }
   }
 
@@ -200,11 +170,16 @@ export class NativeNotificationService implements INotificationService {
    * Gère les réponses aux notifications (clic) - AVEC TRADUCTIONS
    */
   private handleNotificationResponse(response: Notifications.NotificationResponse): void {
-    const data = response.notification.request.content.data;
+    // The launch notification can be reported twice (listener + last response).
+    const { request, date } = response.notification;
+    const key = `${request.identifier}:${date}:${response.actionIdentifier}`;
+    if (this.handledResponse === key) return;
+    this.handledResponse = key;
+    Notifications.clearLastNotificationResponse();
+
+    const data = request.content.data;
     const actionId = response.actionIdentifier;
     const type = data?.type;
-
-    console.log("👆 Action:", actionId, "Type:", type, "Data:", data);
 
     switch (actionId) {
       case "CREATE_BUDGET":
@@ -219,14 +194,18 @@ export class NativeNotificationService implements INotificationService {
       case "EDIT_BUDGET":
         if (data?.budgetId) {
           this.navigateTo(`/budget-edit?id=${data.budgetId}`);
+        } else {
+          this.navigateTo("/(tabs)/budgets");
         }
         break;
       case "ADD_SAVINGS":
         if (data?.goalId) {
-          this.navigateTo("/goals", {
+          this.navigateTo("/(tabs)/goals", {
             action: "add_funds",
-            goalId: data.goalId,
+            goalId: String(data.goalId),
           });
+        } else {
+          this.navigateTo("/(tabs)/goals");
         }
         break;
       case "VIEW_GOALS":
@@ -248,17 +227,8 @@ export class NativeNotificationService implements INotificationService {
     }
   }
 
-  /**
-   * Navigue vers un écran — chemin unique via l'événement consommé par le
-   * NotificationProvider (Phase L). L'ancien push direct via require()
-   * doublait la navigation avec le handler du provider.
-   */
-  private navigateTo(route: string, params?: any): void {
-    const event = new CustomEvent("notification-navigation", {
-      detail: { route, params },
-    });
-    // @ts-ignore - CustomEvent support
-    global.dispatchEvent?.(event);
+  private navigateTo(route: string, params?: Record<string, string>): void {
+    openNotificationTarget({ route, params });
   }
 
   /**
@@ -308,13 +278,8 @@ export class NativeNotificationService implements INotificationService {
           badge: notification.badge || 1,
           categoryIdentifier: notification.categoryIdentifier,
         },
-        trigger:
-          Platform.OS === "android"
-            ? ({ channelId: soundOpt.channelId } as any)
-            : null,
+        trigger: Platform.OS === "android" ? ({ channelId: soundOpt.channelId } as any) : null,
       });
-
-      console.log("📨 Notification envoyée:", title);
     } catch (error) {
       console.error("❌ Erreur lors de l'envoi de la notification:", error);
     }
@@ -342,8 +307,19 @@ export class NativeNotificationService implements INotificationService {
           };
         } else if (notification.trigger.date) {
           trigger = {
-            type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
             date: notification.trigger.date,
+          };
+        } else if (
+          notification.trigger.hour !== undefined &&
+          notification.trigger.weekday !== undefined
+        ) {
+          trigger = {
+            type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+            // expo-notifications counts from 1 = Sunday.
+            weekday: notification.trigger.weekday + 1,
+            hour: notification.trigger.hour,
+            minute: notification.trigger.minute || 0,
           };
         } else if (notification.trigger.hour !== undefined) {
           trigger = {
@@ -372,8 +348,6 @@ export class NativeNotificationService implements INotificationService {
         },
         trigger: resolvedTrigger,
       });
-
-      console.log("📅 Notification planifiée:", identifier);
       return identifier;
     } catch (error) {
       console.error("❌ Erreur lors de la planification de la notification:", error);
@@ -387,7 +361,6 @@ export class NativeNotificationService implements INotificationService {
   async cancelNotification(identifier: string): Promise<void> {
     try {
       await Notifications.cancelScheduledNotificationAsync(identifier);
-      console.log("❌ Notification annulée:", identifier);
     } catch (error) {
       console.error("❌ Erreur lors de l'annulation de la notification:", error);
     }
@@ -410,27 +383,6 @@ export class NativeNotificationService implements INotificationService {
   }
 
   /**
-   * Notification qui a lancé l'application (cold start), le cas échéant.
-   */
-  async getLastNotificationRoute(): Promise<LastNotificationRoute | null> {
-    try {
-      const response = await Notifications.getLastNotificationResponseAsync();
-      const data = response?.notification?.request?.content?.data as
-        | Record<string, unknown>
-        | undefined;
-      const route = typeof data?.route === "string" ? data.route : null;
-      if (!route) return null;
-      const params =
-        data?.params && typeof data.params === "object"
-          ? (data.params as Record<string, string>)
-          : undefined;
-      return params ? { route, params } : { route };
-    } catch {
-      return null;
-    }
-  }
-
-  /**
    * Annule toutes les notifications
    */
   async cancelAllNotifications(): Promise<void> {
@@ -446,13 +398,13 @@ export class NativeNotificationService implements INotificationService {
    * Nettoie les listeners
    */
   cleanup(): void {
-    if (this.notificationListener) {
-      this.notificationListener.remove();
-    }
-    if (this.responseListener) {
-      this.responseListener.remove();
-    }
+    this.responseListener?.remove();
+    this.responseListener = null;
     this.isInitialized = false;
+  }
+
+  async clearBadge(): Promise<void> {
+    await Notifications.setBadgeCountAsync(0).catch(() => false);
   }
 }
 

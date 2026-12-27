@@ -1,6 +1,7 @@
 // src/app/(tabs)/transactions.tsx
 
 import React, { useState, useMemo, useCallback, useEffect } from "react";
+import { formatDate } from "@/lib/formatters/date";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/theme-context";
 import SafeAreaView from "@/components/ui/safe-area-view";
@@ -19,12 +20,16 @@ import {
   SectionList,
   RefreshControl,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { format, isToday, isYesterday, parseISO } from "date-fns";
-import { fr } from "date-fns/locale";
+import { isToday, isYesterday, parseISO } from "date-fns";
 import { TransactionFilters } from "@/features/transactions/types/filters";
 import { filterTransactions, getFilterSummary } from "@/utils/filter-utils";
+import {
+  DEFAULT_TRANSACTION_FILTERS,
+  hasActiveTransactionFilters,
+} from "@/features/transactions/filter-defaults";
 import { Transaction } from "@/types";
 import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
 import Card from "@/components/ui/card";
@@ -47,20 +52,14 @@ export default function TransactionsScreen() {
   const { theme } = useTheme();
   const router = useRouter();
   const { currentAccount } = useAppStore();
+  const { width: windowWidth } = useWindowDimensions();
   const accountId = currentAccount?.id || "";
 
   const { data: transactions, isLoading, refetch } = useTransactions(accountId);
   const deleteTransaction = useDeleteTransaction(accountId);
 
   // États des filtres
-  const [filters, setFilters] = useState<TransactionFilters>({
-    type: "all",
-    sortField: "date",
-    sortDirection: "desc",
-    search: "",
-    categoryIds: [],
-    presetDate: "month",
-  });
+  const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_TRANSACTION_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -185,13 +184,7 @@ export default function TransactionsScreen() {
     return filterTransactions(rawTransactions, filters);
   }, [rawTransactions, filters]);
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      filters.type !== "all" ||
-      (filters.categoryIds && filters.categoryIds.length > 0) ||
-      (filters.search && filters.search.trim().length > 0)
-    );
-  }, [filters]);
+  const hasActiveFilters = hasActiveTransactionFilters(filters);
 
   const groupedTransactions = useMemo(() => {
     if (!filteredTransactions) return [];
@@ -207,7 +200,7 @@ export default function TransactionsScreen() {
       } else if (isYesterday(dateObj)) {
         dateKey = t("periods.yesterday");
       } else {
-        dateKey = format(dateObj, "d MMMM yyyy", { locale: fr });
+        dateKey = formatDate(dateObj, "long");
       }
 
       if (!groups[dateKey]) {
@@ -216,18 +209,8 @@ export default function TransactionsScreen() {
       groups[dateKey].push(tx);
     });
 
-    // Trier les clés pour que "Aujourd'hui" et "Hier" soient en premier
-    const todayKey = t("periods.today");
-    const yesterdayKey = t("periods.yesterday");
-    const sortedKeys = Object.keys(groups).sort((a, b) => {
-      if (a === todayKey) return -1;
-      if (b === todayKey) return 1;
-      if (a === yesterdayKey) return -1;
-      if (b === yesterdayKey) return 1;
-      return a.localeCompare(b);
-    });
-
-    return sortedKeys.map((key) => ({
+    // Groups follow the order of the sorted list.
+    return Object.keys(groups).map((key) => ({
       title: key,
       data: groups[key],
     }));
@@ -273,6 +256,8 @@ export default function TransactionsScreen() {
     });
   };
 
+  const insightWidth = windowWidth - theme.spacing.md * 2;
+
   // Rendu d'un insight
   const renderInsight = (insight: TransactionInsight) => {
     const colors = {
@@ -285,10 +270,9 @@ export default function TransactionsScreen() {
       <Card
         key={`${insight.type}-${insight.title}`}
         style={{
+          width: insights.length > 1 ? insightWidth * 0.86 : insightWidth,
           padding: theme.spacing.md,
-          marginBottom: theme.spacing.sm,
-          borderLeftWidth: 4,
-          borderLeftColor: colors[insight.severity],
+          borderColor: colors[insight.severity] + "40",
           backgroundColor: colors[insight.severity] + "10",
         }}
       >
@@ -309,6 +293,7 @@ export default function TransactionsScreen() {
           </View>
           {insight.actionable && insight.action && (
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => {
                 if (insight.action?.route) {
                   router.push({
@@ -325,7 +310,7 @@ export default function TransactionsScreen() {
                 marginLeft: 8,
               }}
             >
-              <ThemedText variant="xs" style={{ color: "#fff", fontWeight: "600" }}>
+              <ThemedText variant="xs" weight="semibold" color="primaryForeground">
                 {insight.action.label}
               </ThemedText>
             </TouchableOpacity>
@@ -354,7 +339,12 @@ export default function TransactionsScreen() {
             {t("transactions.title")}
           </ThemedText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <TouchableOpacity onPress={() => setShowFilters(true)} style={{ padding: 4 }}>
+            <TouchableOpacity
+              accessibilityLabel={t("common.filters")}
+              accessibilityRole="button"
+              onPress={() => setShowFilters(true)}
+              style={{ padding: 4 }}
+            >
               <Ionicons
                 name="options-outline"
                 size={24}
@@ -365,6 +355,8 @@ export default function TransactionsScreen() {
               )}
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityLabel={t("transactions.create")}
+              accessibilityRole="button"
               onPress={() => router.push("/transaction-create")}
               style={{
                 width: 40,
@@ -445,16 +437,9 @@ export default function TransactionsScreen() {
               {getFilterSummary(filters)}
             </ThemedText>
             <TouchableOpacity
-              onPress={() =>
-                setFilters({
-                  type: "all",
-                  sortField: "date",
-                  sortDirection: "desc",
-                  search: "",
-                  categoryIds: [],
-                  presetDate: "month",
-                })
-              }
+              accessibilityLabel={t("common.clear")}
+              accessibilityRole="button"
+              onPress={() => setFilters(DEFAULT_TRANSACTION_FILTERS)}
             >
               <Ionicons name="close-circle" size={16} color={theme.colors.mutedForeground} />
             </TouchableOpacity>
@@ -481,26 +466,20 @@ export default function TransactionsScreen() {
                 💡 {t("transactions.insights")}
               </ThemedText>
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={dismissInsights}
                 accessibilityLabel={t("suggestions.dismiss")}
               >
                 <Ionicons name="close" size={20} color={theme.colors.mutedForeground} />
               </TouchableOpacity>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {insights.slice(0, 3).map(renderInsight)}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: theme.spacing.sm }}
+            >
+              {insights.map(renderInsight)}
             </ScrollView>
-            {insights.length > 3 && (
-              <TouchableOpacity onPress={dismissInsights}>
-                <ThemedText
-                  variant="xs"
-                  color="mutedForeground"
-                  style={{ textAlign: "center", marginTop: 4 }}
-                >
-                  + {insights.length - 3} {t("common.others")}
-                </ThemedText>
-              </TouchableOpacity>
-            )}
           </View>
         )}
 
@@ -513,6 +492,7 @@ export default function TransactionsScreen() {
             }}
           >
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={handleAutoCategorize}
               style={{
                 flexDirection: "row",
@@ -554,7 +534,7 @@ export default function TransactionsScreen() {
               </View>
             )}
             renderItem={({ item }) => (
-              <View style={{ paddingHorizontal: theme.spacing.lg }}>
+              <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: 8 }}>
                 <TransactionItem
                   transaction={item}
                   onEdit={handleEditTransaction}
@@ -610,6 +590,7 @@ export default function TransactionsScreen() {
                 </ThemedText>
                 {!hasActiveFilters && (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => router.push("/transaction-create")}
                     style={{
                       flexDirection: "row",
@@ -621,8 +602,8 @@ export default function TransactionsScreen() {
                       borderRadius: theme.borderRadius.lg,
                     }}
                   >
-                    <Ionicons name="add" size={20} color="#fff" />
-                    <ThemedText weight="semibold" style={{ color: "#fff" }}>
+                    <Ionicons name="add" size={20} color={theme.colors.primaryForeground} />
+                    <ThemedText weight="semibold" style={{ color: theme.colors.primaryForeground }}>
                       {t("transactions.create")}
                     </ThemedText>
                   </TouchableOpacity>
@@ -631,16 +612,7 @@ export default function TransactionsScreen() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onPress={() =>
-                      setFilters({
-                        type: "all",
-                        sortField: "date",
-                        sortDirection: "desc",
-                        search: "",
-                        categoryIds: [],
-                        presetDate: "month",
-                      })
-                    }
+                    onPress={() => setFilters(DEFAULT_TRANSACTION_FILTERS)}
                     style={{ marginTop: 8 }}
                   >
                     {t("common.reset")}

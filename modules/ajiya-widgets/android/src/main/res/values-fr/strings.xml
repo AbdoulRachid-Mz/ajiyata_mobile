@@ -4,4 +4,8 @@
   <string name="ajiya_widget_summary_description">Solde du compte sélectionné et patrimoine total. Les montants restent masqués jusqu\'à leur activation dans Paramètres → Confidentialité.</string>
   <string name="ajiya_widget_budget_label">Ajiya Ta · Budget principal</string>
   <string name="ajiya_widget_budget_description">Budget actif le plus utilisé avec sa progression. Les montants restent masqués jusqu\'à leur activation dans Paramètres → Confidentialité.</string>
+  <string name="ajiya_widget_goal_label">Ajiya Ta · Objectif d\'épargne</string>
+  <string name="ajiya_widget_goal_description">Objectif d\'épargne le plus avancé. Les montants restent masqués jusqu\'à leur activation dans Paramètres → Confidentialité.</string>
+  <string name="ajiya_widget_actions_label">Ajiya Ta · Actions rapides</string>
+  <string name="ajiya_widget_actions_description">Notez une dépense, un revenu ou un transfert, ou scannez un reçu en un geste.</string>
 </resources>

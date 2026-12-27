@@ -1,19 +1,20 @@
 import { db } from "@/db";
 import { attachments } from "@/db/schema";
 import type { NewAttachment, Attachment } from "@/types";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 import { isRecordInAccount } from "@/features/accounts/account-scope";
+import { persistAttachmentFile } from "./local-file";
 import { generateUUID } from "@/utils/uuid";
 
 export const attachmentRepository = {
   async create(newAttachment: NewAttachment): Promise<Attachment> {
+    const id = newAttachment.id || generateUUID();
+    const localUri = await persistAttachmentFile(newAttachment.localUri, id);
     const results = await db
       .insert(attachments)
-      .values({
-        ...newAttachment,
-        id: newAttachment.id || generateUUID(),
-      } as any)
+      .values({ ...newAttachment, id, localUri } as any)
       .returning();
     const created = results[0] as Attachment;
     await enqueueSyncEvent("attachments", created.id, "create", created as any);
@@ -72,7 +73,7 @@ export const attachmentRepository = {
     }
     const [updated] = await db
       .update(attachments)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...data, ...syncTouch(attachments) } as any)
       .where(eq(attachments.id, attachmentId))
       .returning();
     const result = updated as Attachment;

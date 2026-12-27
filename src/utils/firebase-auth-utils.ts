@@ -7,7 +7,6 @@ import {
   signInWithCredential,
   signInWithEmailAndPassword,
   signOut,
-  User,
 } from "firebase/auth";
 import { getFirebaseErrorMessage } from "./getFirebaseErrorMessage";
 import i18n from "@/configs/i18n";
@@ -177,7 +176,9 @@ export const firebaseSignInWithGoogle = async () => {
       data: null,
       error: {
         code: code || "unknown",
-        message: String(i18n.t("auth.errors.google_signin_failed", "Échec de la connexion Google.")),
+        message: String(
+          i18n.t("auth.errors.google_signin_failed", "Échec de la connexion Google.")
+        ),
       },
     };
   }

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { View, Image, StyleSheet, Animated, Text, Dimensions, Platform } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { LinearGradient } from "expo-linear-gradient";
@@ -10,6 +11,7 @@ interface AnimatedSplashScreenProps {
 }
 
 export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScreenProps) {
+  const { t } = useTranslation();
   const { width, height } = Dimensions.get("window");
 
   // Valeurs d'animation
@@ -228,9 +230,7 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
           ]}
         >
           <Text style={[styles.title, { color: primaryColor }]}>Ajiya Ta</Text>
-          <Text style={[styles.subtitle, { color: "#667085" }]}>
-            Gérez vos finances & budgets en toute simplicité
-          </Text>
+          <Text style={[styles.subtitle, { color: "#667085" }]}>{t("app.tagline")}</Text>
 
           <View style={styles.progressContainer}>
             <Animated.View
@@ -262,9 +262,6 @@ export function AnimatedSplashScreen({ onAnimationComplete }: AnimatedSplashScre
           <View style={[styles.dot, { backgroundColor: primaryLight, opacity: 0.5 }]} />
           <View style={[styles.dot, { backgroundColor: primaryLight, opacity: 0.2 }]} />
         </View>
-        <Text style={[styles.footerText, { color: "#98A2B3" }]}>
-          Secured Financial Intelligence
-        </Text>
       </Animated.View>
     </Animated.View>
   );
@@ -365,11 +362,5 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-  },
-  footerText: {
-    fontSize: 11,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    fontWeight: "500",
   },
 });

@@ -1,7 +1,9 @@
+import { goBackOrHome } from "@/lib/navigation";
 // src/app/transaction-details.tsx
 
 import React, { useEffect, useMemo, useState } from "react";
-import { backIconName } from "@/lib/rtl";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { formatDate } from "@/lib/formatters/date";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import {
   View,
@@ -13,8 +15,6 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { useTranslation } from "react-i18next";
 
 // Hooks et contextes
@@ -23,7 +23,6 @@ import { useAppStore } from "@/stores/app-store";
 
 // attachments
 import { attachmentRepository } from "@/features/attachments/repositories";
-import { getCloudinaryImageUrl } from "@/configs/cloudinary";
 
 // Composants UI
 import SafeAreaView from "@/components/ui/safe-area-view";
@@ -37,7 +36,7 @@ import { TransactionItem } from "@/components/finance/transaction-item";
 
 // Utilitaires
 import { formatCurrency } from "@/lib/formatters/currency";
-import { Attachment, Transaction } from "@/types";
+import { Attachment } from "@/types";
 
 import { useCategories } from "@/features/categories/hooks";
 import { useTransactionDetails, useDeleteTransaction } from "@/features/transactions/hooks";
@@ -86,7 +85,7 @@ export default function TransactionDetails() {
             setIsDeleting(true);
             try {
               await deleteTransaction.mutateAsync(id);
-              router.back();
+              goBackOrHome();
             } catch (error) {
               console.error("Erreur lors de la suppression:", error);
               Alert.alert(t("common.error"), t("errors.delete_failed"));
@@ -136,7 +135,7 @@ export default function TransactionDetails() {
         "",
         `📌 *${transaction.title}*`,
         `💰 ${t("finance.amount")}: ${amountLabel}`,
-        `📅 ${t("finance.date")}: ${format(new Date(transaction.date), "dd MMMM yyyy", { locale: fr })}`,
+        `📅 ${t("finance.date")}: ${formatDate(transaction.date, "long")}`,
         `📂 ${t("transactions.type")}: ${transactionType}`,
       ];
 
@@ -146,7 +145,7 @@ export default function TransactionDetails() {
 
       lines.push("");
       lines.push("---");
-      lines.push("Ajiya Ta - Gestion financière simplifiée");
+      lines.push(`Ajiya Ta - ${t("app.tagline")}`);
 
       const message = lines.join("\n").trim();
 
@@ -163,7 +162,7 @@ export default function TransactionDetails() {
   if (isLoading || !transaction) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <ScreenGuide screenId="transaction_details" />
+        <ScreenGuide screenId="transaction_details" />
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <ThemedText style={{ marginTop: 16 }} color="mutedForeground">
@@ -180,29 +179,12 @@ export default function TransactionDetails() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="transaction_details" />
+      <ScreenHeader title={t("transactions.details")} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: theme.spacing.lg }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <ThemedView
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: theme.spacing.lg,
-          }}
-        >
-          <Button variant="ghost" size="sm" onPress={() => router.back()}>
-            <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-          </Button>
-          <ThemedText variant="xl" weight="bold">
-            {t("transactions.details")}
-          </ThemedText>
-          <View style={{ width: 44 }} />
-        </ThemedView>
-
         {/* Carte principale */}
         <Card
           style={{
@@ -243,7 +225,7 @@ export default function TransactionDetails() {
             </View>
             <Badge
               variant={isIncome ? "success" : isExpense ? "destructive" : "warning"}
-              style={{ marginTop: 4, paddingHorizontal: 16 }}
+              style={{ marginTop: 4, paddingHorizontal: 16, alignSelf: "center" }}
             >
               {isIncome
                 ? t("finance.income")
@@ -271,22 +253,9 @@ export default function TransactionDetails() {
             {formatCurrency(transaction.amount, transaction.currency)}
           </ThemedText>
 
-          <ThemedText
-            variant="lg"
-            weight="semibold"
-            style={{ textAlign: "center", marginBottom: theme.spacing.md }}
-          >
+          <ThemedText variant="lg" weight="semibold" style={{ textAlign: "center" }}>
             {transaction.title}
           </ThemedText>
-
-          {/* Divider */}
-          <View
-            style={{
-              height: 1,
-              backgroundColor: theme.colors.border,
-              marginVertical: theme.spacing.md,
-            }}
-          />
         </Card>
 
         {/* Informations détaillées */}
@@ -313,18 +282,7 @@ export default function TransactionDetails() {
               <Ionicons name="calendar-outline" size={18} color={theme.colors.mutedForeground} />
               <ThemedText color="mutedForeground">{t("finance.date")}</ThemedText>
             </View>
-            <ThemedText weight="medium">
-              {new Intl.DateTimeFormat(
-                i18n.language === "en" ? "en-US" : i18n.language === "ar" ? "ar-EG" : "fr-FR",
-                {
-                  day: "2-digit",
-                  month: "long",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }
-              ).format(new Date(transaction.date))}
-            </ThemedText>
+            <ThemedText weight="medium">{formatDate(transaction.date, "dateTime")}</ThemedText>
           </View>
 
           {/* Catégorie */}
@@ -370,7 +328,7 @@ export default function TransactionDetails() {
           </View>
 
           {/* Note */}
-          {transaction.note && (
+          {!!transaction.note && (
             <View style={{ marginTop: theme.spacing.sm }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <Ionicons
@@ -403,6 +361,8 @@ export default function TransactionDetails() {
               <View style={{ flexDirection: "row", gap: 12 }}>
                 {attachments.map((attachment) => (
                   <TouchableOpacity
+                    accessibilityRole="imagebutton"
+                    accessibilityLabel={t("attachments.title")}
                     key={attachment.id}
                     onPress={() => {
                       router.push({
@@ -463,7 +423,6 @@ export default function TransactionDetails() {
                   });
                 }}
                 onEdit={() => router.push({ pathname: "/transaction-edit", params: { id: tx.id } })}
-                onDelete={() => {}}
                 onDoubleTap={() =>
                   router.push({ pathname: "/transaction-edit", params: { id: tx.id } })
                 }

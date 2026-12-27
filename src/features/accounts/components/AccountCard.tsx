@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { Platform, View, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -22,6 +22,8 @@ import {
   setOpenAccountCardId,
   subscribeOpenAccountCard,
 } from "@/features/accounts/account-card-swipe";
+
+const isWeb = Platform.OS === "web";
 
 export type AccountType = Account["type"];
 
@@ -234,6 +236,7 @@ export function AccountCard({
     fn();
   };
 
+  const label = `${account.name}, ${formatCurrency(available, account.currency)}`;
   const toggleLabel = account.isActive ? t("accounts.deactivate") : t("accounts.activate");
 
   return (
@@ -245,7 +248,11 @@ export function AccountCard({
       }}
     >
       {/* Hidden swipe actions (revealed by swiping right-to-left, mirrored in RTL) */}
-      <View style={trayStyle.tray}>
+      <View
+        style={trayStyle.tray}
+        accessibilityElementsHidden={!isOpen}
+        importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}
+      >
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("common.edit")}
@@ -291,9 +298,9 @@ export function AccountCard({
 
       <GestureDetector gesture={pan}>
         <Animated.View
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel={`${account.name}, ${formatCurrency(available, account.currency)}`}
+          accessible={!isWeb}
+          accessibilityRole={isWeb ? undefined : "button"}
+          accessibilityLabel={isWeb ? undefined : label}
           accessibilityState={{ selected: isCurrent, disabled: !account.isActive }}
           accessibilityActions={[
             { name: "activate", label: t("accounts.select") },
@@ -335,8 +342,11 @@ export function AccountCard({
             activeOpacity={0.9}
             disabled={isCurrent || isOpen}
             onPress={() => onSelect(account)}
-            accessibilityRole="button"
-            accessibilityLabel={t("accounts.select")}
+            // On a phone the card around it is the accessible button, with the
+            // swipe actions. A browser needs the pressable element itself.
+            accessible={isWeb}
+            accessibilityRole={isWeb ? "button" : undefined}
+            accessibilityLabel={isWeb ? label : undefined}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
               <View
@@ -368,7 +378,11 @@ export function AccountCard({
                     paddingVertical: 4,
                   }}
                 >
-                  <ThemedText variant="xs" weight="bold" style={{ color: "#fff" }}>
+                  <ThemedText
+                    variant="xs"
+                    weight="bold"
+                    style={{ color: theme.colors.primaryForeground }}
+                  >
                     {t("accounts.selected")}
                   </ThemedText>
                 </View>

@@ -4,4 +4,8 @@
   <string name="ajiya_widget_summary_description">Selected account balance and total wealth. Amounts stay hidden until you enable them in Settings → Privacy.</string>
   <string name="ajiya_widget_budget_label">Ajiya Ta · Main budget</string>
   <string name="ajiya_widget_budget_description">Most-used active budget with progress. Amounts stay hidden until you enable them in Settings → Privacy.</string>
+  <string name="ajiya_widget_goal_label">Ajiya Ta · Savings goal</string>
+  <string name="ajiya_widget_goal_description">Savings goal closest to completion. Amounts stay hidden until you enable them in Settings → Privacy.</string>
+  <string name="ajiya_widget_actions_label">Ajiya Ta · Quick actions</string>
+  <string name="ajiya_widget_actions_description">Record an expense, an income or a transfer, or scan a receipt in one tap.</string>
 </resources>
