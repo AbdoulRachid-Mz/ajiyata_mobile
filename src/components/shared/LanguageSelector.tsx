@@ -2,11 +2,10 @@
 
 import React, { useState } from "react";
 import { forwardIconName } from "@/lib/rtl";
-import { View, TouchableOpacity, StyleSheet, Alert } from "react-native";
+import { View, TouchableOpacity, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
 import ThemedText from "@/components/ui/text";
-import Card from "@/components/ui/card";
 import Drawer from "@/components/ui/drawer";
 import { useLanguage } from "@/hooks/use-language";
 import { SupportedLanguage, LANGUAGE_NAMES, LANGUAGE_FLAGS } from "@/configs/i18n";
@@ -77,32 +76,18 @@ export const LanguageSelector = () => {
           alignItems: "center",
           justifyContent: "space-between",
           paddingVertical: theme.spacing.sm,
-          paddingHorizontal: theme.spacing.md,
-          minHeight: 44,
-          borderRadius: theme.borderRadius.md,
-          backgroundColor: theme.colors.muted,
+          paddingHorizontal: theme.spacing.xs,
+          minHeight: theme.touchTarget.comfortable,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Ionicons
-            name="language-outline"
-            size={24}
-            color={theme.colors.foreground}
-            accessible={false}
-          />
-          <View>
-            <ThemedText weight="medium">{t("settings.language", "Langue")}</ThemedText>
-            <ThemedText variant="xs" color="mutedForeground">
-              {LANGUAGE_FLAGS[currentLanguage]} {LANGUAGE_NAMES[currentLanguage]}
-            </ThemedText>
-          </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+          <Ionicons name="language-outline" size={20} color={theme.colors.foreground} />
+          <ThemedText>{t("settings.language", "Langue")}</ThemedText>
         </View>
-        <Ionicons
-          name={forwardIconName()}
-          size={20}
-          color={theme.colors.mutedForeground}
-          accessible={false}
-        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.xs }}>
+          <ThemedText color="mutedForeground">{LANGUAGE_NAMES[currentLanguage]}</ThemedText>
+          <Ionicons name={forwardIconName()} size={16} color={theme.colors.mutedForeground} />
+        </View>
       </TouchableOpacity>
 
       <Drawer visible={isOpen} onClose={() => setIsOpen(false)}>

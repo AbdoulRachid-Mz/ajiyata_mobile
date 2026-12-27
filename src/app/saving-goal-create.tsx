@@ -1,7 +1,9 @@
+import { DateField } from "@/components/ui/date-field";
+import { goBackOrHome } from "@/lib/navigation";
 // src/app/saving-goal-create.tsx
 
 import Button from "@/components/ui/button";
-import { backIconName } from "@/lib/rtl";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import KeyboardAvoidingView from "@/components/ui/keyboard-avoiding-view";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import Spacer from "@/components/ui/spacer";
@@ -14,11 +16,9 @@ import { useDevice } from "@/hooks/use-device";
 import { SavingGoalFormData, SavingGoalFormInput, savingGoalFormSchema } from "@/lib/validation";
 import { useAppStore } from "@/stores/app-store";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
-import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
-import { ScrollView, TouchableOpacity, View, Alert } from "react-native";
+import { ScrollView, Alert } from "react-native";
 import Toast from "react-native-toast-message";
 import { useTranslation } from "react-i18next";
 import { ScreenGuide } from "@/components/ui/screen-guide";
@@ -26,7 +26,6 @@ import { ScreenGuide } from "@/components/ui/screen-guide";
 export default function SavingGoalCreate() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const router = useRouter();
   const { currentAccount } = useAppStore();
   const createGoal = useCreateSavingGoal();
 
@@ -41,6 +40,7 @@ export default function SavingGoalCreate() {
     defaultValues: {
       title: "",
       targetAmount: "",
+      deadline: null,
     },
   });
 
@@ -56,6 +56,7 @@ export default function SavingGoalCreate() {
         accountId: currentAccount.id,
         title: data.title,
         targetAmount: data.targetAmount,
+        deadline: data.deadline ?? null,
         currentAmount: 0,
         status: "active",
         createdAt: getCurrentTimestamp(),
@@ -66,7 +67,7 @@ export default function SavingGoalCreate() {
         metadata: {},
       });
       Toast.show({ type: "success", text1: t("goals.create_success") });
-      router.back();
+      goBackOrHome();
     } catch (error) {
       console.error("Failed to create saving goal:", error);
       Alert.alert(t("common.error"), t("errors.create_failed"));
@@ -77,37 +78,7 @@ export default function SavingGoalCreate() {
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="saving_goal_create" />
       <KeyboardAvoidingView style={{ flex: 1 }}>
-        {/* Fixed Header */}
-        <ThemedView
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.sm,
-            borderBottomWidth: theme.borders.hairline,
-            borderBottomColor: theme.colors.border,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: theme.colors.primary + "1A",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
-          </TouchableOpacity>
-          <ThemedText variant="lg" weight="bold">
-            {t("goals.create")}
-          </ThemedText>
-          <View style={{ width: 44 }} />
-        </ThemedView>
-
+        <ScreenHeader title={t("goals.create")} />
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: theme.spacing.lg }}
@@ -128,7 +99,7 @@ export default function SavingGoalCreate() {
           />
           {errors.title && (
             <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
-              {errors.title.message}
+              {t(errors.title.message ?? "common.error")}
             </ThemedText>
           )}
 
@@ -150,9 +121,26 @@ export default function SavingGoalCreate() {
           />
           {errors.targetAmount && (
             <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
-              {errors.targetAmount.message}
+              {t(errors.targetAmount.message ?? "common.error")}
             </ThemedText>
           )}
+
+          <Spacer height={theme.spacing.lg} />
+
+          <Controller
+            control={control}
+            name="deadline"
+            render={({ field: { onChange, value } }) => (
+              <DateField
+                label={t("goals.deadline_optional")}
+                placeholder={t("goals.no_deadline")}
+                value={value ?? null}
+                onChange={onChange}
+                onClear={() => onChange(null)}
+                minimumDate={new Date()}
+              />
+            )}
+          />
         </ScrollView>
 
         <ThemedView
@@ -167,7 +155,9 @@ export default function SavingGoalCreate() {
             disabled={isSubmitting || createGoal.isPending}
             loading={isSubmitting || createGoal.isPending}
             isFullWidth
-            onPress={handleSubmit(onSubmit)}
+            onPress={() => {
+              void handleSubmit(onSubmit)();
+            }}
           >
             {isSubmitting || createGoal.isPending ? t("common.loading") : t("goals.create")}
           </Button>

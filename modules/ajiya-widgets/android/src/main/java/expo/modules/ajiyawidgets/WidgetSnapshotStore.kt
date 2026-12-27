@@ -2,6 +2,8 @@ package expo.modules.ajiyawidgets
 
 import android.content.Context
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Persists the widget snapshot in the app's private files directory.
@@ -12,6 +14,18 @@ internal object WidgetSnapshotStore {
   private const val MAX_BYTES = 4096
   private const val EMPTY_SNAPSHOT =
     "{\"schemaVersion\":1,\"generatedAt\":\"\",\"amountsVisible\":false,\"locale\":\"fr\",\"isRTL\":false,\"totalWealth\":null,\"selectedAccount\":null,\"mainBudget\":null}"
+
+  /**
+   * Snapshot observed by the widgets. Glance does not run `provideGlance` again
+   * while a widget session is alive, so a value read there once would keep
+   * showing old amounts (or a signed-out user's) until the session ends.
+   */
+  private val mutableState = MutableStateFlow<WidgetSnapshot?>(null)
+  val state: StateFlow<WidgetSnapshot?> = mutableState
+
+  fun load(context: Context) {
+    mutableState.value = read(context)
+  }
 
   fun write(context: Context, json: String): Boolean {
     val incomingBytes = json.toByteArray(Charsets.UTF_8)
@@ -31,13 +45,14 @@ internal object WidgetSnapshotStore {
         target.writeBytes(payload)
         temp.delete()
       }
+      mutableState.value = snapshot
       true
     } catch (_: Exception) {
       false
     }
   }
 
-  fun read(context: Context): WidgetSnapshot? {
+  private fun read(context: Context): WidgetSnapshot? {
     return try {
       val file = File(context.filesDir, FILE_NAME)
       if (!file.exists() || !file.isFile) return null
@@ -54,6 +69,7 @@ internal object WidgetSnapshotStore {
    * previous session survives on disk.
    */
   fun clear(context: Context): Boolean {
+    mutableState.value = null
     return try {
       val directory = context.filesDir
       val target = File(directory, FILE_NAME)

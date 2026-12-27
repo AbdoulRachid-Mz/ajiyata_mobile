@@ -66,12 +66,12 @@ const Popup = ({
     <ThemedModal visible={visible} onClose={onClose}>
       <ThemedView style={styles.container}>
         <ThemedView style={styles.header}>
-          {title && (
+          {!!title && (
             <ThemedText style={styles.title} accessibilityRole="header">
               {title}
             </ThemedText>
           )}
-          {message && (
+          {!!message && (
             <ThemedText color="mutedForeground" style={styles.message}>
               {message}
             </ThemedText>

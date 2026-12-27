@@ -62,7 +62,15 @@
     "contact_support": "Contact Support",
     "today": "Today",
     "total": "Total",
-    "clear": "Clear"
+    "clear": "Clear",
+    "ok": "OK",
+    "share": "Share",
+    "copy": "Copy",
+    "increase": "Increase",
+    "decrease": "Decrease",
+    "color_number": "Color {{number}}",
+    "icon_number": "Icon {{number}}",
+    "backspace": "Delete last digit"
   },
   "notifications": {
     "title": "Notifications",
@@ -88,7 +96,7 @@
     },
     "goal_achieved": {
       "title": "🎉 Goal Achieved!",
-      "body": "Congratulations! You reached your goal: \"{{goalTitle}}\" with {{amount}} FCFA."
+      "body": "Congratulations! You reached your goal: \"{{goalTitle}}\" with {{amount}}."
     },
     "daily_reminder": {
       "title": "💰 Ajiya Ta - Daily Check-in",
@@ -123,7 +131,7 @@
     "sync_label": "Synchronization",
     "sync_desc": "Notifications about Cloud sync status",
     "tips_label": "Financial tips",
-    "tips_desc": "Tips to better manage your money",
+    "tips_desc": "A few recommendations a week, tailored to your budgets and goals",
     "test_button": "Test notifications",
     "sound_title": "Notification sound",
     "variants": {
@@ -135,6 +143,18 @@
         "variant_2": {
           "title": "📊 Your daily snapshot",
           "body": "A few seconds are enough to keep your finances up to date today."
+        },
+        "variant_3": {
+          "title": "🧾 An expense to record?",
+          "body": "Add it now and you can stop thinking about it."
+        },
+        "variant_4": {
+          "title": "☀️ Where does your money stand?",
+          "body": "A quick look at your accounts makes for a calmer day."
+        },
+        "variant_5": {
+          "title": "✅ One minute for your accounts",
+          "body": "Consistency makes the difference: record, check, done."
         }
       },
       "savings_daily": {
@@ -145,6 +165,14 @@
         "variant_2": {
           "title": "🌱 A small step for your savings",
           "body": "Even a small amount brings your savings goals closer."
+        },
+        "variant_3": {
+          "title": "🎯 Your projects are moving forward",
+          "body": "Can you set a little aside today?"
+        },
+        "variant_4": {
+          "title": "🪙 Coin by coin",
+          "body": "A regular deposit matters more than a rare big one."
         }
       },
       "budget_alert": {
@@ -183,13 +211,13 @@
     "categories_title": "Notification categories",
     "frequency_title": "Delivery limits",
     "quiet_hours": "Quiet hours",
-    "quiet_hours_desc": "No immediate notification during this window.",
+    "quiet_hours_desc": "Notifications wait until this period ends.",
     "quiet_start": "Start",
     "quiet_end": "End",
     "max_per_day": "Maximum per day",
     "max_per_week": "Maximum per week",
     "min_interval": "Minimum interval (minutes)",
-    "recent_activity": "Skip if the app was active for (minutes)",
+    "recent_activity": "Wait after last use (minutes)",
     "per_day_short": "per day",
     "per_week_short": "per week",
     "minutes_short": "min",
@@ -198,7 +226,55 @@
     "policy_saved": "Notification preferences saved",
     "policy_note": "Daily reminders are moved automatically outside quiet hours.",
     "goal_alerts_label": "Goal achievements",
-    "goal_alerts_desc": "Notified when a savings goal is reached"
+    "goal_alerts_desc": "Notified when a savings goal is reached",
+    "tips": {
+      "title_1": "💡 Tip of the day",
+      "title_2": "🌱 An idea for your money",
+      "title_3": "🧭 Small habit, big effect",
+      "title_4": "✨ Did you know?",
+      "fifty_thirty_twenty": "A simple guide: 50% for needs, 30% for wants, 20% for savings. Where do you stand?",
+      "pay_yourself_first": "Save as soon as money comes in, before spending. What is set aside early does not get spent.",
+      "small_expenses": "Small repeated expenses add up by the end of the month. Take a look at this week's.",
+      "emergency_fund": "An emergency fund worth three months of expenses protects you from surprises. Start with one week.",
+      "wait_a_day": "Tempted by an unplanned purchase? Wait 24 hours: if it still matters tomorrow, it is worth it.",
+      "weekly_review": "Five minutes a week with your statistics is enough to spot what is drifting.",
+      "scan_receipts": "Scan receipts right after buying: the expense is recorded and the proof stays at hand.",
+      "subscriptions": "Subscriptions, plans, memberships: which one did you not use this month?",
+      "shopping_list": "A list and a spending cap before going to the market keep the grocery budget on track.",
+      "separate_accounts": "Keep everyday, business and savings money apart: every account becomes clearer.",
+      "round_up": "Round your expenses up and set the difference aside.",
+      "backup": "Changing phones soon? Create a restore point so nothing gets lost."
+    },
+    "insights": {
+      "budget_watch": {
+        "title": "👀 Keep an eye on {{categoryName}}",
+        "body": "{{percentage}}% of the budget is already used. A small adjustment now avoids overspending."
+      },
+      "goal_deadline": {
+        "title": "⏳ \"{{goalTitle}}\" is due soon",
+        "body": "You are at {{percentage}}%. Add a deposit or move the date with peace of mind."
+      },
+      "goal_close": {
+        "title": "🎯 \"{{goalTitle}}\" is on its way",
+        "body": "{{percentage}}% already! One more deposit brings you closer to the finish."
+      },
+      "top_category": {
+        "title": "🔍 {{categoryName}} leads this month",
+        "body": "This category makes up {{percentage}}% of your spending. Is that what you intended?"
+      },
+      "record_expenses": {
+        "title": "📝 Nothing recorded for a few days?",
+        "body": "Add your latest expenses while they are fresh: one minute is enough."
+      },
+      "first_budget": {
+        "title": "📊 How about setting a budget?",
+        "body": "Pick a category and a limit: we will warn you before you go over."
+      },
+      "first_goal": {
+        "title": "🎯 Got a project in mind?",
+        "body": "Create a savings goal and move forward step by step, at your own pace."
+      }
+    }
   },
   "onboarding": {
     "welcome": {
@@ -429,7 +505,14 @@
     "skip": "Skip",
     "continue_offline": "Continue without an account",
     "guest_account_name": "My wallet",
-    "local_init_failed": "Could not initialize your local workspace."
+    "local_init_failed": "Could not initialize your local workspace.",
+    "biometric_prompts": {
+      "unlock": "Unlock Ajiya Ta",
+      "enable": "Allow biometrics for Ajiya Ta",
+      "use_pin": "Use PIN"
+    },
+    "show_password": "Show password",
+    "hide_password": "Hide password"
   },
   "app_lock": {
     "title": "Application Locked",
@@ -587,20 +670,21 @@
     "no_results": "No budget found",
     "no_results_description": "No budget matches \"{{query}}\"",
     "create_first_description": "Create your first budget to better control your spending.",
-    "duplicate_success": "Budget duplicated successfully",
+    "duplicate_success": "Budget renewed: {{period}}",
     "suggestions": "Budget suggestions",
     "budget": "budget",
     "edit_success": "Budget updated successfully",
     "create_success_multiple": "{{count}} budgets created successfully",
     "create_count": "Number of budgets to create",
-    "create_count_info": "{{count}} separate budgets of {{days}} days each",
+    "create_count_info": "{{count}} budgets in a row, starting with the current period",
     "single_budget": "Single budget",
     "duplicate_title": "Existing budget",
     "duplicate_message": "A budget already exists for this category during this period. Do you want to create another one?",
     "duplicate_edit_message": "Another budget already exists for this category during this period. Do you still want to save?",
     "create_anyway": "Create anyway",
     "update_anyway": "Save anyway",
-    "period_type": "Period type"
+    "period_type": "Period type",
+    "over_by": "Over by"
   },
   "goals": {
     "title": "Savings Goals",
@@ -636,7 +720,9 @@
     "edit_success": "Goal updated successfully",
     "target_label": "Amount to save",
     "title_label": "Goal title",
-    "title_placeholder": "E.g., New car"
+    "title_placeholder": "E.g., New car",
+    "deadline_optional": "Deadline (optional)",
+    "no_deadline": "No deadline"
   },
   "settings": {
     "title": "Settings",
@@ -705,7 +791,7 @@
     "delete_description": "Manage deletion of local and Cloud data",
     "delete_local_desc": "Clear data stored on this device",
     "delete_cloud_desc": "Clear data backed up on Cloud server",
-    "delete_account_desc": "Log out and remove local profile",
+    "delete_account_desc": "Permanently delete your account and your cloud data",
     "permission_denied": "Permission denied for notifications.",
     "financial_accounts": "Financial accounts",
     "display_preferences": "Display",
@@ -724,7 +810,10 @@
     "active_account": "Active account",
     "switch_account": "Switch account",
     "notification_policy": "Notification preferences",
-    "notification_policy_desc": "Categories, frequency, quiet hours and anti-spam."
+    "notification_policy_desc": "Categories, frequency, quiet hours and anti-spam.",
+    "user_not_identified": "User not identified.",
+    "profile_update_failed": "The profile could not be updated.",
+    "delete_account_sign_in_again": "For your security, sign out and sign in again before deleting your account. Nothing was deleted."
   },
   "transactions": {
     "delete_title": "Delete Transaction",
@@ -774,7 +863,9 @@
     "note": "Note",
     "save_expense": "Save expense",
     "save_income": "Save income",
-    "title_label": "Title"
+    "title_label": "Title",
+    "summary_all": "All transactions",
+    "summary_categories": "Categories: {{total}}"
   },
   "receipt_scanner": {
     "title": "Scan Receipt",
@@ -813,7 +904,14 @@
     "qr_detected": "QR Code detected",
     "qr_detected_title": "QR Code detected",
     "qr_hint": "Place the QR code inside the frame to scan it.",
-    "qr_title": "QR Payment / Receipt"
+    "qr_title": "QR Payment / Receipt",
+    "frame_hint": "Fit the whole receipt in the frame, flat and well lit.",
+    "torch": "Flashlight",
+    "scan_again": "Scan again",
+    "receipt_image": "Receipt photo",
+    "other_amounts": "Other amounts found on the receipt",
+    "currency_mismatch": "The receipt is in {{receiptCurrency}} and your account in {{accountCurrency}}. Convert the amount before saving.",
+    "image_not_saved": "Transaction saved, but without the receipt photo."
   },
   "image_viewer": {
     "download": "Download",
@@ -830,7 +928,7 @@
     "title": "Privacy Policy",
     "last_updated": "Last updated",
     "legal_framework": "Legal Framework & Definitions",
-    "intro": "Ajiya Ta (\"we\", \"our\") is committed to protecting user privacy. This policy is established in accordance with **Law No. 2017-28 of May 3, 2017** on personal data protection in Niger and **ECOWAS Additional Act A/SA.1/01/10**.",
+    "intro": "Ajiya Ta (\"we\", \"our\") is committed to protecting user privacy. This policy is established in accordance with Law No. 2017-28 of May 3, 2017 on personal data protection in Niger and ECOWAS Additional Act A/SA.1/01/10.",
     "consent": "By using Ajiya Ta, you consent to the collection and use of your data in accordance with this policy.",
     "data_collected": "Collected Data",
     "identification": "Identification Data",
@@ -845,17 +943,17 @@
     "biometric_note": "Biometric data (fingerprint, face) remains strictly on your device's secure system and is never accessed by Ajiya Ta.",
     "your_rights": "Your Rights",
     "rights_intro": "In accordance with Niger and ECOWAS regulations, you have the following rights:",
-    "rights_list": "• **Right of access:** View all data concerning you.\n• **Right to rectification:** Correct or update inaccurate data.\n• **Right to erasure:** Request permanent deletion of data.\n• **Right to object:** Object to data processing for legitimate reasons.",
+    "rights_list": "• Right of access: View all data concerning you.\n• Right to rectification: Correct or update inaccurate data.\n• Right to erasure: Request permanent deletion of data.\n• Right to object: Object to data processing for legitimate reasons.",
     "exercise_rights": "To exercise your rights: support@ajiyata.com",
     "regulatory_authority": "Supervisory Authority",
-    "regulatory_desc": "In case of an unresolved dispute, you may contact the **Haute Autorité de Protection des Données à caractère Personnel (HAPDP)** of Niger.",
+    "regulatory_desc": "In case of an unresolved dispute, you may contact the Haute Autorité de Protection des Données à caractère Personnel (HAPDP) of Niger.",
     "contact_desc": "For questions regarding this policy:"
   },
   "terms": {
     "title": "Terms of Use",
     "last_updated": "Last updated",
     "object": "1. Subject & Acceptance",
-    "object_text": "These Terms of Use (TOU) govern access to and use of the **Ajiya Ta** application.",
+    "object_text": "These Terms of Use (TOU) govern access to and use of the Ajiya Ta application.",
     "acceptance": "Use of the application constitutes full acceptance of these terms.",
     "service_nature": "2. Nature of Service",
     "service_nature_desc": "Ajiya Ta is a personal financial management and budgeting tool allowing users to track financial flows, set budgets, and manage accounts.",
@@ -865,8 +963,8 @@
     "liability": "4. Limitation of Liability",
     "liability_text": "Ajiya Ta provides decision-support tools. We are not liable for user entry errors, financial losses, or device-related malfunctions.",
     "applicable_law": "5. Applicable Law & Jurisdiction",
-    "law_text": "These terms are governed by the **Laws of the Republic of Niger**.",
-    "jurisdiction": "Any unresolved dispute shall be submitted to the exclusive jurisdiction of the **Niamey Courts**.",
+    "law_text": "These terms are governed by the Laws of the Republic of Niger.",
+    "jurisdiction": "Any unresolved dispute shall be submitted to the exclusive jurisdiction of the Niamey Courts.",
     "contact_desc": "For legal inquiries or claims:",
     "service_desc": "Ajiya Ta is a personal budget and finance management tool. The app lets you record financial flows, track budgets and manage accounts."
   },
@@ -933,7 +1031,22 @@
     "offline": "Offline",
     "syncing": "Syncing... ",
     "pending": "Pending",
-    "synced": "Synced"
+    "synced": "Synced",
+    "busy": "A sync is already running.",
+    "login_required": "Sign in to sync your data.",
+    "unreachable": "The server cannot be reached. Your data is still saved on this device.",
+    "backup_success": "Backup complete: {{count}} items sent.",
+    "backup_error": "Backup failed. Try again in a moment.",
+    "restore_success": "Restore complete: {{count}} items recovered.",
+    "restore_error": "Restore failed. Your local data was not erased.",
+    "delete_local_success": "The data on this device was deleted.",
+    "delete_local_error": "The data on this device could not be deleted.",
+    "delete_cloud_success": "The cloud data was deleted.",
+    "delete_cloud_error": "The cloud data could not be deleted.",
+    "failed": "Needs retry",
+    "disabled": "Sync off",
+    "local_only": "On this device",
+    "tap_to_sync": "Tap to sync"
   },
   "budget_card": {
     "daily": "Day",
@@ -959,7 +1072,9 @@
   },
   "transaction_item": {
     "validate": "Validate",
-    "category": "Category"
+    "category": "Category",
+    "client": "Client / Supplier",
+    "paid_by": "Paid by"
   },
   "export": {
     "title": "Export Data",
@@ -1014,7 +1129,9 @@
     "share_action": "Share"
   },
   "calculator": {
-    "title": "Calculator"
+    "title": "Calculator",
+    "recent_history": "Recent history",
+    "no_history": "No recent calculations"
   },
   "currency_converter": {
     "title": "Currency Converter",
@@ -1029,7 +1146,8 @@
     "rates_updated": "Last updated: {{date}}",
     "retry": "Retry",
     "offline_no_cache": "Offline and no cached rates.",
-    "api_unavailable": "Rate service unavailable."
+    "api_unavailable": "Rate service unavailable.",
+    "swap": "Swap currencies"
   },
   "attachments": {
     "pick_error": "Could not select the document.",
@@ -1108,12 +1226,14 @@
     "activity": "Activity by period",
     "top_categories": "Top categories",
     "recent": "Recent transactions",
-    "transfers_separate": "Transfers & savings (excluded from income/expense)",
+    "transfers_separate": "Transfers and savings (separate)",
     "empty": "No data for this period",
     "custom_start": "Start",
     "custom_end": "End",
     "apply": "Apply",
-    "no_currency_mix": "Different currencies are never mixed together."
+    "no_currency_mix": "Different currencies are never mixed together.",
+    "no_category": "No category",
+    "other_categories": "Other categories"
   },
   "wallet": {
     "swipe_hint": "Swipe vertically to switch account",
@@ -1183,7 +1303,13 @@
     "status_completed": "Completed",
     "status_cancelled": "Cancelled",
     "empty": "No transfers recorded",
-    "new": "New Transfer"
+    "new": "New Transfer",
+    "fee_title": "Transfer fee ({{from}} → {{to}})",
+    "fee_refund_title": "Transfer fee refund",
+    "fee_source": "Source",
+    "fee_destination": "Recipient",
+    "fee_paid_by": "Fee paid by “{{name}}”",
+    "deleted_account": "Deleted account"
   },
   "app_management": {
     "access_denied_desc": "Your account is not authorized to access administration.",
@@ -1688,5 +1814,67 @@
       ],
       "tip": "A well-configured profile makes the app feel more personal and clear."
     }
+  },
+  "app": {
+    "tagline": "Manage your money and budgets with ease",
+    "database_loading": "Preparing your data…",
+    "database_error": "Your data could not be opened",
+    "database_error_hint": "Close and reopen the app. Do not uninstall it: unsynced data would be lost."
+  },
+  "validation": {
+    "amount_positive": "Enter an amount greater than zero.",
+    "too_short": "Too short (2 characters minimum).",
+    "too_long": "Text is too long.",
+    "category_required": "Choose a category.",
+    "count_required": "Enter at least 1."
+  },
+  "insights": {
+    "week_title": "This week",
+    "week_body": "Transactions: {{total}} · Spending: {{expense}}",
+    "spike_title": "Large expense spotted",
+    "pattern_title": "Spending is up: {{category}}",
+    "pattern_body": "Recent average {{recent}}, usually {{average}} (+{{percentage}}%)",
+    "categorize_title": "Automatic categorization",
+    "categorize_body": "Transactions that can be categorized: {{total}}",
+    "month_title": "This month",
+    "month_body": "Income: {{income}} · Spending: {{expense}} · Balance: {{balance}}",
+    "details": "See details",
+    "title_match": "\"{{title}}\" matches \"{{category}}\"",
+    "budget_month_reason": "Recent expenses: {{total}} ({{amount}} over 3 months)",
+    "budget_week_reason": "Transactions over 3 months: {{total}} ({{amount}} per week)",
+    "emergency_title": "Emergency fund",
+    "emergency_reason": "Three months of expenses ({{amount}} per month)",
+    "category_goal_title": "Savings - {{category}}",
+    "holiday_title": "Holidays",
+    "holiday_reason": "Based on your leisure spending ({{amount}} per month)"
+  },
+  "currencies": {
+    "XOF": "CFA franc (BCEAO)",
+    "XAF": "CFA franc (BEAC)",
+    "USD": "US dollar",
+    "EUR": "Euro",
+    "GBP": "Pound sterling",
+    "NGN": "Nigerian naira",
+    "GHS": "Ghanaian cedi",
+    "MAD": "Moroccan dirham",
+    "DZD": "Algerian dinar",
+    "TND": "Tunisian dinar",
+    "KES": "Kenyan shilling",
+    "ZAR": "South African rand",
+    "EGP": "Egyptian pound",
+    "ETB": "Ethiopian birr",
+    "RWF": "Rwandan franc",
+    "UGX": "Ugandan shilling",
+    "TZS": "Tanzanian shilling",
+    "MXN": "Mexican peso",
+    "BRL": "Brazilian real",
+    "INR": "Indian rupee",
+    "CNY": "Chinese yuan",
+    "JPY": "Japanese yen",
+    "AED": "UAE dirham",
+    "SAR": "Saudi riyal",
+    "CAD": "Canadian dollar",
+    "AUD": "Australian dollar",
+    "CHF": "Swiss franc"
   }
 }

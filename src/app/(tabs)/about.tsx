@@ -3,6 +3,7 @@
 // published version history, licenses, copyright and an optional rating CTA.
 
 import { Image } from "@/components/ui";
+import { formatDate } from "@/lib/formatters/date";
 import { forwardIconName } from "@/lib/rtl";
 import Button from "@/components/ui/button";
 import Card from "@/components/ui/card";
@@ -18,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import { ScreenGuide } from "@/components/ui/screen-guide";
 import {
   Clipboard,
@@ -111,6 +113,7 @@ export default function AboutScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="about" />
+      <ScreenHeader title={t("about.title")} />
       <ScrollView
         contentContainerStyle={{
           padding: theme.spacing.lg,
@@ -124,7 +127,6 @@ export default function AboutScreen() {
           style={{
             alignItems: "center",
             marginBottom: theme.spacing.lg,
-            marginTop: theme.spacing.lg,
           }}
         >
           <Image
@@ -248,7 +250,7 @@ export default function AboutScreen() {
                       {version.title || `v${version.version}`}
                     </ThemedText>
                     <ThemedText variant="xs" color="mutedForeground">
-                      {new Date(version.releaseDate || version.createdAt).toLocaleDateString()}
+                      {formatDate(version.releaseDate || version.createdAt)}
                     </ThemedText>
                   </View>
                   {version.description ? (
@@ -297,6 +299,7 @@ export default function AboutScreen() {
             {t("about.contact_title")}
           </ThemedText>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={handleOpenEmail}
             style={{
               flexDirection: "row",
@@ -314,6 +317,7 @@ export default function AboutScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -373,8 +377,13 @@ export default function AboutScreen() {
             onPress={() => setIsSupportDrawerOpen(true)}
             style={{ borderRadius: theme.borderRadius.lg }}
           >
-            <Ionicons name="heart-outline" size={18} color="#fff" style={{ marginRight: 8 }} />
-            <ThemedText weight="bold" style={{ color: "#fff" }}>
+            <Ionicons
+              name="heart-outline"
+              size={18}
+              color={theme.colors.primaryForeground}
+              style={{ marginRight: 8 }}
+            />
+            <ThemedText weight="bold" style={{ color: theme.colors.primaryForeground }}>
               {t("about.support_button")}
             </ThemedText>
           </Button>
@@ -387,6 +396,7 @@ export default function AboutScreen() {
           </ThemedText>
 
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => router.push("/privacy")}
             style={{
               flexDirection: "row",
@@ -405,6 +415,7 @@ export default function AboutScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => router.push("/terms")}
             style={{
               flexDirection: "row",
@@ -494,7 +505,12 @@ export default function AboutScreen() {
                   +227 96 02 15 53
                 </ThemedText>
               </View>
-              <Button variant="outline" size="sm" onPress={() => handleCopyNumber(SUPPORT_PHONE)}>
+              <Button
+                accessibilityLabel={t("common.copy")}
+                variant="outline"
+                size="sm"
+                onPress={() => handleCopyNumber(SUPPORT_PHONE)}
+              >
                 <Ionicons name="copy-outline" size={16} color={theme.colors.primary} />
               </Button>
             </View>
@@ -502,6 +518,7 @@ export default function AboutScreen() {
 
           {/* Option Partage */}
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => void handleShareApp()}
             style={{
               flexDirection: "row",

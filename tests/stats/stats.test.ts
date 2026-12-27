@@ -74,8 +74,11 @@ describe("stats aggregations", () => {
       new Date("2026-06-01"),
       new Date("2026-06-07")
     );
-    assert.equal(buckets.length, 2);
+    // Days without transactions are kept: the time axis must be regular.
+    assert.equal(buckets.length, 7);
     assert.equal(buckets[0].net, 70);
+    assert.equal(buckets[1].count, 0);
+    assert.equal(buckets[2].expense, 20);
   });
 
   it("expense delta handles zero baseline", () => {
@@ -87,5 +90,37 @@ describe("stats aggregations", () => {
       expenseDeltaPercent({ totalExpense: 150 } as any, { totalExpense: 100 } as any),
       50
     );
+  });
+
+  it("an open range starts at the first transaction", () => {
+    const buckets = timeBuckets(
+      [
+        tx({ amount: 5, date: new Date(2026, 3, 10) }),
+        tx({ amount: 5, date: new Date(2026, 5, 2) }),
+      ],
+      new Date(0),
+      new Date(2026, 5, 10)
+    );
+    assert.equal(buckets[0].unit, "week");
+    assert.ok(buckets[0].start <= new Date(2026, 3, 10));
+    assert.equal(
+      buckets.reduce((n, b) => n + b.count, 0),
+      2
+    );
+  });
+
+  it("small categories are grouped and the total is kept", () => {
+    const list = Array.from({ length: 10 }, (_, i) => tx({ amount: 10 - i, categoryId: `c${i}` }));
+    const breakdown = expenseBreakdown(list, 4);
+    assert.equal(breakdown.length, 4);
+    assert.equal(breakdown[3].categoryId, "__other__");
+    assert.equal(
+      breakdown.reduce((n, b) => n + b.total, 0),
+      55
+    );
+  });
+
+  it("a custom period without dates does not crash", () => {
+    assert.ok(rangeForPreset("custom").start instanceof Date);
   });
 });

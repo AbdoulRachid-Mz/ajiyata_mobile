@@ -1,9 +1,10 @@
+import { Chip } from "@/components/ui/chip";
+import Switch from "@/components/ui/switch";
 import { Ionicons } from "@expo/vector-icons";
-import { backIconName } from "@/lib/rtl";
+import { ScreenHeader } from "@/components/ui/screen-header";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Switch, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 import Button from "@/components/ui/button";
@@ -57,7 +58,6 @@ function periodRange(preset: PeriodPreset): ExportPeriod | null {
 export default function ExportScreen() {
   const { t } = useTranslation();
   const { theme, isDark } = useTheme();
-  const router = useRouter();
   const currentAccount = useAppStore((s) => s.currentAccount);
   const currentUser = useAppStore((s) => s.currentUser);
 
@@ -235,36 +235,7 @@ export default function ExportScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="export_data" />
-      {/* Fixed Header */}
-      <ThemedView
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
-          gap: theme.spacing.sm,
-          borderBottomWidth: theme.borders.hairline,
-          borderBottomColor: theme.colors.border,
-        }}
-      >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: theme.colors.primary + "1A",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
-        </TouchableOpacity>
-        <ThemedText variant="lg" weight="bold" numberOfLines={1} style={{ flex: 1 }}>
-          {t("export.title")}
-        </ThemedText>
-      </ThemedView>
-
+      <ScreenHeader title={t("export.title")} />
       <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: 40 }}>
         {userAccounts.length > 1 && (
           <>
@@ -280,24 +251,12 @@ export default function ExportScreen() {
               }}
             >
               {userAccounts.map((account) => (
-                <TouchableOpacity
+                <Chip
                   key={account.id}
+                  label={account.name}
+                  selected={accountId === account.id}
                   onPress={() => setSelectedAccountId(account.id)}
-                  style={{
-                    paddingHorizontal: theme.spacing.md,
-                    paddingVertical: theme.spacing.sm,
-                    borderRadius: 999,
-                    borderWidth: accountId === account.id ? 2 : 1,
-                    borderColor:
-                      accountId === account.id ? theme.colors.primary : theme.colors.border,
-                    backgroundColor:
-                      accountId === account.id ? theme.colors.primary + "15" : theme.colors.card,
-                  }}
-                >
-                  <ThemedText variant="sm" weight={accountId === account.id ? "bold" : "normal"}>
-                    {account.name}
-                  </ThemedText>
-                </TouchableOpacity>
+                />
               ))}
             </View>
           </>
@@ -318,6 +277,7 @@ export default function ExportScreen() {
                     : counts.goals;
             return (
               <TouchableOpacity
+                accessibilityRole="button"
                 key={opt.key}
                 onPress={() => setExportType(opt.key)}
                 activeOpacity={0.7}
@@ -386,23 +346,12 @@ export default function ExportScreen() {
           }}
         >
           {periodOptions.map((opt) => (
-            <TouchableOpacity
+            <Chip
               key={opt.key}
+              label={t(opt.labelKey)}
+              selected={periodPreset === opt.key}
               onPress={() => setPeriodPreset(opt.key)}
-              style={{
-                paddingHorizontal: theme.spacing.md,
-                paddingVertical: theme.spacing.sm,
-                borderRadius: 999,
-                borderWidth: periodPreset === opt.key ? 2 : 1,
-                borderColor: periodPreset === opt.key ? theme.colors.primary : theme.colors.border,
-                backgroundColor:
-                  periodPreset === opt.key ? theme.colors.primary + "15" : theme.colors.card,
-              }}
-            >
-              <ThemedText variant="sm" weight={periodPreset === opt.key ? "bold" : "normal"}>
-                {t(opt.labelKey)}
-              </ThemedText>
-            </TouchableOpacity>
+            />
           ))}
         </View>
 
@@ -422,23 +371,13 @@ export default function ExportScreen() {
               {ALL_EXPORT_FIELDS.map((field) => {
                 const active = selectedFields.includes(field);
                 return (
-                  <TouchableOpacity
+                  <Chip
                     key={field}
+                    multiple
+                    label={fieldLabels[field]}
+                    selected={active}
                     onPress={() => toggleField(field)}
-                    style={{
-                      paddingHorizontal: theme.spacing.md,
-                      paddingVertical: theme.spacing.sm,
-                      borderRadius: 999,
-                      borderWidth: active ? 2 : 1,
-                      borderColor: active ? theme.colors.primary : theme.colors.border,
-                      backgroundColor: active ? theme.colors.primary + "15" : theme.colors.card,
-                    }}
-                  >
-                    <ThemedText variant="sm" weight={active ? "bold" : "normal"}>
-                      {active ? "✓ " : ""}
-                      {fieldLabels[field]}
-                    </ThemedText>
-                  </TouchableOpacity>
+                  />
                 );
               })}
             </View>
@@ -463,6 +402,7 @@ export default function ExportScreen() {
         <View style={{ gap: theme.spacing.sm, marginBottom: theme.spacing.lg }}>
           {FORMAT_OPTIONS.map((opt) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={opt.key}
               onPress={() => setExportFormat(opt.key)}
               activeOpacity={0.7}
@@ -557,13 +497,23 @@ export default function ExportScreen() {
           <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
             {(
               [
-                { key: "save", icon: "folder-open-outline", label: t("export.save_folder", "Dossier (Download / Ajiyata)") },
-                { key: "share", icon: "share-outline", label: t("export.share_action", "Partager") },
+                {
+                  key: "save",
+                  icon: "folder-open-outline",
+                  label: t("export.save_folder", "Dossier (Download / Ajiyata)"),
+                },
+                {
+                  key: "share",
+                  icon: "share-outline",
+                  label: t("export.share_action", "Partager"),
+                },
               ] as const
             ).map((opt) => {
               const active = destination === opt.key;
               return (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   key={opt.key}
                   onPress={() => setDestination(opt.key)}
                   style={{
@@ -616,15 +566,15 @@ export default function ExportScreen() {
         >
           {isExporting ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <ActivityIndicator size="small" color="#fff" />
-              <ThemedText style={{ color: "#fff", fontWeight: "600" }}>
+              <ActivityIndicator size="small" color={theme.colors.primaryForeground} />
+              <ThemedText style={{ color: theme.colors.primaryForeground, fontWeight: "600" }}>
                 {t("export.exporting")}
               </ThemedText>
             </View>
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Ionicons name="download-outline" size={20} color="#fff" />
-              <ThemedText style={{ color: "#fff", fontWeight: "600" }}>
+              <Ionicons name="download-outline" size={20} color={theme.colors.primaryForeground} />
+              <ThemedText style={{ color: theme.colors.primaryForeground, fontWeight: "600" }}>
                 {t("export.export_button")} ({getSelectedCount()} {t("export.item")}
                 {getSelectedCount() > 1 ? t("export.items_plural_suffix") : ""})
               </ThemedText>

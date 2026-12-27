@@ -32,6 +32,8 @@ export interface WidgetSnapshotBudgetInput {
   spent?: number | string | null;
   limit?: number | string | null;
   status?: string | null;
+  startDate?: Date | string | number | null;
+  endDate?: Date | string | number | null;
 }
 
 export interface WidgetSnapshotGoalInput {
@@ -113,6 +115,13 @@ function isOpenBudgetStatus(status: string | null | undefined): boolean {
   return status === undefined || status === null || status === "active" || status === "exceeded";
 }
 
+/** The status is only refreshed when a budget is edited: the dates decide. */
+function isCurrentBudget(budget: WidgetSnapshotBudgetInput, now: number): boolean {
+  const start = budget.startDate == null ? NaN : new Date(budget.startDate).getTime();
+  const end = budget.endDate == null ? NaN : new Date(budget.endDate).getTime();
+  return !(start > now) && !(end < now);
+}
+
 function isActiveGoalStatus(status: string | null | undefined): boolean {
   return status === undefined || status === null || status === "active" || status === "paused";
 }
@@ -138,14 +147,16 @@ function resolveMainBudget(
   input: WidgetSnapshotInput,
   accountId: string,
   currency: string,
-  visible: boolean
+  visible: boolean,
+  now: number
 ): WidgetSnapshotBudget | null {
   const budgets = (input.budgets ?? []).filter(
     (budget) =>
       budget &&
       typeof budget.id === "string" &&
       (budget.accountId == null || budget.accountId === accountId) &&
-      isOpenBudgetStatus(budget.status)
+      isOpenBudgetStatus(budget.status) &&
+      isCurrentBudget(budget, now)
   );
   if (budgets.length === 0) return null;
 
@@ -274,7 +285,13 @@ export function buildWidgetSnapshot(input: WidgetSnapshotInput): WidgetSnapshot 
       : null,
     totalWealth,
     mainBudget: selectedAccount
-      ? resolveMainBudget(input, selectedAccount.id, accountCurrency, visible)
+      ? resolveMainBudget(
+          input,
+          selectedAccount.id,
+          accountCurrency,
+          visible,
+          new Date(generatedAt).getTime()
+        )
       : null,
     selectedGoal: selectedAccount ? resolveGoal(input, selectedAccount.id, visible) : null,
   };

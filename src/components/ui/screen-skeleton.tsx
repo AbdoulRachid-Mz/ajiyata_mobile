@@ -1,7 +1,7 @@
 import React from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, ScrollView } from "react-native";
 import { useTheme } from "@/contexts/theme-context";
-import { Skeleton, SkeletonCard, SkeletonCircle, SkeletonText } from "./skeleton";
+import { Skeleton, SkeletonCard, SkeletonCircle } from "./skeleton";
 import SafeAreaView from "./safe-area-view";
 
 // Skeleton pour le Dashboard

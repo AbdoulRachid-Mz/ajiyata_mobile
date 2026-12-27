@@ -3,6 +3,7 @@ import { accounts, budgets, categories, transactions } from "@/db/schema";
 import type { NewCategory, Category } from "@/types";
 import { and, eq, or } from "drizzle-orm";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 import { generateUUID } from "@/utils/uuid";
 import {
   canTransitionScope,
@@ -257,14 +258,12 @@ export const categoryRepository = {
         .from(budgets)
         .where(eq(budgets.categoryId, categoryId))) as Array<{ id: string; accountId: string }>;
 
-      const now = new Date();
       if (txIdsToMove.length > 0) {
         await db
           .update(transactions)
           .set({
             categoryId: plan.fallbackCategoryId,
-            updatedAt: now,
-            syncStatus: "pending",
+            ...syncTouch(transactions),
           } as any)
           .where(eq(transactions.categoryId, categoryId));
         for (const txId of txIdsToMove) {
@@ -283,8 +282,7 @@ export const categoryRepository = {
           .update(budgets)
           .set({
             categoryId: plan.fallbackCategoryId,
-            updatedAt: now,
-            syncStatus: "pending",
+            ...syncTouch(budgets),
           } as any)
           .where(eq(budgets.categoryId, categoryId));
         for (const b of budgetsToMove) {

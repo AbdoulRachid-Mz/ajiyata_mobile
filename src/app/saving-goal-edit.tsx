@@ -1,12 +1,13 @@
+import { DateField } from "@/components/ui/date-field";
+import { goBackOrHome } from "@/lib/navigation";
 // src/app/saving-goal-edit.tsx
 
 import { useEffect, useState } from "react";
-import { backIconName } from "@/lib/rtl";
-import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { Alert, ScrollView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Ionicons } from "@expo/vector-icons";
 import Toast from "react-native-toast-message";
 
 import Button from "@/components/ui/button";
@@ -41,6 +42,7 @@ export default function SavingGoalEdit() {
     defaultValues: {
       title: "",
       targetAmount: "",
+      deadline: null,
     },
   });
 
@@ -48,7 +50,7 @@ export default function SavingGoalEdit() {
     const loadGoal = async () => {
       if (!id) {
         Alert.alert(t("common.error"), t("errors.not_found"));
-        router.back();
+        goBackOrHome();
         return;
       }
       const result = await savingGoalRepository.getById(id);
@@ -57,10 +59,11 @@ export default function SavingGoalEdit() {
         reset({
           title: goal.title,
           targetAmount: goal.targetAmount.toString(),
+          deadline: goal.deadline ? new Date(goal.deadline) : null,
         });
       } else {
         Alert.alert(t("common.error"), t("errors.not_found"));
-        router.back();
+        goBackOrHome();
       }
       setIsLoading(false);
     };
@@ -76,10 +79,11 @@ export default function SavingGoalEdit() {
         data: {
           title: data.title,
           targetAmount: data.targetAmount,
+          deadline: data.deadline ?? null,
         },
       });
       Toast.show({ type: "success", text1: t("goals.edit_success") });
-      router.back();
+      goBackOrHome();
     } catch (error) {
       console.error("Failed to update saving goal:", error);
       Alert.alert(t("common.error"), t("errors.update_failed"));
@@ -96,7 +100,7 @@ export default function SavingGoalEdit() {
           alignItems: "center",
         }}
       >
-      <ScreenGuide screenId="saving_goal_edit" />
+        <ScreenGuide screenId="saving_goal_edit" />
         <ThemedText>{t("common.loading")}</ThemedText>
       </SafeAreaView>
     );
@@ -106,37 +110,7 @@ export default function SavingGoalEdit() {
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="saving_goal_edit" />
       <KeyboardAvoidingView style={{ flex: 1 }}>
-        {/* Fixed Header */}
-        <ThemedView
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            paddingHorizontal: theme.spacing.md,
-            paddingVertical: theme.spacing.sm,
-            borderBottomWidth: theme.borders.hairline,
-            borderBottomColor: theme.colors.border,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: theme.colors.primary + "1A",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Ionicons name={backIconName()} size={22} color={theme.colors.primary} />
-          </TouchableOpacity>
-          <ThemedText variant="lg" weight="bold">
-            {t("goals.edit")}
-          </ThemedText>
-          <View style={{ width: 44 }} />
-        </ThemedView>
-
+        <ScreenHeader title={t("goals.edit")} />
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: theme.spacing.lg }}
@@ -157,7 +131,7 @@ export default function SavingGoalEdit() {
           />
           {errors.title && (
             <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
-              {errors.title.message}
+              {t(errors.title.message ?? "common.error")}
             </ThemedText>
           )}
 
@@ -179,9 +153,26 @@ export default function SavingGoalEdit() {
           />
           {errors.targetAmount && (
             <ThemedText variant="xs" style={{ color: theme.colors.destructive }}>
-              {errors.targetAmount.message}
+              {t(errors.targetAmount.message ?? "common.error")}
             </ThemedText>
           )}
+
+          <Spacer height={theme.spacing.lg} />
+
+          <Controller
+            control={control}
+            name="deadline"
+            render={({ field: { onChange, value } }) => (
+              <DateField
+                label={t("goals.deadline_optional")}
+                placeholder={t("goals.no_deadline")}
+                value={value ?? null}
+                onChange={onChange}
+                onClear={() => onChange(null)}
+                minimumDate={new Date()}
+              />
+            )}
+          />
         </ScrollView>
 
         <ThemedView
@@ -191,7 +182,14 @@ export default function SavingGoalEdit() {
             borderTopColor: theme.colors.border,
           }}
         >
-          <Button size="lg" disabled={isSubmitting} isFullWidth onPress={handleSubmit(onSubmit)}>
+          <Button
+            size="lg"
+            disabled={isSubmitting}
+            isFullWidth
+            onPress={() => {
+              void handleSubmit(onSubmit)();
+            }}
+          >
             {isSubmitting ? t("common.loading") : t("common.save")}
           </Button>
         </ThemedView>

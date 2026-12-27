@@ -1,4 +1,5 @@
 import { FirebaseAuthService } from "@/services/firebase/auth.service";
+import i18n from "@/configs/i18n";
 import { localAuthService } from "./local-auth.service";
 import { sessionService } from "./session.service";
 import { AuthSession } from "@/features/auth/repositories/session.repository";
@@ -153,7 +154,7 @@ export class AuthManager {
       const isAvailable = await localAuthService.isAvailable();
       if (!isAvailable) return false;
 
-      const success = await localAuthService.authenticate("Autoriser la biométrie pour Ajiya Ta");
+      const success = await localAuthService.authenticate(i18n.t("auth.biometric_prompts.enable"));
       if (!success) return false;
     }
 

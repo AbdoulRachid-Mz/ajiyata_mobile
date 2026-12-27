@@ -10,11 +10,12 @@
 
 Ajiya Ta est une application mobile de gestion financière **hors ligne d'abord**, multi-comptes, multi-devises et multilingue (français, anglais, arabe, haoussa, zarma). Les données financières vivent dans SQLite sur l'appareil ; Firebase (Auth, Firestore, Cloud Functions) reste optionnel et synchronisé via un outbox local.
 
-Le dépôt a évolué en trois grandes phases :
+Le dépôt a évolué en quatre grandes phases :
 
 1. **Fondations (juin–juillet 2026)** — socle financier, authentification, OCR, notifications, i18n.
 2. **v2.0.0 (17 décembre 2026)** — consolidation financière, transferts, design system et préparation production.
 3. **v2.1.0 (21 décembre 2026)** — produits et finitions : onboarding refondu, widgets Android, points de restauration automatiques, guides de première visite, administration/usage, durcissement Firestore et corrections d'overlays.
+4. **Migration Expo SDK 58 / outillage Bun 1.5.0 (21 décembre 2026)** — migration Expo SDK 56 → 58 (expo 58.1.4, React Native 0.88.2, React 19.3.0), adaptation Strict TypeScript, APIs supprimées migrées (`expo-file-system`, Gesture Handler 3, `expo-image-manipulator`), 8 dépendances inutilisées retirées, Bun 1.5.0 comme gestionnaire de référence.
 
 ---
 
@@ -115,14 +116,27 @@ Changements livrés après v2.0.0, non encore validés sur appareil physique (vo
 - Configuration Firebase locale `firebase.json` (émulateurs Auth/Firestore) et scripts npm Gradle (`apk:debug`, `apk:release`, `aab:release`, etc.).
 - Suite de tests portée à **312 tests** (0 échec) couvrant finances, migrations, sync, sécurité, admin, restauration, widgets, guides, onboarding, notifications, rating, profil, i18n et overlays.
 
+### 2.4 Migration Expo SDK 58 et outillage Bun 1.5.0 — 21 décembre 2026
+
+- **Versions** : Expo SDK 58.1.4, React Native 0.88.2, React 19.3.0, React Native Web 0.21.0, TypeScript 6.0.3, Bun 1.5.0 (`packageManager: "bun@1.5.0"`).
+- **Outillage Bun** : `bun install --frozen-lockfile`, `bun check`, `bun test tests --timeout 30000`, `bunx expo-doctor`, `bun lint --no-script` ; ESLint/Prettier conservés faute de parité prouvée. `functions/` reste sur Node 20.
+- **Dépendances** : 8 paquets inutilisables retirés (`@expo/ui`, `@react-native-community/slider`, `axios`, `expo-status-bar`, `expo-symbols`, `expo-web-browser`, `react-native-color-picker`, `tesseract.js` ; détail et chiffres dans `docs/implementation-ajiyata/BUN-1.5-OPTIMIZATION-REPORT.md`). `expo-system-ui` conservé (exigence de prebuild). Empreinte `node_modules` : 9 279,2 MB / 1 002 paquets → 856,5 MB / 965 paquets.
+- **Adaptations code** : types d'instance RN 0.88 (`ViewInstance`, `TextInputInstance`, `ScrollViewInstance`, `SwitchInstance`, `ActivityIndicatorInstance`, `ModalInstance`), `onPress` asynchrone (`void handleSubmit(...)()`), `ListEmptyComponent`/`ListFooterComponent` à `undefined`, style readonly non muté (`badge.tsx`), `card.tsx` rendu explicite, `outlineStyle: "solid"` (web), refontes `expo-file-system` (`File`/`Paths`/`Directory`, `writeAsync`), `ImageManipulator.manipulate(...).renderAsync()`/`saveAsync()` (`expo-image-manipulator`), swipeables Gesture Handler 3 via `ReanimatedSwipeable` et `swipe-actions-container.tsx`, règles des hooks respectées (extraits des slides onboarding vers un composant `OnboardingSlide`).
+- **Android natif** : prebuild SDK 58, R8 activé en release, plugin CMake chemins longs conservé, module Glance `ajiya-widgets` autolinké (receivers manifest).
+- **Rapports** : plan et rapports par phase dans `docs/implementation-ajiyata/` (`EXPO58-BUN-MIGRATION-PLAN.md`, `EXPO57-INTERMEDIATE-REPORT.md`, `EXPO58-MIGRATION-REPORT.md`, `BUN-1.5-OPTIMIZATION-REPORT.md`, `EXPO58-BUN-FINAL-REPORT.md`).
+
+### 2.5 Audit et corrections — 26 décembre 2026
+
+Audit complet, puis reprise de la synchronisation, du scanner, des notifications, des widgets (deux nouveaux), des statistiques, des budgets, de l'accessibilité et des langues. Détail, vérifications et actions restantes : `docs/ETAT-DU-PROJET.md`.
+
 ---
 
 ## 3. Architecture actuelle
 
 | Domaine | Choix technique |
 | --- | --- |
-| Framework | Expo SDK 56, React Native 0.85, React 19.2, TypeScript 6, Expo Router |
-| État / données | SQLite (`expo-sqlite`) + Drizzle ORM (migrations `0000` → `0010`), Zustand, TanStack Query, contextes React |
+| Framework | Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6, Expo Router, Bun 1.5.0 |
+| État / données | SQLite (`expo-sqlite`) + Drizzle ORM (migrations `0000` → `0011`), Zustand, TanStack Query, contextes React |
 | Hors ligne / sync | SQLite source locale, outbox, `SyncEngine`, Firebase Auth/Firestore optionnels |
 | UI | NativeWind 5 preview, Reanimated 4 / Worklets, Gesture Handler, composants thémés, RTL arabe |
 | i18n | `i18next` + `react-i18next`, locales `fr`, `en`, `ar`, `ha`, `zrm` |
@@ -136,7 +150,7 @@ Changements livrés après v2.0.0, non encore validés sur appareil physique (vo
 ```
 .
 ├── app.json / eas.json / firebase.json / firestore.rules
-├── drizzle/                 # migrations 0000 → 0010 + journal
+├── drizzle/                 # migrations 0000 → 0011 + journal
 ├── functions/               # Cloud Function source aggregateUsageEvents
 ├── modules/ajiya-widgets/   # widgets Android Glance (Kotlin)
 ├── plugins/                 # plugin Expo CMake chemins longs
@@ -174,16 +188,20 @@ Changements livrés après v2.0.0, non encore validés sur appareil physique (vo
 
 Vérifications exécutées dans cet environnement :
 
-- `tsc --noEmit` : **PASS** (0 erreur).
-- Suite de tests complète (`tests/**/*.test.ts`) : **312 PASS / 0 échec**.
-- ESLint ciblé sur les fichiers modifiés/ajoutés : **PASS** (0 erreur, 0 warning).
-- Prettier ciblé : appliqué.
+- `bun check` : **PASS** (0 erreur, 264 fichiers).
+- `bunx tsc --noEmit` : **PASS** (0 erreur).
+- `bunx expo install --check` : **PASS** (dépendances alignées SDK 58).
+- Suite de tests (`bun test tests --timeout 30000`) : **312 PASS / 0 échec** (40 fichiers).
+- Runner Node de secours (`bun run test:node`) : **312 PASS / 0 échec**.
+- ESLint : **PASS** (0 erreur, 137 warnings préexistants).
+- Prettier ciblé sur les fichiers modifiés/ajoutés : **PASS**.
+- Export Hermes Android (`bunx expo export --platform android`) : **PASS** (bundle HBC 12,92 MB, 18,09 MB au total).
 - Tests de migrations SQLite (`0000` → `0010`, base neuve et mise à niveau) : **PASS**.
 - Tests statiques des règles Firestore : **PASS**.
 
 Non validé (à faire avec un environnement dédié) :
 
-- Build et exécution réels sur **appareil/émulateur Android** : les widgets Glance, le rendu RTL, TalkBack, les guides, la restauration automatique et l'onboarding restent à vérifier visuellement. Un précédent `:app:assembleDebug` a expiré sans APK confirmé ; le build release n'a pas été relancé.
+- Build et exécution réels sur **appareil/émulateur Android** : les widgets Glance, le rendu RTL, TalkBack, les guides, la restauration automatique et l'onboarding restent à vérifier visuellement.
 - **iOS** : non compilable/validable sur Windows ; aucun widget iOS implémenté.
 - **Firebase** : aucune règle, Function ou donnée de production déployée/modifiée ; l'émulateur et le manifeste fusionné Android restent à inspecter.
 - **Stores** : aucune soumission ni validation Play Store / App Store.
@@ -203,4 +221,4 @@ Non validé (à faire avec un environnement dédié) :
 
 ## 7. Documentation
 
-Ce document est l'unique synthèse conservée dans `docs/`. Le `README.md` racine décrit l'installation, les fonctionnalités, l'architecture, les commandes et l'état des tests. Les anciens rapports d'audit et d'implémentation (`docs/audit-ajiyata`, `docs/implementation-ajiyata`, `md/`) ainsi que les notes de travail racine ont été supprimés.
+Ce document retrace l'historique ; `docs/ETAT-DU-PROJET.md` décrit l'état actuel. Le `README.md` racine décrit l'installation, les fonctionnalités, l'architecture, les commandes et l'état des tests. Les anciens rapports d'audit et d'implémentation (`docs/audit-ajiyata`, `docs/implementation-ajiyata`, `md/`) ainsi que les notes de travail racine ont été supprimés.

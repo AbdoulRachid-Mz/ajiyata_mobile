@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  ViewStyle,
-  TextStyle,
-  Dimensions,
-} from "react-native";
+import { View, TouchableOpacity, StyleSheet, ScrollView, ViewStyle, TextStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
 import ThemedText from "./text";
@@ -62,7 +54,6 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
   onActionPress,
 }) => {
   const { theme } = useTheme();
-  const screenWidth = Dimensions.get("window").width;
 
   const handleActionPress = (action: ActionItem) => {
     if (!action.disabled) {
@@ -163,7 +154,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
             size={compact ? iconSize * 0.8 : iconSize}
             color={color}
           />
-          {action.badge && (
+          {!!action.badge && (
             <View
               style={[
                 styles.badge,
@@ -187,7 +178,7 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
             textStyle,
             compact && styles.compactLabel,
           ]}
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {action.label}
         </ThemedText>
@@ -201,12 +192,12 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
       <View style={styles.container}>
         {(title || subtitle) && (
           <View style={styles.header}>
-            {title && (
+            {!!title && (
               <ThemedText variant="lg" weight="bold" accessibilityRole="header">
                 {title}
               </ThemedText>
             )}
-            {subtitle && (
+            {!!subtitle && (
               <ThemedText variant="sm" color="mutedForeground">
                 {subtitle}
               </ThemedText>
@@ -228,18 +219,16 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
 
   // Layout en grille
   if (layout === "grid") {
-    const itemWidth = (screenWidth - 32 - (columns - 1) * 12) / columns;
-
     return (
       <View style={styles.container}>
         {(title || subtitle) && (
           <View style={styles.header}>
-            {title && (
+            {!!title && (
               <ThemedText variant="lg" weight="bold" accessibilityRole="header">
                 {title}
               </ThemedText>
             )}
-            {subtitle && (
+            {!!subtitle && (
               <ThemedText variant="sm" color="mutedForeground">
                 {subtitle}
               </ThemedText>
@@ -251,8 +240,8 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
             <View
               key={action.id}
               style={{
-                width: itemWidth,
-                marginBottom: 12,
+                width: `${100 / columns}%`,
+                padding: GRID_GAP / 2,
               }}
             >
               {renderActionCard(action)}
@@ -268,12 +257,12 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
     <View style={styles.container}>
       {(title || subtitle) && (
         <View style={styles.header}>
-          {title && (
+          {!!title && (
             <ThemedText variant="lg" weight="bold" accessibilityRole="header">
               {title}
             </ThemedText>
           )}
-          {subtitle && (
+          {!!subtitle && (
             <ThemedText variant="sm" color="mutedForeground">
               {subtitle}
             </ThemedText>
@@ -295,6 +284,8 @@ export const ActionsGrid: React.FC<ActionsGridProps> = ({
   );
 };
 
+const GRID_GAP = 8;
+
 const styles = StyleSheet.create({
   container: {
     width: "100%",
@@ -305,17 +296,18 @@ const styles = StyleSheet.create({
   gridContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "flex-start",
-    columnGap: 4,
-    // alignItems: "flex-start",
+    // The cells carry the gaps: this keeps the outer edges aligned.
+    margin: -GRID_GAP / 2,
+    marginBottom: 12,
   },
   scrollContainer: {
     paddingHorizontal: 4,
   },
   actionCard: {
     alignItems: "center",
-    justifyContent: "center",
-    padding: 12,
+    flexGrow: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
     minWidth: 64,
     minHeight: 80,
   },
@@ -345,6 +337,7 @@ const styles = StyleSheet.create({
   actionLabel: {
     textAlign: "center",
     fontSize: 12,
+    lineHeight: 15,
   },
   compactLabel: {
     fontSize: 10,

@@ -71,7 +71,10 @@ export default function OnboardingConfig() {
       Toast.show({
         type: "error",
         text1: t("common.error"),
-        text2: t("onboarding_config.required_fields", "Veuillez renseigner votre nom et le nom du compte."),
+        text2: t(
+          "onboarding_config.required_fields",
+          "Veuillez renseigner votre nom et le nom du compte."
+        ),
       });
       return;
     }

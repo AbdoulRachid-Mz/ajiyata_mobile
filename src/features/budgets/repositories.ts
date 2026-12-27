@@ -1,3 +1,4 @@
+import { resolvePage } from "@/lib/pagination";
 import { db } from "@/db";
 import { accounts, budgets, categories, transactions } from "@/db/schema";
 import type {
@@ -10,8 +11,9 @@ import type {
   MiniCategory,
   NewBudget,
 } from "@/types";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 import { isRecordInAccount } from "@/features/accounts/account-scope";
 import {
   computeBudgetSpent,
@@ -56,8 +58,7 @@ export const budgetRepository = {
     accountId: string,
     options?: GetAllBudgetsOptions
   ): Promise<BudgetQueryResult> {
-    const page = Math.max(1, options?.page || 1);
-    const limit = Math.max(1, options?.limit || 20);
+    const { page, limit } = resolvePage(options);
 
     const conditions = [eq(budgets.accountId, accountId)];
 
@@ -162,8 +163,7 @@ export const budgetRepository = {
         ...data,
         ...(data.limit !== undefined ? { limit: roundMoney(Number(data.limit) || 0) } : {}),
         ...(data.spent !== undefined ? { spent: roundMoney(Number(data.spent) || 0) } : {}),
-        updatedAt: new Date(),
-        syncStatus: "pending",
+        ...syncTouch(budgets),
       } as any)
       .where(eq(budgets.id, budgetId))
       .returning();

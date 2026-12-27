@@ -236,3 +236,24 @@ test("totalWealth respects currency precision when summing", () => {
   // Each value is rounded to EUR precision (2dp) before summing.
   assert.equal(fractional.totalWealth, 8.06);
 });
+
+test("finished and future budgets are never shown", () => {
+  const generatedAt = "2026-05-15T12:00:00.000Z";
+  const budget = (id: string, startDate: string, endDate: string, spent: number) => ({
+    id,
+    accountId: "acc-1",
+    categoryName: id,
+    spent,
+    limit: 100,
+    status: "active",
+    startDate,
+    endDate,
+  });
+  const build = (list: ReturnType<typeof budget>[]) =>
+    buildWidgetSnapshot({ accounts, selectedAccountId: "acc-1", budgets: list, generatedAt })
+      .mainBudget?.id;
+  const past = budget("past", "2026-04-01", "2026-04-30", 99);
+  const next = budget("next", "2026-06-01", "2026-06-30", 98);
+  assert.equal(build([past, next, budget("now", "2026-05-01", "2026-05-31", 10)]), "now");
+  assert.equal(build([past, next]), undefined);
+});

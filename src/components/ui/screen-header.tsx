@@ -1,10 +1,10 @@
+import { goBackOrHome } from "@/lib/navigation";
 import React from "react";
-import { TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/theme-context";
 import { backIconName } from "@/lib/rtl";
+import { IconButton } from "./icon-button";
 import ThemedText from "./text";
 
 interface ScreenHeaderProps {
@@ -12,53 +12,44 @@ interface ScreenHeaderProps {
   subtitle?: string;
   onBack?: () => void;
   showBack?: boolean;
+  /** "close" for screens that are dismissed rather than navigated back from. */
+  backIcon?: "back" | "close";
   rightAction?: React.ReactNode;
   backAccessibilityLabel?: string;
 }
 
+/** The one header of every secondary screen. */
 export function ScreenHeader({
   title,
   subtitle,
   onBack,
   showBack = true,
+  backIcon = "back",
   rightAction,
   backAccessibilityLabel,
 }: ScreenHeaderProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const router = useRouter();
-  const backLabel = backAccessibilityLabel ?? t("common.back");
 
   return (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: theme.spacing.md,
-        paddingVertical: theme.spacing.sm,
-        borderBottomWidth: theme.borders.thin,
-        borderBottomColor: theme.colors.border,
-        backgroundColor: theme.colors.card,
+        gap: theme.spacing.xs,
+        paddingHorizontal: theme.spacing.sm,
         minHeight: 56,
       }}
     >
-      <View style={{ width: 48, alignItems: "flex-start" }}>
+      <View style={{ minWidth: theme.touchTarget.comfortable, alignItems: "flex-start" }}>
         {showBack ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-            onPress={onBack ?? (() => router.back())}
-            hitSlop={8}
-            style={{
-              minWidth: theme.touchTarget.comfortable,
-              minHeight: theme.touchTarget.comfortable,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-          </TouchableOpacity>
+          <IconButton
+            icon={backIcon === "close" ? "close" : backIconName()}
+            label={
+              backAccessibilityLabel ?? t(backIcon === "close" ? "common.close" : "common.back")
+            }
+            onPress={onBack ?? goBackOrHome}
+          />
         ) : null}
       </View>
 
@@ -73,7 +64,15 @@ export function ScreenHeader({
         ) : null}
       </View>
 
-      <View style={{ minWidth: 48, alignItems: "flex-end" }}>{rightAction ?? null}</View>
+      <View
+        style={{
+          minWidth: theme.touchTarget.comfortable,
+          flexDirection: "row",
+          justifyContent: "flex-end",
+        }}
+      >
+        {rightAction ?? null}
+      </View>
     </View>
   );
 }

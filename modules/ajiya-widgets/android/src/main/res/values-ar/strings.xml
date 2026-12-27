@@ -4,4 +4,8 @@
   <string name="ajiya_widget_summary_description">رصيد الحساب المحدد وإجمالي الثروة. تبقى المبالغ مخفية حتى يتم تفعيلها من الإعدادات ← الخصوصية.</string>
   <string name="ajiya_widget_budget_label">Ajiya Ta · الميزانية الرئيسية</string>
   <string name="ajiya_widget_budget_description">الميزانية النشطة الأكثر استخدامًا مع نسبة تقدمها. تبقى المبالغ مخفية حتى يتم تفعيلها من الإعدادات ← الخصوصية.</string>
+  <string name="ajiya_widget_goal_label">Ajiya Ta · هدف الادخار</string>
+  <string name="ajiya_widget_goal_description">هدف الادخار الأقرب إلى الاكتمال. تبقى المبالغ مخفية حتى يتم تفعيلها من الإعدادات ← الخصوصية.</string>
+  <string name="ajiya_widget_actions_label">Ajiya Ta · إجراءات سريعة</string>
+  <string name="ajiya_widget_actions_description">سجّل مصروفًا أو دخلًا أو تحويلًا، أو امسح إيصالًا بلمسة واحدة.</string>
 </resources>

@@ -24,7 +24,10 @@ export function useAppLock() {
       }
 
       // 2. Retour au premier plan
-      if (appState.current.match(/inactive|background/) && nextAppState === "active") {
+      if (
+        (appState.current === "background" || appState.current === "inactive") &&
+        nextAppState === "active"
+      ) {
         // 💡 Astuce : Récupérer la valeur fraîche directement du store
         const freshLastBackgroundTime = useAppStore.getState().lastBackgroundTime;
         const freshTimeout = useAppStore.getState().lockTimeoutMinutes;

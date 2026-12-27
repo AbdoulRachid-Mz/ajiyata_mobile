@@ -1,12 +1,16 @@
 // src/components/finance/saving-goal-card.tsx
 
 import React, { useRef } from "react";
-import { View, StyleSheet, TouchableOpacity, Animated } from "react-native";
+import { formatDate } from "@/lib/formatters/date";
+import { View, StyleSheet, Pressable, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Swipeable, GestureHandlerRootView } from "react-native-gesture-handler";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import type { SharedValue } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import Card from "@/components/ui/card";
+import { SwipeActionsContainer } from "@/components/finance/swipe-actions-container";
 import ThemedText from "@/components/ui/text";
 import { useTheme } from "@/contexts/theme-context";
 import { formatCurrency } from "@/lib/formatters/currency";
@@ -34,7 +38,7 @@ export const SavingGoalCard = ({
 }: SavingGoalCardProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const swipeableRef = useRef<Swipeable>(null);
+  const swipeableRef = useRef<SwipeableMethods>(null);
 
   const progress = Math.min(goal.currentAmount / goal.targetAmount, 1);
   const isCompleted = goal.status === "completed";
@@ -62,18 +66,18 @@ export const SavingGoalCard = ({
   };
 
   // Render des actions de swipe
-  const renderRightActions = (progress: Animated.AnimatedInterpolation<number>) => {
-    const translateX = progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [160, 0],
-    });
-
+  const renderRightActions = (progress: SharedValue<number>) => {
     return (
-      <Animated.View style={[styles.swipeActionsContainer, { transform: [{ translateX }] }]}>
+      <SwipeActionsContainer
+        progress={progress}
+        translateFrom={160}
+        translateTo={0}
+        style={styles.swipeActionsContainer}
+      >
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("saving_goal_card.add_funds")}
-          style={[styles.swipeAction, styles.addFundsAction]}
+          style={[styles.swipeAction, { backgroundColor: theme.financialColors.income }]}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             if (onAddFunds) {
@@ -82,7 +86,12 @@ export const SavingGoalCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="add-circle-outline" size={24} color="#fff" accessible={false} />
+          <Ionicons
+            name="add-circle-outline"
+            size={24}
+            color={theme.colors.primaryForeground}
+            accessible={false}
+          />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.add")}
           </ThemedText>
@@ -91,7 +100,7 @@ export const SavingGoalCard = ({
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("common.edit")}
-          style={[styles.swipeAction, styles.editAction]}
+          style={[styles.swipeAction, { backgroundColor: theme.financialColors.saving }]}
           onPress={() => {
             if (onEdit) {
               onEdit(goal);
@@ -99,7 +108,12 @@ export const SavingGoalCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="create-outline" size={24} color="#fff" accessible={false} />
+          <Ionicons
+            name="create-outline"
+            size={24}
+            color={theme.colors.primaryForeground}
+            accessible={false}
+          />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.edit")}
           </ThemedText>
@@ -108,7 +122,7 @@ export const SavingGoalCard = ({
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t("common.delete")}
-          style={[styles.swipeAction, styles.deleteAction]}
+          style={[styles.swipeAction, { backgroundColor: theme.colors.destructive }]}
           onPress={() => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             if (onDelete) {
@@ -117,35 +131,35 @@ export const SavingGoalCard = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="trash-outline" size={24} color="#fff" accessible={false} />
+          <Ionicons
+            name="trash-outline"
+            size={24}
+            color={theme.colors.primaryForeground}
+            accessible={false}
+          />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("common.delete")}
           </ThemedText>
         </TouchableOpacity>
-      </Animated.View>
+      </SwipeActionsContainer>
     );
   };
 
   return (
     <GestureHandlerRootView>
       <Swipeable
+        containerStyle={{ marginBottom: 12, borderRadius: theme.borderRadius.lg }}
         ref={swipeableRef}
         renderRightActions={showActions ? renderRightActions : undefined}
         overshootRight={false}
         rightThreshold={40}
         friction={2}
       >
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handlePress}
-          disabled={!onPress}
-          accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel}
-          accessibilityState={{ disabled: !onPress }}
-        >
-          <Card style={StyleSheet.flatten([styles.container, { marginBottom: 12 }])}>
+        {/* Not one accessible block: it would hide the buttons inside from VoiceOver. */}
+        <Pressable accessible={false} onPress={onPress ? handlePress : undefined}>
+          <Card style={StyleSheet.flatten([styles.container, { marginBottom: 0 }])}>
             {/* En-tête */}
-            <View style={styles.header}>
+            <View style={styles.header} accessible accessibilityLabel={accessibilityLabel}>
               <View style={styles.headerLeft}>
                 <View
                   style={[
@@ -179,8 +193,7 @@ export const SavingGoalCard = ({
                   </ThemedText>
                   {goal.deadline && (
                     <ThemedText variant="xs" color="mutedForeground">
-                      {t("saving_goal_card.deadline")} :{" "}
-                      {new Date(goal.deadline).toLocaleDateString()}
+                      {t("saving_goal_card.deadline")} : {formatDate(goal.deadline)}
                     </ThemedText>
                   )}
                 </View>
@@ -201,7 +214,11 @@ export const SavingGoalCard = ({
                   variant="xs"
                   weight="medium"
                   style={{
-                    color: isCompleted ? "#fff" : isPaused ? theme.colors.mutedForeground : "#fff",
+                    color: isCompleted
+                      ? theme.colors.primaryForeground
+                      : isPaused
+                        ? theme.colors.mutedForeground
+                        : theme.colors.primaryForeground,
                   }}
                 >
                   {statusLabel}
@@ -211,7 +228,7 @@ export const SavingGoalCard = ({
 
             {/* Progression */}
             <View
-              style={styles.progressContainer}
+              style={[styles.progressContainer, { backgroundColor: theme.colors.muted }]}
               accessibilityRole="progressbar"
               accessibilityLabel={`${goal.title} ${percent}%`}
               accessibilityValue={{ min: 0, max: 100, now: percent }}
@@ -334,7 +351,7 @@ export const SavingGoalCard = ({
               </View>
             )}
           </Card>
-        </TouchableOpacity>
+        </Pressable>
       </Swipeable>
     </GestureHandlerRootView>
   );
@@ -370,7 +387,6 @@ const styles = StyleSheet.create({
   },
   progressContainer: {
     height: 8,
-    backgroundColor: "#e5e7eb",
     borderRadius: 4,
     overflow: "hidden",
     marginBottom: 12,
@@ -416,17 +432,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     minWidth: 80,
   },
-  editAction: {
-    backgroundColor: "#3b82f6",
-  },
-  deleteAction: {
-    backgroundColor: "#ef4444",
-  },
-  addFundsAction: {
-    backgroundColor: "#22c55e",
-  },
   swipeActionText: {
-    color: "#ffffff",
     fontSize: 10,
     marginTop: 2,
     fontWeight: "600",

@@ -58,12 +58,12 @@
       [
         "expo-notifications",
         {
-          "sounds": [
-            "./assets/sounds/chime.wav",
-            "./assets/sounds/coin.wav"
-          ]
+          "sounds": ["./assets/sounds/chime.wav", "./assets/sounds/coin.wav"]
         }
-      ]
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-sqlite"
     ],
     "ios": {
       "bundleIdentifier": "ajiyata.com",
@@ -74,11 +74,6 @@
         "NSPhotoLibraryUsageDescription": "Ajiya Ta accède à votre galerie pour importer des reçus et pièces jointes.",
         "NSPhotoLibraryAddUsageDescription": "Ajiya Ta peut enregistrer des exports ou images dans votre galerie si vous le demandez.",
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "splash": {
-        "image": "./assets/primary-640.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#FAF7EE"
       }
     },
     "android": {
@@ -95,12 +90,7 @@
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS"
       ],
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
-      "splash": {
-        "image": "./assets/images/primary.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#FAF7EE"
-      }
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
     },
     "experiments": {
       "typedRoutes": true,

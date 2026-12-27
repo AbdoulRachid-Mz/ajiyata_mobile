@@ -1,3 +1,4 @@
+import { NO_LIMIT, resolvePage } from "@/lib/pagination";
 import { db } from "@/db";
 import {
   accounts,
@@ -18,8 +19,9 @@ import type {
   TransactionStats,
   TransactionWithRelations,
 } from "@/types";
-import { and, desc, eq, gte, inArray, lte, like, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, like, sql } from "drizzle-orm";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 import { isRecordInAccount } from "@/features/accounts/account-scope";
 import { roundMoney } from "@/lib/finance/money";
 
@@ -80,8 +82,8 @@ export const transactionRepository = {
       .set({
         ...data,
         ...(data.amount !== undefined ? { amount: roundMoney(Number(data.amount) || 0) } : {}),
-        updatedAt: new Date(),
-      })
+        ...syncTouch(transactions),
+      } as any)
       .where(eq(transactions.id, id))
       .returning();
     const result = updated as Transaction;
@@ -104,28 +106,31 @@ export const transactionRepository = {
     accountId: string,
     options?: GetAllTransactionsOptions
   ): Promise<TransactionQueryResult> {
-    const page = Math.max(1, options?.page || 1);
-    const limit = Math.max(1, options?.limit || 20);
+    const { page, limit } = resolvePage(options);
 
     const conditions = buildTransactionConditions(accountId, options);
 
     const whereClause = and(...conditions);
     const startIndex = (page - 1) * limit;
 
-    // True SQLite pagination (Phase 8): fetch only the page's transaction IDs
-    // via LIMIT/OFFSET, then join relations for those rows only.
-    const pageIdRows = (await db
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(whereClause)
-      .orderBy(desc(transactions.date))
-      .limit(limit)
-      .offset(startIndex)) as Array<{ id: string }>;
-
-    const pageIds = pageIdRows.map((r) => r.id);
+    // The join multiplies rows, so a page is first resolved to its IDs. With no
+    // page size, the filter is used directly: SQLite caps the number of
+    // variables an IN (...) can hold.
+    const pageIds =
+      limit === NO_LIMIT
+        ? null
+        : (
+            (await db
+              .select({ id: transactions.id })
+              .from(transactions)
+              .where(whereClause)
+              .orderBy(desc(transactions.date))
+              .limit(limit)
+              .offset(startIndex)) as Array<{ id: string }>
+          ).map((r) => r.id);
 
     const results =
-      pageIds.length > 0
+      pageIds === null || pageIds.length > 0
         ? await db
             .select({
               transaction: transactions,
@@ -137,7 +142,7 @@ export const transactionRepository = {
             .leftJoin(accounts, eq(transactions.accountId, accounts.id))
             .leftJoin(categories, eq(transactions.categoryId, categories.id))
             .leftJoin(attachments, eq(transactions.id, attachments.transactionId))
-            .where(inArray(transactions.id, pageIds))
+            .where(pageIds ? inArray(transactions.id, pageIds) : whereClause)
             .orderBy(desc(transactions.date))
         : [];
 

@@ -1,22 +1,12 @@
 import { useEffect, useState } from "react";
 import * as Device from "expo-device";
-import * as Application from "expo-application";
+import { Storage } from "@/lib/storage";
 
 export function useDevice() {
   const [deviceId, setDeviceId] = useState("unknown-device");
 
   useEffect(() => {
-    async function init() {
-      if (Device.osName === "Android") {
-        const androidId = await Application.getAndroidId();
-        setDeviceId(androidId ?? "unknown-device");
-      } else if (Device.osName === "iOS") {
-        const id = await Application.getIosIdForVendorAsync();
-        setDeviceId(id ?? "unknown-device");
-      }
-    }
-
-    init();
+    void Storage.getCurrentDeviceId().then(setDeviceId);
   }, []);
 
   return {

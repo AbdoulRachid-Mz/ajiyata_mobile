@@ -1,17 +1,20 @@
-// Pure receipt-text parser (Phase 8). No native/ML Kit dependency, so it is
-// fully unit-testable with synthetic FR/EN receipts.
+// Pure receipt-text parser. No native/ML Kit dependency, so it is fully
+// unit-testable with synthetic receipts.
 
 import {
   CATEGORY_RULES,
   CHANGE_PHRASES,
   CURRENCY_TOKENS,
   DISCOUNT_PHRASES,
+  GENERIC_HEADER_PHRASES,
   MERCHANT_TYPE_KEYWORDS,
+  NOT_MONEY_PHRASES,
   PAID_PHRASES,
+  QUANTITY_PHRASES,
   SUBTOTAL_PHRASES,
   TAX_PHRASES,
   TOTAL_PHRASES,
-} from "@/services/ocr/providers/ocr-dictionaries";
+} from "./ocr-dictionaries";
 
 export interface ReceiptFieldConfidences {
   amount: number;
@@ -25,9 +28,9 @@ export interface ParsedReceipt {
   title: string;
   amount: number;
   suggestedAmounts: number[];
+  /** Local calendar day "YYYY-MM-DD", empty when none was found. */
   date: string;
   merchant: string;
-  category: string;
   categoryKey: string;
   currency: string;
   taxAmount?: number;
@@ -40,249 +43,325 @@ export interface ParsedReceipt {
 
 /** Lower-case + strip accents so keyword matching is accent-insensitive. */
 export function normalizeForMatch(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 
-const AMOUNT_RE = /\d{1,3}(?:[ \u00A0]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g;
-const DATE_RE =
-  /\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2}\s+(?:janv|fevr|mars|avr|mai|juin|juil|aout|sept|oct|nov|dec|january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{2,4}/i;
-const MONTHS: Record<string, string> = {
-  janv: "01",
-  fevr: "02",
-  mars: "03",
-  avr: "04",
-  mai: "05",
-  juin: "06",
-  juil: "07",
-  aout: "08",
-  sept: "09",
-  oct: "10",
-  nov: "11",
-  dec: "12",
-  january: "01",
-  february: "02",
-  march: "03",
-  april: "04",
-  may: "05",
-  june: "06",
-  july: "07",
-  august: "08",
-  september: "09",
-  october: "10",
-  november: "11",
-  december: "12",
-};
+const phraseCache = new Map<string, RegExp>();
+
+/** Whole-word match (plural tolerated): "eau" must not match "bureau". */
+function hasPhrase(textNorm: string, phrase: string): boolean {
+  let regex = phraseCache.get(phrase);
+  if (!regex) {
+    const escaped = normalizeForMatch(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    regex = new RegExp(`(?<![a-z])${escaped}s?(?![a-z])`);
+    phraseCache.set(phrase, regex);
+  }
+  return regex.test(textNorm);
+}
+
+const hasAny = (textNorm: string, phrases: string[]) => phrases.some((p) => hasPhrase(textNorm, p));
+
+// ---------------------------------------------------------------------------
+// Amounts
+// ---------------------------------------------------------------------------
 
 /**
  * Parse a printed amount token handling FR (1 500,00 / 1.500,00) and EN
  * (1,500.00) conventions. Returns null for non-positive/invalid values.
  */
 export function parseAmountToken(token: string): number | null {
-  const t = token.replace(/[ \u00A0]/g, "");
-  if (!/^[\d.,]+$/.test(t)) return null;
-  let normalized = t;
-  const hasDot = t.includes(".");
-  const hasComma = t.includes(",");
-  if (hasDot && hasComma) {
-    // Last separator is the decimal one.
-    if (t.lastIndexOf(",") > t.lastIndexOf(".")) {
-      normalized = t.replace(/\./g, "").replace(",", ".");
-    } else {
-      normalized = t.replace(/,/g, "");
-    }
-  } else if (hasComma) {
-    normalized = /,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, "");
-  } else if (hasDot) {
-    normalized = /\.\d{1,2}$/.test(t) && !/^\d{1,3}(\.\d{3})+$/.test(t) ? t : t.replace(/\./g, "");
-  }
-  const value = parseFloat(normalized);
+  const t = token.replace(/[\s\u00A0\u202F]/g, "");
+  if (!/^\d[\d.,]*$/.test(t)) return null;
+  const decimal = /[.,](\d{1,2})$/.exec(t);
+  const digits = t.replace(/[.,]/g, "");
+  const value = decimal
+    ? Number(`${digits.slice(0, -decimal[1].length)}.${decimal[1]}`)
+    : Number(digits);
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
+/** Grouped thousands (space, dot or comma) with optional decimals, else a plain number. */
+const AMOUNT_RE =
+  /(?<![\d.,])(?:[1-9]\d{0,2}(?:[ .,]\d{3})+(?:[.,]\d{1,2})?|\d{1,9}(?:[.,]\d{1,2})?)(?![\d]|[.,]\d)/g;
+const NOT_AMOUNT_RE =
+  /\d+(?:[.,]\d+)?\s*(?:%|kg|g|gr|ml|cl|l|km|m)(?![a-z])|\d{1,2}\s?[:h]\s?\d{2}(?:[:]\d{2})?/gi;
+
 function amountsInLine(line: string): number[] {
-  const withoutDate = line.replace(DATE_RE, " ");
-  const matches = withoutDate.match(AMOUNT_RE) ?? [];
-  const values: number[] = [];
-  for (const m of matches) {
-    const v = parseAmountToken(m);
-    if (v != null) values.push(v);
-  }
-  return values;
+  let text = line;
+  for (const pattern of DATE_PATTERNS) text = normalizeSpaces(text).replace(pattern.regex, " ");
+  text = text.replace(NOT_AMOUNT_RE, " ");
+  return (text.match(AMOUNT_RE) ?? [])
+    .map(parseAmountToken)
+    .filter((value): value is number => value != null);
 }
 
-function containsAny(haystack: string, phrases: string[]): boolean {
-  return phrases.some((p) => haystack.includes(p));
+function normalizeSpaces(text: string): string {
+  return text.replace(/[\t\u00A0\u202F]/g, " ");
 }
 
-function totalWeightFor(lineNorm: string): number {
-  let best = 0;
-  for (const { phrase, weight } of TOTAL_PHRASES) {
-    // "total" alone must not match e.g. "totalenergies" merchant names.
-    const hit =
-      phrase === "total" ? /(^|[^a-z])total([^a-z]|$)/.test(lineNorm) : lineNorm.includes(phrase);
-    if (hit && weight > best) best = weight;
-  }
-  return best;
-}
-
-function extractDate(text: string): { date: string; confidence: number } {
-  const m = text.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
-  if (m) {
-    const year = m[3].length === 2 ? `20${m[3]}` : m[3];
-    return {
-      date: `${year}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`,
-      confidence: 0.85,
-    };
-  }
-  const named = text.match(
-    /(\d{1,2})\s+(janv|fevr|mars|avr|mai|juin|juil|aout|sept|oct|nov|dec|january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{2,4})/i
+function totalWeight(lineNorm: string): number {
+  return TOTAL_PHRASES.reduce(
+    (best, { phrase, weight }) => (weight > best && hasPhrase(lineNorm, phrase) ? weight : best),
+    0
   );
-  if (named) {
-    const key = normalizeForMatch(named[2]);
-    const year = named[3].length === 2 ? `20${named[3]}` : named[3];
-    return { date: `${year}-${MONTHS[key] ?? "01"}-${named[1].padStart(2, "0")}`, confidence: 0.8 };
+}
+
+type LineKind = "total" | "change" | "subtotal" | "tax" | "discount" | "paid" | "other" | "ignored";
+
+function classifyLine(lineNorm: string): { kind: LineKind; weight: number } {
+  const weight = totalWeight(lineNorm);
+  if (hasAny(lineNorm, CHANGE_PHRASES)) return { kind: "change", weight: 0 };
+  if (hasAny(lineNorm, SUBTOTAL_PHRASES)) return { kind: "subtotal", weight: 0 };
+  // "TOTAL TTC (dont TVA)" is still the total, "TOTAL TVA" is not.
+  if (weight >= 0.9) return { kind: "total", weight };
+  if (hasAny(lineNorm, TAX_PHRASES)) return { kind: "tax", weight: 0 };
+  if (hasAny(lineNorm, DISCOUNT_PHRASES)) return { kind: "discount", weight: 0 };
+  if (hasAny(lineNorm, QUANTITY_PHRASES)) return { kind: "ignored", weight: 0 };
+  if (weight > 0) return { kind: "total", weight };
+  if (hasAny(lineNorm, NOT_MONEY_PHRASES)) return { kind: "ignored", weight: 0 };
+  if (hasAny(lineNorm, PAID_PHRASES)) return { kind: "paid", weight: 0 };
+  return { kind: "other", weight: 0 };
+}
+
+const closeTo = (a: number, b: number) => Math.abs(a - b) < 0.011;
+
+// ---------------------------------------------------------------------------
+// Date
+// ---------------------------------------------------------------------------
+
+const MONTH_NAMES: [string, number][] = [
+  ["janvier|january|janv|jan", 1],
+  ["fevrier|february|fevr|fev|feb", 2],
+  ["mars|march|mar", 3],
+  ["avril|april|avr|apr", 4],
+  ["mai|may", 5],
+  ["juin|june|jun", 6],
+  ["juillet|july|juil|jul", 7],
+  ["aout|august|aug", 8],
+  ["septembre|september|sept|sep", 9],
+  ["octobre|october|oct", 10],
+  ["novembre|november|nov", 11],
+  ["decembre|december|dec", 12],
+];
+const MONTH_GROUP = `(${MONTH_NAMES.map(([names]) => names).join("|")})\\.?`;
+const monthNumber = (name: string) =>
+  MONTH_NAMES.find(([names]) => names.split("|").includes(name))?.[1] ?? 0;
+
+const DATE_PATTERNS: { regex: RegExp; read: (m: string[]) => [number, number, number] }[] = [
+  {
+    regex: /(?<!\d)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/i,
+    read: (m) => [+m[1], +m[2], +m[3]],
+  },
+  {
+    // Day first, except when only month-first makes sense (12/25/2026).
+    regex: /(?<!\d)(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/i,
+    read: (m) => (+m[3] > 12 ? [+m[4], +m[1], +m[3]] : [+m[4], +m[3], +m[1]]),
+  },
+  {
+    regex: new RegExp(`(?<!\\d)(\\d{1,2})(?:er)?[ -]${MONTH_GROUP}[ -](\\d{4}|\\d{2})(?!\\d)`, "i"),
+    read: (m) => [+m[3], monthNumber(m[2]), +m[1]],
+  },
+  {
+    regex: new RegExp(`(?<![a-z])${MONTH_GROUP} (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})(?!\\d)`, "i"),
+    read: (m) => [+m[3], monthNumber(m[1]), +m[2]],
+  },
+];
+
+function toIsoDay(year: number, month: number, day: number): string | null {
+  const fullYear = year < 100 ? 2000 + year : year;
+  const date = new Date(Date.UTC(fullYear, month - 1, day));
+  const valid =
+    fullYear >= 2000 &&
+    fullYear < 2100 &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+  return valid ? date.toISOString().slice(0, 10) : null;
+}
+
+function extractDate(lines: string[]): { date: string; confidence: number } {
+  for (const line of lines) {
+    const lineNorm = normalizeForMatch(normalizeSpaces(line));
+    // Product expiry or offer validity, not the purchase date.
+    if (/(?<![a-z])(exp|expire|expiration|peremption|valable|valid)(?![a-z])/.test(lineNorm))
+      continue;
+    for (const { regex, read } of DATE_PATTERNS) {
+      const match = regex.exec(lineNorm);
+      const date = match && toIsoDay(...read(match));
+      if (date) return { date, confidence: 0.85 };
+    }
   }
   return { date: "", confidence: 0 };
 }
 
+// ---------------------------------------------------------------------------
+// Merchant, currency, category
+// ---------------------------------------------------------------------------
+
 function extractCurrency(textNorm: string): { code: string; confidence: number } {
-  for (const { token, code } of CURRENCY_TOKENS) {
-    if (textNorm.includes(token)) return { code, confidence: 0.85 };
-  }
-  return { code: "", confidence: 0 };
+  const found = CURRENCY_TOKENS.find(({ token }) =>
+    /^[a-z ]+$/.test(token) ? hasPhrase(textNorm, token) : textNorm.includes(token)
+  );
+  return found ? { code: found.code, confidence: 0.85 } : { code: "", confidence: 0 };
 }
 
-function extractMerchant(
-  lines: string[],
-  textNorm: string
-): { merchant: string; confidence: number } {
-  const patterns = [
-    /(?:commerce|magasin|boutique|restaurant|pharmacie|supermarche|epicerie|station-service|garage|hotel|market|store|supermarket|pharmacy)\s*[:.-]?\s*(.+)/i,
-  ];
-  for (const pattern of patterns) {
-    const m = textNorm.match(pattern);
-    if (m) {
-      const original = lines.find((l) => normalizeForMatch(l) === m[0].trim());
-      return { merchant: (original ?? m[1]).trim(), confidence: 0.8 };
+/** The shop name is printed among the first lines, before the figures. */
+function extractMerchant(lines: string[]): { merchant: string; confidence: number } {
+  const candidates = lines.slice(0, 6).filter((line) => {
+    const norm = normalizeForMatch(line);
+    const letters = (norm.match(/[a-z]/g) ?? []).length;
+    return (
+      letters >= 3 &&
+      letters >= line.length * 0.5 &&
+      line.length < 60 &&
+      amountsInLine(line).length === 0 &&
+      classifyLine(norm).kind === "other" &&
+      !hasAny(norm, GENERIC_HEADER_PHRASES) &&
+      !DATE_PATTERNS.some(({ regex }) => regex.test(norm))
+    );
+  });
+  if (candidates.length === 0) return { merchant: "", confidence: 0 };
+  const typed = candidates
+    .slice(0, 3)
+    .find((line) => hasAny(normalizeForMatch(line), MERCHANT_TYPE_KEYWORDS));
+  return typed
+    ? { merchant: typed, confidence: 0.8 }
+    : { merchant: candidates[0], confidence: 0.6 };
+}
+
+function extractCategory(textNorm: string, merchantNorm: string): string {
+  let best = "";
+  let bestScore = 0;
+  for (const rule of CATEGORY_RULES) {
+    const score = rule.keywords.reduce(
+      (sum, k) => sum + (hasPhrase(merchantNorm, k) ? 3 : hasPhrase(textNorm, k) ? 1 : 0),
+      0
+    );
+    if (score > bestScore) {
+      best = rule.key;
+      bestScore = score;
     }
   }
-  const hasMerchantType = MERCHANT_TYPE_KEYWORDS.some((k) => textNorm.includes(k));
-  const candidate = lines
-    .slice(0, 4)
-    .find((l) => l.length > 3 && l.length < 60 && !/^\d/.test(l) && !/[/-]?\d{1,2}[/-]\d/.test(l));
-  if (candidate) {
-    const cleaned = candidate.replace(/(?:facture|recu|ticket|invoice|receipt)/gi, "").trim();
-    return { merchant: cleaned, confidence: hasMerchantType ? 0.65 : 0.45 };
-  }
-  return { merchant: "", confidence: 0 };
+  return best;
 }
 
 export function parseReceiptText(rawText: string): ParsedReceipt {
   const lines = rawText
     .split("\n")
     .map((l) => l.trim())
-    .filter((l) => l.length > 0 && l.length < 200 && !/^\s*[-=*_]+\s*$/.test(l));
+    .filter((l) => l.length > 0 && l.length < 200 && /[\p{L}\d]/u.test(l));
   const textNorm = normalizeForMatch(rawText);
 
-  let bestTotal = 0;
-  let bestTotalWeight = 0;
-  let paidAmount: number | undefined;
-  let changeAmount: number | undefined;
-  let subtotal: number | undefined;
-  let taxAmount: number | undefined;
-  const allAmounts: number[] = [];
+  const found: Partial<Record<LineKind, number>> = {};
+  let bestWeight = 0;
+  const candidates: number[] = [];
 
-  for (const line of lines) {
-    const lineNorm = normalizeForMatch(line);
-    const amounts = amountsInLine(line);
-    if (amounts.length === 0) continue;
+  lines.forEach((line, index) => {
+    const { kind, weight } = classifyLine(normalizeForMatch(line));
+    if (kind === "ignored") return;
+    let amounts = amountsInLine(line);
+    // The label and its amount may still be on two consecutive lines.
+    if (amounts.length === 0 && kind !== "other") {
+      const next = lines[index + 1];
+      if (next && !/\p{L}{4,}/u.test(next)) amounts = amountsInLine(next);
+    }
+    if (amounts.length === 0) return;
     // On a line like "2 x 500 1 000" the total is the last amount.
     const last = amounts[amounts.length - 1];
-    for (const a of amounts) allAmounts.push(a);
 
-    if (containsAny(lineNorm, CHANGE_PHRASES)) {
-      changeAmount = last;
-      continue;
-    }
-    if (containsAny(lineNorm, SUBTOTAL_PHRASES)) {
-      subtotal = last;
-      continue;
-    }
-    if (containsAny(lineNorm, TAX_PHRASES) || containsAny(lineNorm, DISCOUNT_PHRASES)) {
-      if (containsAny(lineNorm, TAX_PHRASES)) taxAmount = last;
-      continue;
-    }
-    const weight = totalWeightFor(lineNorm);
-    if (weight > 0) {
-      if (weight > bestTotalWeight || (weight === bestTotalWeight && last > bestTotal)) {
-        bestTotal = last;
-        bestTotalWeight = weight;
+    if (kind === "total") {
+      if (weight > bestWeight || (weight === bestWeight && last > (found.total ?? 0))) {
+        found.total = last;
+        bestWeight = weight;
       }
-      continue;
+      candidates.push(last);
+    } else {
+      found[kind] = last;
+      if (kind === "other") candidates.push(...amounts);
+      else if (kind === "paid" || kind === "subtotal") candidates.push(last);
     }
-    if (containsAny(lineNorm, PAID_PHRASES)) {
-      paidAmount = last;
-    }
-  }
+  });
 
-  const suggestedAmounts = Array.from(new Set(allAmounts)).sort((a, b) => b - a);
+  const { subtotal, tax: taxAmount, paid: paidAmount, change: changeAmount } = found;
+  const suggested = Array.from(new Set(candidates)).sort((a, b) => b - a);
 
-  // Amount decision: explicit TOTAL phrase > paid amount > largest unexplained.
-  // The largest number on the receipt is NEVER chosen when an explicit
-  // excluded category (tax/subtotal/change) holds it.
+  // Explicit total > paid minus change > amount paid > largest candidate.
   let amount = 0;
   let amountConfidence = 0;
-  if (bestTotal > 0) {
-    amount = bestTotal;
-    amountConfidence = 0.55 + bestTotalWeight * 0.4; // 0.64..0.95
+  if (found.total) {
+    amount = found.total;
+    const checked =
+      (subtotal != null && closeTo(subtotal + (taxAmount ?? 0), amount)) ||
+      (paidAmount != null && closeTo(paidAmount - (changeAmount ?? 0), amount));
+    amountConfidence = Math.min(0.55 + bestWeight * 0.4 + (checked ? 0.05 : 0), 1);
   } else if (paidAmount) {
-    amount = paidAmount;
-    amountConfidence = 0.55;
-  } else if (suggestedAmounts.length > 0) {
-    amount = suggestedAmounts[0];
+    amount = Math.max(paidAmount - (changeAmount ?? 0), 0) || paidAmount;
+    amountConfidence = changeAmount ? 0.7 : 0.55;
+  } else if (suggested.length > 0) {
+    amount = suggested[0];
     amountConfidence = 0.35;
   }
 
-  const { date, confidence: dateConf } = extractDate(rawText);
-  const { merchant, confidence: merchantConf } = extractMerchant(lines, textNorm);
-  const { code: currency, confidence: currencyConf } = extractCurrency(textNorm);
-
-  let category = "";
-  let categoryKey = "";
-  let categoryConf = 0;
-  for (const rule of CATEGORY_RULES) {
-    if (rule.keywords.some((k) => textNorm.includes(k))) {
-      category = rule.labelFr;
-      categoryKey = rule.key;
-      categoryConf = 0.7;
-      break;
-    }
-  }
+  const { date, confidence: dateConfidence } = extractDate(lines);
+  const { merchant, confidence: merchantConfidence } = extractMerchant(lines);
+  const { code: currency, confidence: currencyConfidence } = extractCurrency(textNorm);
+  const categoryKey = extractCategory(textNorm, normalizeForMatch(merchant));
 
   const fieldConfidences: ReceiptFieldConfidences = {
     amount: amountConfidence,
-    merchant: merchantConf,
-    date: dateConf,
-    category: categoryConf,
-    currency: currencyConf,
+    merchant: merchantConfidence,
+    date: dateConfidence,
+    category: categoryKey ? 0.7 : 0,
+    currency: currencyConfidence,
   };
-  const present = Object.values(fieldConfidences).filter((v) => v > 0);
-  const confidence = present.length ? present.reduce((a, b) => a + b, 0) / present.length : 0;
 
   return {
-    title: merchant || lines[0] || "",
+    title: merchant,
     amount,
-    suggestedAmounts: suggestedAmounts.slice(0, 5),
+    suggestedAmounts: [amount, ...suggested.filter((a) => a !== amount)]
+      .filter(Boolean)
+      .slice(0, 5),
     date,
     merchant,
-    category,
     categoryKey,
     currency,
     taxAmount,
     subtotal,
     paidAmount,
     changeAmount,
-    confidence,
+    // The amount is what matters most; a missing field counts as zero.
+    confidence: amountConfidence * 0.6 + merchantConfidence * 0.2 + dateConfidence * 0.2,
     fieldConfidences,
   };
+}
+
+/** Category stable keys matching each receipt category, by order of preference. */
+const CATEGORY_STABLE_KEYS: Record<string, string[]> = {
+  food: ["expense.food", "family.expense.groceries", "business.expense.purchases"],
+  transport: ["expense.transport", "business.expense.logistics"],
+  shopping: ["expense.shopping", "expense.clothing", "business.expense.purchases"],
+  health: ["expense.health", "family.expense.health"],
+  entertainment: ["expense.entertainment"],
+  bills: [
+    "expense.bills",
+    "family.expense.bills",
+    "expense.utilities",
+    "business.expense.utilities",
+  ],
+  education: ["expense.education", "family.expense.education"],
+};
+
+/** Finds the user's own category for a receipt category. */
+export function matchReceiptCategory<
+  C extends { stableKey?: string | null; isActive?: boolean | null },
+>(categories: C[], categoryKey: string): C | null {
+  for (const key of CATEGORY_STABLE_KEYS[categoryKey] ?? []) {
+    const match = categories.find(
+      (c) => c.stableKey === `categories.${key}` && c.isActive !== false
+    );
+    if (match) return match;
+  }
+  return null;
 }

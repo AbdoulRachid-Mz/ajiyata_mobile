@@ -1,4 +1,8 @@
+import { goBackOrHome } from "@/lib/navigation";
 import React, { useEffect, useMemo, useState } from "react";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { formatDate } from "@/lib/formatters/date";
 import {
   ActivityIndicator,
   Alert,
@@ -25,7 +29,6 @@ import { attachmentRepository } from "@/features/attachments/repositories";
 import { NumericKeypad, evaluateKeypadExpression } from "@/components/finance/NumericKeypad";
 import { useDevice } from "@/hooks/use-device";
 import { roundMoney } from "@/lib/finance/money";
-import { backIconName } from "@/lib/rtl";
 import { getCurrentTimestamp } from "@/utils/uuid";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
@@ -79,7 +82,7 @@ export default function TransactionEdit() {
       setInitialized(true);
     } else if (!transaction && !isLoadingTx) {
       Alert.alert(t("common.error"), t("errors.not_found"));
-      router.back();
+      goBackOrHome();
     }
   }, [transaction, isLoadingTx, initialized, router, t]);
 
@@ -160,7 +163,7 @@ export default function TransactionEdit() {
         updatedAt: getCurrentTimestamp(),
       });
       Toast.show({ type: "success", text1: t("transactions.edit_success") });
-      router.back();
+      goBackOrHome();
     } catch (error) {
       console.error("Failed to update transaction:", error);
       Alert.alert(t("common.error"), t("errors.update_failed"));
@@ -170,7 +173,7 @@ export default function TransactionEdit() {
   if (!initialized) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <ScreenGuide screenId="transaction_edit" />
+        <ScreenGuide screenId="transaction_edit" />
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
@@ -183,71 +186,19 @@ export default function TransactionEdit() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="transaction_edit" />
-      {/* Fixed Header */}
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingHorizontal: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
+      <ScreenHeader title={t("transactions.edit")} />
+      <SegmentedControl<"expense" | "income">
+        options={[
+          { value: "expense", label: t("transactions.expense") },
+          { value: "income", label: t("transactions.income") },
+        ]}
+        value={txType}
+        onChange={(tab) => {
+          setTxType(tab);
+          setSelectedCategoryId(null);
         }}
-      >
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => router.back()}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-        </TouchableOpacity>
-        <ThemedText variant="lg" weight="bold">
-          {t("transactions.edit")}
-        </ThemedText>
-        <View style={{ width: 44 }} />
-      </View>
-
-      {/* Segmented Type Pill */}
-      <View style={{ paddingHorizontal: theme.spacing.lg, marginBottom: theme.spacing.sm }}>
-        <View
-          style={{
-            flexDirection: "row",
-            backgroundColor: theme.colors.secondary,
-            borderRadius: theme.borderRadius.full,
-            padding: 4,
-          }}
-        >
-          {(["expense", "income"] as const).map((tab) => {
-            const active = tab === txType;
-            return (
-              <TouchableOpacity
-                key={tab}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setTxType(tab);
-                  setSelectedCategoryId(null);
-                }}
-                style={{
-                  flex: 1,
-                  paddingVertical: 10,
-                  borderRadius: theme.borderRadius.full,
-                  backgroundColor: active ? theme.colors.primary : "transparent",
-                  alignItems: "center",
-                }}
-              >
-                <ThemedText
-                  variant="sm"
-                  weight="semibold"
-                  style={{
-                    color: active ? theme.colors.primaryForeground : theme.colors.mutedForeground,
-                  }}
-                >
-                  {tab === "expense" ? t("transactions.expense") : t("transactions.income")}
-                </ThemedText>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+        style={{ marginHorizontal: theme.spacing.md, marginVertical: theme.spacing.sm }}
+      />
 
       {/* Hero Amount + Category Pill */}
       <View
@@ -293,6 +244,7 @@ export default function TransactionEdit() {
         ) : null}
 
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={0.8}
           onPress={() => setCategoryModalOpen(true)}
           style={{
@@ -344,6 +296,7 @@ export default function TransactionEdit() {
       >
         <View style={{ flexDirection: "row", gap: 8 }}>
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.75}
             onPress={() => setDatePickerOpen(true)}
             style={{
@@ -362,11 +315,12 @@ export default function TransactionEdit() {
           >
             <Ionicons name="calendar-outline" size={15} color={theme.colors.primary} />
             <ThemedText variant="xs" weight="semibold" numberOfLines={1}>
-              {isToday ? t("common.today", "Aujourd'hui") : date.toLocaleDateString()}
+              {isToday ? t("common.today", "Aujourd'hui") : formatDate(date)}
             </ThemedText>
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.75}
             onPress={() => setDetailsModalOpen(true)}
             style={{
@@ -444,6 +398,8 @@ export default function TransactionEdit() {
             }}
           >
             <TouchableOpacity
+              accessibilityLabel={t("common.close")}
+              accessibilityRole="button"
               onPress={() => setDetailsModalOpen(false)}
               style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
             >
@@ -453,6 +409,7 @@ export default function TransactionEdit() {
               {t("transactions.details", "Détails")}
             </ThemedText>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => setDetailsModalOpen(false)}
               style={{ paddingHorizontal: 12, height: 44, justifyContent: "center" }}
             >

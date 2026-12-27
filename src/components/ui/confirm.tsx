@@ -65,10 +65,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
 
   const renderAlert = (opts: ConfirmOptions) => (
     <View style={[styles.alertContainer, { backgroundColor: theme.colors.card }]}>
-      <Text
-        accessibilityRole="header"
-        style={[styles.title, { color: theme.colors.foreground }]}
-      >
+      <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.foreground }]}>
         {opts.title}
       </Text>
       {opts.message ? (
@@ -116,10 +113,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
 
   const renderDialog = (opts: ConfirmOptions) => (
     <View style={[styles.dialogContainer, { backgroundColor: theme.colors.card }]}>
-      <Text
-        accessibilityRole="header"
-        style={[styles.title, { color: theme.colors.foreground }]}
-      >
+      <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.foreground }]}>
         {opts.title}
       </Text>
       {opts.message ? (

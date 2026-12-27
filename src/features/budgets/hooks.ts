@@ -1,22 +1,11 @@
+import { computeBudgetSpent, deriveBudgetStatus } from "@/lib/finance/budget-calc";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
-import {
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
-  endOfMonth,
-  isWithinInterval,
-} from "date-fns";
+import { useMemo } from "react";
 import { budgetRepository } from "./repositories";
 import { queryKeys } from "@/lib/query-keys";
 import { ratingRepository } from "@/features/rating/rating.repository";
 
 import { transactionRepository } from "../transactions/repositories";
-import { db } from "@/db";
-import { eq } from "drizzle-orm";
-import { budgets as budgetsTable } from "@/db/schema";
 
 import type { GetAllBudgetsOptions, NewBudget, Budget } from "@/types";
 
@@ -46,56 +35,19 @@ export const useBudgetsWithPeriod = (accountId: string, options?: GetAllBudgetsO
 
     const now = new Date();
 
+    // Each budget is measured over its own dates, like the stored amounts, the
+    // widgets and the notifications.
     return rawBudgets.map((budget) => {
-      // 1. Déterminer la période du budget
-      let start: Date;
-      let end: Date;
-
-      switch (budget.period) {
-        case "daily":
-          start = startOfDay(now);
-          end = endOfDay(now);
-          break;
-        case "weekly":
-          start = startOfWeek(now, { weekStartsOn: 1 });
-          end = endOfWeek(now, { weekStartsOn: 1 });
-          break;
-        case "monthly":
-        default:
-          start = startOfMonth(now);
-          end = endOfMonth(now);
-          break;
-      }
-
-      // 2. Vérifier si le budget est expiré
-      const isExpired = end < now;
-
-      // 3. Calculer les dépenses pour la période
-      let spent = 0;
-      for (const tx of transactions) {
-        if (tx.categoryId === budget.categoryId && tx.type === "expense") {
-          const txDate = new Date(tx.date);
-          if (isWithinInterval(txDate, { start, end })) {
-            spent += Number(tx.amount);
-          }
-        }
-      }
-
-      // 4. Déterminer le statut
-      let status = budget.status;
-      if (isExpired && status === "active") {
-        status = "completed";
-      } else if (status === "active" && spent > budget.limit) {
-        status = "exceeded";
-      }
-
+      const periodStart = new Date(budget.startDate);
+      const periodEnd = new Date(budget.endDate);
+      const spent = computeBudgetSpent(transactions, budget, budget.account?.currency);
       return {
         ...budget,
         spent,
-        status,
-        periodStart: start,
-        periodEnd: end,
-        isExpired,
+        status: deriveBudgetStatus(spent, budget, now),
+        periodStart,
+        periodEnd,
+        isExpired: periodEnd < now,
         accountId: budget.accountId || accountId,
       };
     });
@@ -116,51 +68,6 @@ export const useBudgetsWithPeriod = (accountId: string, options?: GetAllBudgetsO
     isLoading,
     refetch,
   };
-};
-
-export const useExpiredBudgets = (accountId: string) => {
-  const queryClient = useQueryClient();
-  const { data: budgetResult } = useBudgets(accountId);
-
-  useEffect(() => {
-    if (!budgetResult) return;
-
-    const checkExpired = async () => {
-      const now = new Date();
-      const budgetList = budgetResult.data || (Array.isArray(budgetResult) ? budgetResult : []);
-      const expiredBudgets = budgetList.filter((b: any) => {
-        if (b.status !== "active") return false;
-        const endDate = new Date(b.endDate);
-        return endDate < now;
-      });
-
-      if (expiredBudgets.length > 0) {
-        for (const budget of expiredBudgets) {
-          await db
-            .update(budgetsTable)
-            .set({
-              status: "completed",
-              updatedAt: new Date(),
-              syncStatus: "pending",
-            })
-            .where(eq(budgetsTable.id, budget.id));
-        }
-
-        // Invalider le cache (scopé au compte courant uniquement)
-        queryClient.invalidateQueries({ queryKey: queryKeys.budgets(accountId) });
-
-        console.log(`✅ ${expiredBudgets.length} budgets expirés mis à jour`);
-      }
-    };
-
-    // Vérifier immédiatement
-    checkExpired();
-
-    // Vérifier toutes les 5 minutes
-    const interval = setInterval(checkExpired, 5 * 60 * 1000);
-
-    return () => clearInterval(interval);
-  }, [budgetResult, accountId, queryClient]);
 };
 
 export const useCreateBudget = () => {

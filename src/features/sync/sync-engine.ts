@@ -7,6 +7,8 @@
  * which keeps this logic unit-testable under Node (see tests/features/sync-engine.test.ts).
  */
 
+import { isTransientSyncError } from "./sync-errors";
+
 export interface OutboxEntryLike {
   id: string;
   entity: string;
@@ -38,6 +40,8 @@ export interface ProcessOutboxOptions {
   baseDelayMs?: number;
   capDelayMs?: number;
   now?: Date;
+  /** Records pushed in parallel (always distinct records). Default 1. */
+  concurrency?: number;
   /** Called after a successful push (e.g. flip the local row to syncStatus=synced). */
   onPushed?: (entry: OutboxEntryLike) => Promise<void>;
 }
@@ -48,6 +52,8 @@ export interface ProcessOutboxResult {
   deadLettered: number;
   /** Superseded duplicates collapsed into the newest entry for the same record. */
   collapsed: number;
+  /** True when the cloud became unreachable: the remaining entries were left untouched. */
+  aborted: boolean;
 }
 
 const DEFAULT_MAX_ATTEMPTS = 5;
@@ -84,6 +90,20 @@ export function isDueEntry(entry: OutboxEntryLike, now: Date = new Date()): bool
 export function toSyncPayload(record: unknown): Record<string, unknown> {
   if (record == null || typeof record !== "object") return {};
   return JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
+}
+
+/**
+ * Tombstone payload: the deletion is itself an edit, so it carries its own
+ * timestamp and version. Keeping the row's old `updatedAt` would let an older
+ * edit from another device win against the deletion.
+ */
+export function toDeletePayload(
+  payload: Record<string, unknown>,
+  baseVersion: number,
+  now: Date = new Date()
+): Record<string, unknown> {
+  const deletedAt = typeof payload.deletedAt === "string" ? payload.deletedAt : now.toISOString();
+  return { ...payload, deletedAt, updatedAt: deletedAt, version: baseVersion + 1 };
 }
 
 /**
@@ -135,7 +155,13 @@ export async function processOutbox<E extends OutboxEntryLike>(
   const capDelayMs = options.capDelayMs ?? DEFAULT_CAP_DELAY_MS;
   const now = options.now ?? new Date();
 
-  const result: ProcessOutboxResult = { pushed: 0, retried: 0, deadLettered: 0, collapsed: 0 };
+  const result: ProcessOutboxResult = {
+    pushed: 0,
+    retried: 0,
+    deadLettered: 0,
+    collapsed: 0,
+    aborted: false,
+  };
   if (entries.length === 0) return result;
 
   // Collapse duplicates: keep the last entry per entity+entityId.
@@ -153,23 +179,15 @@ export async function processOutbox<E extends OutboxEntryLike>(
     }
   }
 
-  for (const entry of survivors) {
+  const pushOne = async (entry: E): Promise<void> => {
     try {
       await pusher.push(entry);
-      await store.markDone(entry.id);
-      result.pushed++;
-      if (options.onPushed) {
-        // Best-effort local settle: never fail the push because of it.
-        try {
-          await options.onPushed(entry);
-        } catch {
-          // ignore: row will be reconciled on the next sync pass
-        }
-      }
     } catch (error) {
       const message = errorMessage(error);
+      const transient = isTransientSyncError(error);
+      if (transient) result.aborted = true;
       const attemptsAfter = (entry.attempts ?? 0) + 1;
-      if (attemptsAfter >= maxAttempts) {
+      if (!transient && attemptsAfter >= maxAttempts) {
         await store.markDead(entry.id, message);
         result.deadLettered++;
       } else {
@@ -179,10 +197,43 @@ export async function processOutbox<E extends OutboxEntryLike>(
         await store.reschedule(entry.id, nextAttemptAt, message);
         result.retried++;
       }
+      return;
     }
+
+    await store.markDone(entry.id);
+    result.pushed++;
+    // Best-effort local settle: never fail the push because of it.
+    await options.onPushed?.(entry).catch(() => undefined);
+  };
+
+  const concurrency = Math.max(1, options.concurrency ?? 1);
+  for (let i = 0; i < survivors.length && !result.aborted; i += concurrency) {
+    await Promise.all(survivors.slice(i, i + concurrency).map(pushOne));
   }
 
   return result;
+}
+
+/** Overlap re-read on incremental pulls, to absorb clock skew between writers. */
+export const PULL_OVERLAP_MS = 5 * 60 * 1000;
+/** A full pull is still made this often, as a safety net. */
+export const FULL_PULL_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface PullCursor {
+  /** Start of the last full pull of this entity (ms). */
+  fullAt: number;
+  /** Highest server `syncedAt` seen (ms), 0 when nothing was ever received. */
+  seen: number;
+}
+
+/** Lower bound for an incremental pull, or null when a full pull is due. */
+export function resolvePullSince(
+  cursor: PullCursor | null | undefined,
+  now: number = Date.now()
+): number | null {
+  if (!cursor?.fullAt || now - cursor.fullAt >= FULL_PULL_INTERVAL_MS) return null;
+  // Nothing received yet: whatever appears next was written after the full pull.
+  return Math.max(0, (cursor.seen || cursor.fullAt) - PULL_OVERLAP_MS);
 }
 
 // ---------------------------------------------------------------------------

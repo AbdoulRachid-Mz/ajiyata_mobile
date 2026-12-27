@@ -34,7 +34,9 @@ import {
 } from "@/features/accounts/components/AccountCard";
 import type { Account } from "@/types";
 
-const CARD_H = 168;
+const CARD_H = 180;
+/** How far each card behind the front one sticks out. */
+const CARD_PEEK = 16;
 
 function WalletCardFace({
   account,
@@ -66,6 +68,7 @@ function WalletCardFace({
         borderRadius: theme.borderRadius.full,
         paddingHorizontal: 8,
         paddingVertical: 3,
+        flexShrink: 1,
       }}
     >
       {opts?.icon ? (
@@ -78,7 +81,8 @@ function WalletCardFace({
       <ThemedText
         variant="xs"
         weight="semibold"
-        style={{ color: opts?.fg ?? theme.colors.mutedForeground }}
+        numberOfLines={1}
+        style={{ color: opts?.fg ?? theme.colors.mutedForeground, flexShrink: 1 }}
       >
         {label}
       </ThemedText>
@@ -139,7 +143,7 @@ function WalletCardFace({
             <Ionicons
               name={iconName}
               size={21}
-              color={isCurrent ? "#FFFFFF" : accent}
+              color={isCurrent ? theme.colors.card : accent}
               accessible={false}
             />
           </View>
@@ -159,23 +163,9 @@ function WalletCardFace({
               {accountTypeLabel(account.type, t)}
             </ThemedText>
           </View>
-          {isCurrent ? (
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
-              accessible={false}
-              importantForAccessibility="no"
-            >
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />
-              <ThemedText variant="xs" weight="bold" style={{ color: accent }}>
-                {t("accounts.selected")}
-              </ThemedText>
-            </View>
-          ) : null}
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={
-              hidden ? t("dashboard.show_balance") : t("dashboard.hide_balance")
-            }
+            accessibilityLabel={hidden ? t("dashboard.show_balance") : t("dashboard.hide_balance")}
             accessibilityState={{ checked: hidden }}
             onPress={onToggleHidden}
             hitSlop={10}
@@ -250,7 +240,6 @@ function WalletCardFace({
         <View
           style={{
             flexDirection: "row",
-            flexWrap: "wrap",
             gap: theme.spacing.xs,
             alignItems: "center",
           }}
@@ -266,13 +255,6 @@ function WalletCardFace({
                 }
               )
             : null}
-          <View style={{ flex: 1 }} />
-          <Ionicons
-            name="swap-vertical-outline"
-            size={14}
-            color={theme.colors.mutedForeground}
-            accessible={false}
-          />
         </View>
       </View>
     </View>
@@ -307,11 +289,11 @@ function WalletCardAnimated({
       scale = interpolate(Math.max(Math.abs(dx), Math.abs(dy)), [0, 220], [1, 0.96]);
       opacity = 1;
     } else if (rel > 0) {
-      translateY = depth * 16 - pullNext * 16 * (rel === 1 ? 1 : 0.4);
+      translateY = depth * CARD_PEEK - pullNext * CARD_PEEK * (rel === 1 ? 1 : 0.4);
       scale = interpolate(depth, [0, 1, 2], [1, 0.94, 0.88]) + (rel === 1 ? pullNext * 0.06 : 0);
       opacity = interpolate(depth, [0, 1, 2], [1, 0.85, 0.55]) + (rel === 1 ? pullNext * 0.15 : 0);
     } else {
-      translateY = -16 + pullPrev * 16;
+      translateY = -CARD_PEEK + pullPrev * CARD_PEEK;
       scale = 0.94 + pullPrev * 0.06;
       opacity = 0.55 + pullPrev * 0.45;
     }
@@ -411,7 +393,13 @@ function WalletStack({
   return (
     <View>
       <GestureDetector gesture={pan}>
-        <View style={{ height: CARD_H + 36 }}>
+        <View
+          style={{
+            // Room for the cards that show behind the front one, on both sides.
+            height: CARD_H + CARD_PEEK * Math.max(0, ...rels),
+            marginTop: rels.some((rel) => rel < 0) ? CARD_PEEK : 0,
+          }}
+        >
           {rels.map((rel) => {
             const account = accounts[currentIndex + rel];
             if (!account) return null;
@@ -444,7 +432,7 @@ function WalletStack({
             if (event.nativeEvent.actionName === "increment") switchByDir(1);
             if (event.nativeEvent.actionName === "decrement") switchByDir(-1);
           }}
-          style={{ minHeight: 44, justifyContent: "center", marginTop: 6 }}
+          style={{ minHeight: 32, justifyContent: "center" }}
         >
           <ThemedText variant="xs" color="mutedForeground" style={{ textAlign: "center" }}>
             {t("wallet.swipe_hint")}
@@ -526,12 +514,7 @@ export function DashboardHeader() {
           >
             {t("dashboard.hello")}
           </ThemedText>
-          <ThemedText
-            variant="xl"
-            weight="bold"
-            numberOfLines={1}
-            accessibilityRole="header"
-          >
+          <ThemedText variant="xl" weight="bold" numberOfLines={1} accessibilityRole="header">
             {currentUser?.name || currentAccount?.name || t("dashboard.title")}
           </ThemedText>
         </View>

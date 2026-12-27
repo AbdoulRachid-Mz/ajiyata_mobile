@@ -8,6 +8,7 @@ import {
   type IdentityStore,
 } from "./identity-link";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 
 export type { FirebaseIdentity };
 
@@ -30,7 +31,7 @@ export const userRepository: IdentityStore<User> = {
   async update(id: string, updates: Partial<User>): Promise<User | null> {
     const [updated] = (await db
       .update(users)
-      .set({ ...updates, updatedAt: new Date(), syncStatus: "pending" } as any)
+      .set({ ...updates, ...syncTouch(users) } as any)
       .where(eq(users.id, id))
       .returning()) as User[];
     const result = updated || null;

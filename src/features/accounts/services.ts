@@ -27,7 +27,8 @@ export async function initializeAccount(
   const now = getCurrentTimestamp();
   const userProfileType: "personal" | "business" | "family" =
     accountType === "business" || accountType === "family" ? accountType : "personal";
-  const safeInitialBalance = Number.isFinite(initialBalance) && initialBalance >= 0 ? initialBalance : 0;
+  const safeInitialBalance =
+    Number.isFinite(initialBalance) && initialBalance >= 0 ? initialBalance : 0;
 
   // Utiliser la fonction de traduction i18n
   console.log(

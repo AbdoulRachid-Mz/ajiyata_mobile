@@ -1,4 +1,5 @@
 import { useAppConfig } from "@/contexts/app-config-context";
+import { formatDate } from "@/lib/formatters/date";
 import { useAdmin } from "@/contexts/admin-context";
 import { useTheme } from "@/contexts/theme-context";
 import Button from "@/components/ui/button";
@@ -108,7 +109,7 @@ export function AppPolicyGate({ children }: { children: ReactNode }) {
               style={{ textAlign: "center", marginTop: theme.spacing.sm }}
             >
               {t("app_management.maintenance_estimated_end")} :{" "}
-              {policy.estimatedEndAt.toLocaleString()}
+              {formatDate(policy.estimatedEndAt, "dateTime")}
             </ThemedText>
           ) : null}
           <View style={{ marginTop: theme.spacing.lg, width: "100%", maxWidth: 320 }}>
@@ -453,7 +454,7 @@ export function AppPolicyGate({ children }: { children: ReactNode }) {
               {policy.estimatedEndAt ? (
                 <ThemedText variant="sm" color="mutedForeground">
                   {t("app_management.maintenance_estimated_end")} :{" "}
-                  {policy.estimatedEndAt.toLocaleString()}
+                  {formatDate(policy.estimatedEndAt, "dateTime")}
                 </ThemedText>
               ) : null}
             </>

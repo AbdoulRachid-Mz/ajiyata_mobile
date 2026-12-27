@@ -3,6 +3,7 @@ import { users } from "@/db/schema";
 import type { NewUser, User } from "@/types";
 import { eq } from "drizzle-orm";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
+import { syncTouch } from "@/features/sync/touch";
 
 export const userRepository = {
   async create(newUser: NewUser): Promise<User> {
@@ -23,7 +24,7 @@ export const userRepository = {
   async update(userId: string, updates: Partial<User>): Promise<User | null> {
     const [updated] = await db
       .update(users)
-      .set({ ...updates, updatedAt: new Date(), syncStatus: "pending" } as any)
+      .set({ ...updates, ...syncTouch(users) } as any)
       .where(eq(users.id, userId))
       .returning();
     const result = updated as User | null;

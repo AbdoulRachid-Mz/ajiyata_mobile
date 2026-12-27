@@ -1,9 +1,9 @@
+import { goBackOrHome } from "@/lib/navigation";
 // src/app/image-viewer.tsx
 
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import {
   View,
-  Image,
   StyleSheet,
   Dimensions,
   TouchableOpacity,
@@ -11,11 +11,10 @@ import {
   Share,
   Alert,
   StatusBar,
-  Platform,
 } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import * as FileSystem from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 import Constants from "expo-constants";
 import Animated, {
   useAnimatedStyle,
@@ -49,7 +48,6 @@ if (!isExpoGo) {
 export default function ImageViewer() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const router = useRouter();
   const { uri, title } = useLocalSearchParams<{
     uri: string;
     title?: string;
@@ -195,16 +193,18 @@ export default function ImageViewer() {
         return;
       }
 
-      const fileUri = FileSystem.Directory + `${Date.now()}.jpg`;
+      const destination = new File(Paths.cache, `${Date.now()}.jpg`);
 
       let downloadUri = uri;
       if (uri.includes("cloudinary.com")) {
         downloadUri = uri + "?quality=90&format=jpg";
       }
 
-      const { uri: savedUri } = await FileSystem.downloadAsync(downloadUri, fileUri);
+      const downloaded = await File.downloadFileAsync(downloadUri, destination, {
+        idempotent: true,
+      });
 
-      await MediaLibrary.saveToLibraryAsync(savedUri);
+      await MediaLibrary.saveToLibraryAsync(downloaded.uri);
 
       Alert.alert(t("common.success"), t("export.success"));
     } catch (error) {
@@ -216,7 +216,7 @@ export default function ImageViewer() {
   };
 
   const handleClose = () => {
-    router.back();
+    goBackOrHome();
   };
 
   return (
@@ -226,8 +226,10 @@ export default function ImageViewer() {
         <GestureDetector gesture={composedGesture}>
           <Animated.View style={styles.imageContainer}>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={1}
               onPress={handleSingleTap}
+              accessibilityLabel={t("attachments.title")}
               style={styles.imageTouchable}
             >
               <Animated.Image
@@ -253,17 +255,27 @@ export default function ImageViewer() {
         {showControls && (
           <>
             <Animated.View style={[styles.header, { backgroundColor: "rgba(0,0,0,0.7)" }]}>
-              <TouchableOpacity onPress={handleClose} style={styles.iconButton}>
+              <TouchableOpacity
+                accessibilityLabel={t("common.close")}
+                accessibilityRole="button"
+                onPress={handleClose}
+                style={styles.iconButton}
+              >
                 <Ionicons name="close" size={28} color="#fff" />
               </TouchableOpacity>
 
-              {title && (
+              {!!title && (
                 <ThemedText style={styles.headerTitle} numberOfLines={1}>
                   {title}
                 </ThemedText>
               )}
 
-              <TouchableOpacity onPress={handleShare} style={styles.iconButton}>
+              <TouchableOpacity
+                accessibilityLabel={t("common.share")}
+                accessibilityRole="button"
+                onPress={handleShare}
+                style={styles.iconButton}
+              >
                 <Ionicons name="share-outline" size={24} color="#fff" />
               </TouchableOpacity>
             </Animated.View>
@@ -271,6 +283,7 @@ export default function ImageViewer() {
             <Animated.View style={[styles.footer, { backgroundColor: "rgba(0,0,0,0.7)" }]}>
               <View style={styles.footerButtons}>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.footerButton, { borderColor: "rgba(255,255,255,0.3)" }]}
                   onPress={handleDownload}
                   disabled={isSaving}
@@ -288,6 +301,7 @@ export default function ImageViewer() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityRole="button"
                   style={[styles.footerButton, { borderColor: "rgba(255,255,255,0.3)" }]}
                   onPress={handleShare}
                 >

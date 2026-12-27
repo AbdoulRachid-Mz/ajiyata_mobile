@@ -1,8 +1,5 @@
 import { Storage } from "@/lib/storage";
-import {
-  WIDGET_AMOUNTS_VISIBLE_KEY,
-  normalizeWidgetAmountsVisible,
-} from "./widget-settings";
+import { WIDGET_AMOUNTS_VISIBLE_KEY, normalizeWidgetAmountsVisible } from "./widget-settings";
 
 /** Widget amounts are hidden unless the user explicitly opted in. */
 export async function getWidgetAmountsVisible(): Promise<boolean> {

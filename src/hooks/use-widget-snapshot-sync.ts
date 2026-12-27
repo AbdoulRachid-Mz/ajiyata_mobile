@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
+import i18n from "@/configs/i18n";
 import { useAppStore } from "@/stores/app-store";
 import {
   clearWidgetSnapshot,
@@ -63,6 +64,9 @@ export function useWidgetSnapshotSync(): void {
       if (state === "active") schedule();
     });
 
+    // Labels and number formats are part of the snapshot.
+    i18n.on("languageChanged", schedule);
+
     // Initial refresh for the current selection.
     schedule();
 
@@ -72,6 +76,7 @@ export function useWidgetSnapshotSync(): void {
       unsubscribeCache();
       unsubscribeStore();
       appStateSubscription.remove();
+      i18n.off("languageChanged", schedule);
     };
   }, [queryClient, userId]);
 }

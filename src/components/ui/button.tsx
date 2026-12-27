@@ -8,7 +8,6 @@ import {
   StyleProp,
   View,
   ViewStyle,
-  TextStyle,
 } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
@@ -178,7 +177,7 @@ const Button = forwardRef<any, ButtonProps>(
                   : size === "lg"
                     ? theme.typography.lg
                     : theme.typography.base,
-              opacity: 1, // Garantit que le texte reste à 100% d'opacité
+              textAlign: "center",
             }}
           >
             {child}

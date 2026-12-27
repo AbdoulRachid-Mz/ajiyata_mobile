@@ -62,7 +62,15 @@
     "contact_support": "Contacter le support",
     "today": "Aujourd'hui",
     "total": "Total",
-    "clear": "Effacer"
+    "clear": "Effacer",
+    "ok": "OK",
+    "share": "Partager",
+    "copy": "Copier",
+    "increase": "Augmenter",
+    "decrease": "Diminuer",
+    "color_number": "Couleur {{number}}",
+    "icon_number": "Icône {{number}}",
+    "backspace": "Effacer le dernier chiffre"
   },
   "notifications": {
     "title": "Notifications",
@@ -88,7 +96,7 @@
     },
     "goal_achieved": {
       "title": "🎉 Objectif Atteint !",
-      "body": "Félicitations ! Vous avez atteint votre objectif : \"{{goalTitle}}\" avec {{amount}} FCFA."
+      "body": "Félicitations ! Vous avez atteint votre objectif : \"{{goalTitle}}\" avec {{amount}}."
     },
     "daily_reminder": {
       "title": "💰 Ajiya Ta - Suivi Quotidien",
@@ -123,7 +131,7 @@
     "sync_label": "Synchronisation",
     "sync_desc": "Notifications sur l'état de la synchro Cloud",
     "tips_label": "Conseils financiers",
-    "tips_desc": "Astuces pour mieux gérer votre argent",
+    "tips_desc": "Quelques recommandations par semaine, adaptées à vos budgets et objectifs",
     "test_button": "Tester les notifications",
     "sound_title": "Son de notification",
     "variants": {
@@ -135,6 +143,18 @@
         "variant_2": {
           "title": "📊 Votre point du jour",
           "body": "Quelques secondes suffisent pour garder vos finances à jour aujourd'hui."
+        },
+        "variant_3": {
+          "title": "🧾 Une dépense à noter ?",
+          "body": "Ajoutez-la maintenant, vous n'aurez plus à y penser."
+        },
+        "variant_4": {
+          "title": "☀️ Où en est votre argent ?",
+          "body": "Un coup d'œil à vos comptes et la journée commence sereinement."
+        },
+        "variant_5": {
+          "title": "✅ Une minute pour vos comptes",
+          "body": "La régularité fait la différence : notez, vérifiez, c'est fini."
         }
       },
       "savings_daily": {
@@ -145,6 +165,14 @@
         "variant_2": {
           "title": "🌱 Un petit pas pour votre épargne",
           "body": "Même un petit montant rapproche vos objectifs d'épargne."
+        },
+        "variant_3": {
+          "title": "🎯 Vos projets avancent",
+          "body": "Pouvez-vous mettre un peu de côté aujourd'hui ?"
+        },
+        "variant_4": {
+          "title": "🪙 Pièce après pièce",
+          "body": "Un versement régulier compte plus qu'un gros versement rare."
         }
       },
       "budget_alert": {
@@ -183,13 +211,13 @@
     "categories_title": "Catégories de notifications",
     "frequency_title": "Limites d'envoi",
     "quiet_hours": "Heures calmes",
-    "quiet_hours_desc": "Aucune notification immédiate pendant cette plage.",
+    "quiet_hours_desc": "Les notifications attendent la fin de cette plage.",
     "quiet_start": "Début",
     "quiet_end": "Fin",
     "max_per_day": "Maximum par jour",
     "max_per_week": "Maximum par semaine",
     "min_interval": "Intervalle minimum (minutes)",
-    "recent_activity": "Ignorer si l'app est active depuis (minutes)",
+    "recent_activity": "Attendre après la dernière utilisation (minutes)",
     "per_day_short": "par jour",
     "per_week_short": "par semaine",
     "minutes_short": "min",
@@ -198,7 +226,55 @@
     "policy_saved": "Préférences de notifications enregistrées",
     "policy_note": "Les rappels quotidiens sont décalés automatiquement hors des heures calmes.",
     "goal_alerts_label": "Objectifs atteints",
-    "goal_alerts_desc": "Prévenu quand un objectif d'épargne est atteint"
+    "goal_alerts_desc": "Prévenu quand un objectif d'épargne est atteint",
+    "tips": {
+      "title_1": "💡 Le conseil du jour",
+      "title_2": "🌱 Une idée pour votre argent",
+      "title_3": "🧭 Petit geste, grand effet",
+      "title_4": "✨ Le saviez-vous ?",
+      "fifty_thirty_twenty": "Un repère simple : 50 % pour les besoins, 30 % pour les envies, 20 % pour l'épargne. Où en êtes-vous ?",
+      "pay_yourself_first": "Épargnez dès que l'argent arrive, avant les dépenses. Ce qui est mis de côté tôt n'est pas dépensé.",
+      "small_expenses": "Les petites dépenses répétées pèsent lourd en fin de mois. Jetez un œil à celles de la semaine.",
+      "emergency_fund": "Un fonds d'urgence de trois mois de dépenses protège des imprévus. Commencez par une semaine.",
+      "wait_a_day": "Envie d'un achat non prévu ? Attendez 24 heures : s'il compte encore demain, il le mérite.",
+      "weekly_review": "Cinq minutes par semaine sur vos statistiques suffisent pour repérer ce qui dérape.",
+      "scan_receipts": "Scannez vos reçus dès l'achat : la dépense est notée et le justificatif reste à portée de main.",
+      "subscriptions": "Abonnements, forfaits, cotisations : lequel n'avez-vous pas utilisé ce mois-ci ?",
+      "shopping_list": "Une liste et un montant maximum avant le marché, et le budget courses tient mieux.",
+      "separate_accounts": "Séparez l'argent du quotidien, de l'activité et de l'épargne : chaque compte devient plus clair.",
+      "round_up": "Arrondissez vos dépenses au montant supérieur et mettez la différence de côté.",
+      "backup": "Changement de téléphone en vue ? Créez un point de restauration pour ne rien perdre."
+    },
+    "insights": {
+      "budget_watch": {
+        "title": "👀 {{categoryName}} : gardez un œil dessus",
+        "body": "{{percentage}} % du budget est déjà utilisé. Un petit ajustement maintenant évite le dépassement."
+      },
+      "goal_deadline": {
+        "title": "⏳ « {{goalTitle}} » approche de l'échéance",
+        "body": "Vous êtes à {{percentage}} %. Ajoutez un versement ou décalez la date en toute tranquillité."
+      },
+      "goal_close": {
+        "title": "🎯 « {{goalTitle}} » avance bien",
+        "body": "Déjà {{percentage}} % ! Un versement de plus vous rapproche de l'arrivée."
+      },
+      "top_category": {
+        "title": "🔍 {{categoryName}} en tête ce mois-ci",
+        "body": "Cette catégorie représente {{percentage}} % de vos dépenses. Est-ce ce que vous vouliez ?"
+      },
+      "record_expenses": {
+        "title": "📝 Rien noté depuis quelques jours ?",
+        "body": "Ajoutez vos dernières dépenses tant qu'elles sont fraîches : une minute suffit."
+      },
+      "first_budget": {
+        "title": "📊 Et si vous fixiez un budget ?",
+        "body": "Choisissez une catégorie et une limite : nous vous préviendrons avant de la dépasser."
+      },
+      "first_goal": {
+        "title": "🎯 Un projet en tête ?",
+        "body": "Créez un objectif d'épargne et avancez pas à pas, à votre rythme."
+      }
+    }
   },
   "onboarding": {
     "welcome": {
@@ -429,7 +505,14 @@
     "skip": "Passer",
     "continue_offline": "Continuer sans compte",
     "guest_account_name": "Mon portefeuille",
-    "local_init_failed": "Impossible d'initialiser votre espace local."
+    "local_init_failed": "Impossible d'initialiser votre espace local.",
+    "biometric_prompts": {
+      "unlock": "Déverrouiller Ajiya Ta",
+      "enable": "Autoriser la biométrie pour Ajiya Ta",
+      "use_pin": "Utiliser le code PIN"
+    },
+    "show_password": "Afficher le mot de passe",
+    "hide_password": "Masquer le mot de passe"
   },
   "app_lock": {
     "title": "Application verrouillée",
@@ -587,20 +670,21 @@
     "no_results": "Aucun budget trouvé",
     "no_results_description": "Aucun budget ne correspond à \"{{query}}\"",
     "create_first_description": "Créez votre premier budget pour mieux contrôler vos dépenses.",
-    "duplicate_success": "Budget dupliqué avec succès",
+    "duplicate_success": "Budget reconduit : {{period}}",
     "suggestions": "Suggestions de budgets",
     "budget": "budget",
     "edit_success": "Budget modifié avec succès",
     "create_success_multiple": "{{count}} budgets créés avec succès",
     "create_count": "Nombre de budgets à créer",
-    "create_count_info": "{{count}} budgets séparés de {{days}} jours chacun",
+    "create_count_info": "{{count}} budgets à la suite, à partir de la période en cours",
     "single_budget": "Budget unique",
     "duplicate_title": "Budget existant",
     "duplicate_message": "Un budget existe déjà pour cette catégorie sur cette période. Voulez-vous en créer un autre ?",
     "duplicate_edit_message": "Un autre budget existe déjà pour cette catégorie sur cette période. Voulez-vous quand même enregistrer ?",
     "create_anyway": "Créer quand même",
     "update_anyway": "Enregistrer quand même",
-    "period_type": "Type de période"
+    "period_type": "Type de période",
+    "over_by": "Dépassement"
   },
   "goals": {
     "title": "Objectifs d'épargne",
@@ -636,7 +720,9 @@
     "edit_success": "Objectif modifié avec succès",
     "target_label": "Montant à épargner",
     "title_label": "Titre de l'objectif",
-    "title_placeholder": "Ex: Nouvelle voiture"
+    "title_placeholder": "Ex: Nouvelle voiture",
+    "deadline_optional": "Date limite (facultatif)",
+    "no_deadline": "Aucune date limite"
   },
   "settings": {
     "title": "Paramètres",
@@ -705,7 +791,7 @@
     "delete_description": "Gérer la suppression de vos données locales et Cloud",
     "delete_local_desc": "Effacer les données stockées sur cet appareil",
     "delete_cloud_desc": "Effacer les données sauvegardées sur le serveur Cloud",
-    "delete_account_desc": "Se déconnecter et supprimer ce profil local",
+    "delete_account_desc": "Supprimer définitivement votre compte et vos données Cloud",
     "permission_denied": "Permission refusée pour les notifications.",
     "financial_accounts": "Comptes financiers",
     "display_preferences": "Affichage",
@@ -724,7 +810,10 @@
     "active_account": "Compte actif",
     "switch_account": "Changer de compte",
     "notification_policy": "Préférences de notifications",
-    "notification_policy_desc": "Catégories, fréquence, heures calmes et anti-spam."
+    "notification_policy_desc": "Catégories, fréquence, heures calmes et anti-spam.",
+    "user_not_identified": "Utilisateur non identifié.",
+    "profile_update_failed": "Impossible de mettre à jour le profil.",
+    "delete_account_sign_in_again": "Par sécurité, déconnectez-vous puis reconnectez-vous avant de supprimer votre compte. Rien n'a été supprimé."
   },
   "transactions": {
     "delete_title": "Supprimer la transaction",
@@ -774,7 +863,9 @@
     "note": "Note",
     "save_expense": "Enregistrer la dépense",
     "save_income": "Enregistrer le revenu",
-    "title_label": "Titre"
+    "title_label": "Titre",
+    "summary_all": "Toutes les transactions",
+    "summary_categories": "Catégories : {{total}}"
   },
   "receipt_scanner": {
     "title": "Scanner un reçu",
@@ -813,7 +904,14 @@
     "qr_detected": "QR Code détecté",
     "qr_detected_title": "QR Code détecté",
     "qr_hint": "Placez le QR code dans le cadre pour le scanner.",
-    "qr_title": "Paiement / Reçu QR"
+    "qr_title": "Paiement / Reçu QR",
+    "frame_hint": "Cadrez le reçu entier, bien à plat et éclairé.",
+    "torch": "Lampe torche",
+    "scan_again": "Scanner à nouveau",
+    "receipt_image": "Photo du reçu",
+    "other_amounts": "Autres montants lus sur le reçu",
+    "currency_mismatch": "Le reçu est en {{receiptCurrency}} et votre compte en {{accountCurrency}}. Convertissez le montant avant d'enregistrer.",
+    "image_not_saved": "Transaction enregistrée, mais sans la photo du reçu."
   },
   "image_viewer": {
     "download": "Télécharger",
@@ -830,7 +928,7 @@
     "title": "Politique de confidentialité",
     "last_updated": "Dernière mise à jour",
     "legal_framework": "Cadre Légal & Définitions",
-    "intro": "Ajiya Ta (\"nous\", \"notre\") s'engage à protéger la vie privée de ses utilisateurs. Cette politique est établie conformément à la **Loi N° 2017-28 du 3 mai 2017** relative à la protection des données à caractère personnel en République du Niger et à l'**Acte Additionnel A/SA.1/01/10 de la CEDEAO**.",
+    "intro": "Ajiya Ta (\"nous\", \"notre\") s'engage à protéger la vie privée de ses utilisateurs. Cette politique est établie conformément à la Loi N° 2017-28 du 3 mai 2017 relative à la protection des données à caractère personnel en République du Niger et à l'Acte Additionnel A/SA.1/01/10 de la CEDEAO.",
     "consent": "En utilisant Ajiya Ta, vous acceptez la collecte et l'utilisation de vos informations conformément à la présente politique.",
     "data_collected": "Données Collectées",
     "identification": "Données d'identification",
@@ -845,17 +943,17 @@
     "biometric_note": "Vos données biométriques (empreintes, visage) restent exclusivement sur le système sécurisé de votre téléphone et ne sont jamais accessibles par Ajiya Ta.",
     "your_rights": "Vos Droits",
     "rights_intro": "Conformément aux réglementations nigérienne et de la CEDEAO, vous disposez des droits suivants :",
-    "rights_list": "• **Droit d'accès :** Consulter l'ensemble des données vous concernant.\n• **Droit de rectification :** Corriger ou mettre à jour des informations inexactes.\n• **Droit à l'effacement :** Demander la suppression définitive de vos données.\n• **Droit d'opposition :** Refuser le traitement de vos données pour des motifs légitimes.",
+    "rights_list": "• Droit d'accès : Consulter l'ensemble des données vous concernant.\n• Droit de rectification : Corriger ou mettre à jour des informations inexactes.\n• Droit à l'effacement : Demander la suppression définitive de vos données.\n• Droit d'opposition : Refuser le traitement de vos données pour des motifs légitimes.",
     "exercise_rights": "Pour exercer vos droits : support@ajiyata.com",
     "regulatory_authority": "Autorité de Contrôle",
-    "regulatory_desc": "En cas de litige non résolu, vous pouvez saisir la **Haute Autorité de Protection des Données à caractère Personnel (HAPDP)** de la République du Niger.",
+    "regulatory_desc": "En cas de litige non résolu, vous pouvez saisir la Haute Autorité de Protection des Données à caractère Personnel (HAPDP) de la République du Niger.",
     "contact_desc": "Pour toute question relative à la présente politique :"
   },
   "terms": {
     "title": "Conditions d'utilisation",
     "last_updated": "Dernière mise à jour",
     "object": "1. Objet et Acceptation",
-    "object_text": "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation de l'application **Ajiya Ta**.",
+    "object_text": "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation de l'application Ajiya Ta.",
     "acceptance": "L'utilisation de l'application implique l'acceptation pleine et entière des présentes conditions par l'utilisateur.",
     "service_nature": "2. Nature du Service",
     "service_nature_desc": "Ajiya Ta est un outil de gestion financière personnelle et de budgétisation. L'application permet de suivre des flux financiers, de définir des budgets et de gérer des comptes.",
@@ -865,8 +963,8 @@
     "liability": "4. Limitation de Responsabilité",
     "liability_text": "Ajiya Ta fournit un outil d'aide à la décision. Nous ne sommes pas responsables des erreurs de saisie de l'utilisateur, des pertes financières subies, ou des dysfonctionnements liés à l'appareil de l'utilisateur.",
     "applicable_law": "5. Droit Applicable et Juridiction",
-    "law_text": "Les présentes CGU sont régies par le **Droit de la République du Niger**.",
-    "jurisdiction": "Tout litige qui ne pourrait être réglé à l'amiable sera soumis à la compétence exclusive des **Tribunaux de Niamey**.",
+    "law_text": "Les présentes CGU sont régies par le Droit de la République du Niger.",
+    "jurisdiction": "Tout litige qui ne pourrait être réglé à l'amiable sera soumis à la compétence exclusive des Tribunaux de Niamey.",
     "contact_desc": "Pour toute question juridique ou réclamation :",
     "service_desc": "Ajiya Ta est un outil de gestion de budget et de finances personnelles. L'application permet d'enregistrer des flux financiers, de suivre des budgets et de gérer des comptes."
   },
@@ -933,7 +1031,22 @@
     "offline": "Hors-ligne",
     "syncing": "Synchronisation... ",
     "pending": "En attente",
-    "synced": "Synchronisé"
+    "synced": "Synchronisé",
+    "busy": "Une synchronisation est déjà en cours.",
+    "login_required": "Connectez-vous pour synchroniser vos données.",
+    "unreachable": "Le serveur est injoignable. Vos données restent enregistrées sur cet appareil.",
+    "backup_success": "Sauvegarde terminée : {{count}} éléments envoyés.",
+    "backup_error": "La sauvegarde a échoué. Réessayez dans un instant.",
+    "restore_success": "Restauration terminée : {{count}} éléments récupérés.",
+    "restore_error": "La restauration a échoué. Vos données locales n'ont pas été effacées.",
+    "delete_local_success": "Les données de cet appareil ont été supprimées.",
+    "delete_local_error": "Impossible de supprimer les données de cet appareil.",
+    "delete_cloud_success": "Les données du cloud ont été supprimées.",
+    "delete_cloud_error": "Impossible de supprimer les données du cloud.",
+    "failed": "À réessayer",
+    "disabled": "Synchro désactivée",
+    "local_only": "Sur cet appareil",
+    "tap_to_sync": "Touchez pour synchroniser"
   },
   "budget_card": {
     "daily": "Jour",
@@ -959,7 +1072,9 @@
   },
   "transaction_item": {
     "validate": "Valider",
-    "category": "Catégorie"
+    "category": "Catégorie",
+    "client": "Client / Fournisseur",
+    "paid_by": "Payé par"
   },
   "export": {
     "title": "Exporter les données",
@@ -1014,7 +1129,9 @@
     "share_action": "Partager"
   },
   "calculator": {
-    "title": "Calculatrice"
+    "title": "Calculatrice",
+    "recent_history": "Historique récent",
+    "no_history": "Aucun calcul récent"
   },
   "currency_converter": {
     "title": "Convertisseur de devises",
@@ -1029,7 +1146,8 @@
     "rates_updated": "Dernière mise à jour : {{date}}",
     "retry": "Réessayer",
     "offline_no_cache": "Hors ligne et aucun taux en cache.",
-    "api_unavailable": "Service de taux indisponible."
+    "api_unavailable": "Service de taux indisponible.",
+    "swap": "Inverser les devises"
   },
   "attachments": {
     "pick_error": "Impossible de sélectionner le document.",
@@ -1108,12 +1226,14 @@
     "activity": "Activité par période",
     "top_categories": "Catégories principales",
     "recent": "Opérations récentes",
-    "transfers_separate": "Transferts et épargne (hors income/expense)",
+    "transfers_separate": "Transferts et épargne (à part)",
     "empty": "Aucune donnée sur cette période",
     "custom_start": "Début",
     "custom_end": "Fin",
     "apply": "Appliquer",
-    "no_currency_mix": "Les devises différentes ne sont pas mélangées."
+    "no_currency_mix": "Les devises différentes ne sont pas mélangées.",
+    "no_category": "Sans catégorie",
+    "other_categories": "Autres catégories"
   },
   "wallet": {
     "swipe_hint": "Glissez verticalement pour changer de compte",
@@ -1183,7 +1303,13 @@
     "status_completed": "Effectué",
     "status_cancelled": "Annulé",
     "empty": "Aucun transfert enregistré",
-    "new": "Nouveau transfert"
+    "new": "Nouveau transfert",
+    "fee_title": "Frais de transfert ({{from}} → {{to}})",
+    "fee_refund_title": "Remboursement des frais de transfert",
+    "fee_source": "Source",
+    "fee_destination": "Destinataire",
+    "fee_paid_by": "Frais payés par « {{name}} »",
+    "deleted_account": "Compte supprimé"
   },
   "app_management": {
     "access_denied_desc": "Votre compte n'est pas autorisé à accéder à l'administration.",
@@ -1688,5 +1814,67 @@
       ],
       "tip": "Un profil bien configuré rend l'expérience plus personnelle et plus claire."
     }
+  },
+  "app": {
+    "tagline": "Gérez vos finances et budgets en toute simplicité",
+    "database_loading": "Préparation de vos données…",
+    "database_error": "Impossible d'ouvrir vos données",
+    "database_error_hint": "Fermez puis rouvrez l'application. Ne la désinstallez pas : les données non synchronisées seraient perdues."
+  },
+  "validation": {
+    "amount_positive": "Saisissez un montant supérieur à zéro.",
+    "too_short": "Texte trop court (2 caractères minimum).",
+    "too_long": "Texte trop long.",
+    "category_required": "Choisissez une catégorie.",
+    "count_required": "Indiquez au moins 1."
+  },
+  "insights": {
+    "week_title": "Résumé de la semaine",
+    "week_body": "Transactions : {{total}} · Dépenses : {{expense}}",
+    "spike_title": "Grosse dépense détectée",
+    "pattern_title": "Dépenses en hausse : {{category}}",
+    "pattern_body": "Moyenne récente {{recent}}, contre {{average}} d'habitude (+{{percentage}} %)",
+    "categorize_title": "Catégorisation automatique",
+    "categorize_body": "Transactions pouvant être classées : {{total}}",
+    "month_title": "Résumé du mois",
+    "month_body": "Revenus : {{income}} · Dépenses : {{expense}} · Solde : {{balance}}",
+    "details": "Voir les détails",
+    "title_match": "« {{title}} » correspond à « {{category}} »",
+    "budget_month_reason": "Dépenses récentes : {{total}} ({{amount}} en 3 mois)",
+    "budget_week_reason": "Transactions sur 3 mois : {{total}} ({{amount}} par semaine)",
+    "emergency_title": "Fonds d'urgence",
+    "emergency_reason": "Trois mois de dépenses ({{amount}} par mois)",
+    "category_goal_title": "Épargne - {{category}}",
+    "holiday_title": "Vacances",
+    "holiday_reason": "D'après vos dépenses de loisirs ({{amount}} par mois)"
+  },
+  "currencies": {
+    "XOF": "Franc CFA (BCEAO)",
+    "XAF": "Franc CFA (BEAC)",
+    "USD": "Dollar américain",
+    "EUR": "Euro",
+    "GBP": "Livre sterling",
+    "NGN": "Naira nigérian",
+    "GHS": "Cedi ghanéen",
+    "MAD": "Dirham marocain",
+    "DZD": "Dinar algérien",
+    "TND": "Dinar tunisien",
+    "KES": "Shilling kényan",
+    "ZAR": "Rand sud-africain",
+    "EGP": "Livre égyptienne",
+    "ETB": "Birr éthiopien",
+    "RWF": "Franc rwandais",
+    "UGX": "Shilling ougandais",
+    "TZS": "Shilling tanzanien",
+    "MXN": "Peso mexicain",
+    "BRL": "Réal brésilien",
+    "INR": "Roupie indienne",
+    "CNY": "Yuan chinois",
+    "JPY": "Yen japonais",
+    "AED": "Dirham des Émirats",
+    "SAR": "Riyal saoudien",
+    "CAD": "Dollar canadien",
+    "AUD": "Dollar australien",
+    "CHF": "Franc suisse"
   }
 }

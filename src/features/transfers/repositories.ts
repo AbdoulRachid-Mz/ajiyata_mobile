@@ -1,3 +1,4 @@
+import i18n from "@/configs/i18n";
 import { db } from "@/db";
 import { accounts, transactions, transfers } from "@/db/schema";
 import { enqueueSyncEvent } from "@/features/sync/enqueue";
@@ -119,7 +120,7 @@ export const transferRepository = {
           id: feeTxId,
           accountId: feeAccountId,
           type: "expense",
-          title: `Transfer fee (${source.name} → ${destination.name})`,
+          title: i18n.t("transfers.fee_title", { from: source.name, to: destination.name }),
           amount: p.feeAmount,
           currency: p.feeCurrency,
           categoryId: null,
@@ -239,7 +240,7 @@ export const transferRepository = {
           id: generateUUID(),
           accountId: feeAccountId,
           type: "income",
-          title: `Transfer fee refund`,
+          title: i18n.t("transfers.fee_refund_title"),
           amount: existing.feeAmount,
           currency: existing.feeCurrency,
           categoryId: null,

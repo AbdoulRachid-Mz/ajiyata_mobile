@@ -1,5 +1,3 @@
-import { Transaction } from "@/types";
-
 export type TransactionType = "income" | "expense" | "transfer" | "all";
 
 export type SortField = "date" | "amount" | "type" | "title";

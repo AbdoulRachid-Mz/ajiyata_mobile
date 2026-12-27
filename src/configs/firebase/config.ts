@@ -3,7 +3,6 @@ import { initializeApp } from "firebase/app";
 // @ts-ignore : getReactNativePersistence est disponible au runtime pour React Native mais absent des types Web globaux de Firebase
 import { initializeAuth, getReactNativePersistence, getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { getMessaging } from "firebase/messaging";
 import { getDatabase } from "firebase/database";
 import ReactNativeAsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -49,9 +48,6 @@ export const auth =
 
 export const db = getFirestore(app);
 export const database = getDatabase(app);
-
-// Activation de Firebase Messaging UNIQUEMENT sur le Web pour éviter le crash sur Android/iOS
-export const messaging = Platform.OS === "web" ? getMessaging(app) : null;
 
 export const firestore = getFirestore(app);
 

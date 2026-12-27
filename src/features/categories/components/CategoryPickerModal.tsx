@@ -59,6 +59,8 @@ export function CategoryPickerModal({
           }}
         >
           <TouchableOpacity
+            accessibilityLabel={t("common.close")}
+            accessibilityRole="button"
             onPress={onClose}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
           >
@@ -87,6 +89,8 @@ export function CategoryPickerModal({
             const selected = item.id === selectedId;
             return (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: selected }}
                 activeOpacity={0.75}
                 onPress={() => {
                   onSelect(item);

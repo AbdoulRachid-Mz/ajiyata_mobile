@@ -1,10 +1,11 @@
+import Switch from "@/components/ui/switch";
 // src/components/settings/NotificationPolicyCard.tsx
 // Central notification policy editor (categories, quiet hours, frequency).
 // Persists through the single notification policy repository and asks the
 // scheduler to reconcile right after a change so behaviour matches the UI.
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Switch, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 
@@ -12,7 +13,7 @@ import Card from "@/components/ui/card";
 import ThemedText from "@/components/ui/text";
 import { TimePicker } from "@/components/ui/time-picker";
 import { useTheme } from "@/contexts/theme-context";
-import { useAppStore } from "@/stores/app-store";
+import { reconcileNotifications } from "@/contexts/notification-context";
 import {
   defaultNotificationPolicyState,
   updateCategoryPref,
@@ -24,9 +25,8 @@ import {
 } from "@/features/notifications/notification-policy";
 import {
   getNotificationPolicyState,
-  saveNotificationPolicyState,
+  updateNotificationPolicyState,
 } from "@/features/notifications/notification-policy.repository";
-import { notificationScheduler } from "@/services/notification-scheduler.service";
 
 interface PolicyRowProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -163,20 +163,11 @@ export function NotificationPolicyCard() {
   }, []);
 
   const persist = useCallback((next: NotificationFrequencyPolicy) => {
-    setState((current) => {
-      const nextState: NotificationPolicyState = { ...current, policy: next };
-      void saveNotificationPolicyState(nextState).then(() => {
-        const app = useAppStore.getState();
-        void notificationScheduler
-          .reconcileAll({
-            enabled: app.reminderEnabled,
-            time: app.reminderTime,
-            userId: app.currentUser?.id ?? null,
-          })
-          .catch(() => undefined);
-      });
-      return nextState;
-    });
+    setState((current) => ({ ...current, policy: next }));
+    // Merged into the stored state: alerts sent meanwhile must keep counting.
+    void updateNotificationPolicyState((stored) => ({ ...stored, policy: next })).then(
+      reconcileNotifications
+    );
   }, []);
 
   const toggleCategory = (category: NotificationCategory, value: boolean) => {
@@ -202,10 +193,9 @@ export function NotificationPolicyCard() {
     },
     {
       id: "goal_alerts",
-      label: t("notifications.goal_alerts_label", "Objectifs atteints"),
-      description: t("notifications.goal_alerts_desc", ""),
+      label: t("notifications.goal_alerts_label"),
+      description: t("notifications.goal_alerts_desc"),
     },
-    { id: "sync", label: t("notifications.sync_label"), description: t("notifications.sync_desc") },
     { id: "tips", label: t("notifications.tips_label"), description: t("notifications.tips_desc") },
   ];
 
@@ -226,13 +216,7 @@ export function NotificationPolicyCard() {
       {categories.map((category) => (
         <PolicySwitchRow
           key={category.id}
-          icon={
-            category.id === "sync"
-              ? "cloud-outline"
-              : category.id === "tips"
-                ? "bulb-outline"
-                : "notifications-outline"
-          }
+          icon={category.id === "tips" ? "bulb-outline" : "notifications-outline"}
           label={category.label}
           description={category.description || undefined}
           value={policy.categories[category.id]}

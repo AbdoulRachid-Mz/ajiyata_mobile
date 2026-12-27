@@ -44,3 +44,12 @@ test("native glass is only enabled when available and transparency is allowed", 
   const unavailable = resolveGlassSurface("dark", { nativeGlassAvailable: false });
   assert.equal(unavailable.useNativeGlass, false);
 });
+
+test("surfaces become see-through only when the content behind is blurred", () => {
+  assert.ok(resolveGlassSurface("light", { blurAvailable: true }).backgroundOpacity < 0.8);
+  assert.equal(
+    resolveGlassSurface("light", { blurAvailable: true, reduceTransparency: true })
+      .backgroundOpacity,
+    1
+  );
+});

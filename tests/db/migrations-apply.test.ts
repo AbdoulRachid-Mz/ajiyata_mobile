@@ -17,6 +17,7 @@ const MIGRATIONS = [
   "0008_account_transfers.sql",
   "0009_admin_restore_usage.sql",
   "0010_usage_sync_batches.sql",
+  "0011_outbox_owner.sql",
 ];
 
 function applyMigrations(db: DatabaseSync, list: string[]) {
@@ -42,6 +43,7 @@ function hasColumn(db: DatabaseSync, table: string, col: string) {
 test("migrations 0000-0010 apply cleanly on a fresh DB", () => {
   const tmp = path.join(os.tmpdir(), `ajiya-mig-${Date.now()}-${Math.random()}.db`);
   const db = new DatabaseSync(tmp);
+  db.exec("PRAGMA synchronous = OFF;"); // throwaway file
   db.exec("PRAGMA foreign_keys = ON;");
   try {
     applyMigrations(db, MIGRATIONS);
@@ -133,6 +135,7 @@ test("migrations 0000-0010 apply cleanly on a fresh DB", () => {
 test("migrations preserve pre-0005 data (categories backfill + goal kept)", () => {
   const tmp = path.join(os.tmpdir(), `ajiya-mig-data-${Date.now()}-${Math.random()}.db`);
   const db = new DatabaseSync(tmp);
+  db.exec("PRAGMA synchronous = OFF;"); // throwaway file
   db.exec("PRAGMA foreign_keys = ON;");
   const now = Date.now();
   const ins = (table: string, obj: Record<string, unknown>) => {
@@ -273,6 +276,7 @@ test("migrations preserve pre-0005 data (categories backfill + goal kept)", () =
 test("migration 0009 upgrades from 0008 preserving data and defaults", () => {
   const tmp = path.join(os.tmpdir(), `ajiya-mig-0009-${Date.now()}-${Math.random()}.db`);
   const db = new DatabaseSync(tmp);
+  db.exec("PRAGMA synchronous = OFF;"); // throwaway file
   db.exec("PRAGMA foreign_keys = ON;");
   const now = Math.floor(Date.now() / 1000);
   const ins = (table: string, obj: Record<string, unknown>) => {
@@ -333,7 +337,7 @@ test("migration 0009 upgrades from 0008 preserving data and defaults", () => {
 
     // Applying 0009 is additive and idempotent.
     applyMigrations(db, MIGRATIONS.slice(9));
-    applyMigrations(db, MIGRATIONS.slice(9));
+    applyMigrations(db, MIGRATIONS.slice(9, 11));
 
     assert.equal((db.prepare("select count(*) as c from users").get() as any).c, 1);
     assert.equal((db.prepare("select count(*) as c from accounts").get() as any).c, 1);

@@ -1,5 +1,8 @@
+import { Chip, ChipRow } from "@/components/ui/chip";
+import Switch from "@/components/ui/switch";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Switch, TouchableOpacity, View } from "react-native";
+import { formatDate as formatLocalizedDate } from "@/lib/formatters/date";
+import { ActivityIndicator, Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/ui/button";
@@ -88,37 +91,17 @@ function Chips<T extends string>({
   onChange: (value: T) => void;
   labelFor: (value: T) => string;
 }) {
-  const { theme } = useTheme();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-      {options.map((option) => {
-        const active = option === value;
-        return (
-          <TouchableOpacity
-            key={option}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            onPress={() => onChange(option)}
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              borderRadius: theme.borderRadius.full,
-              borderWidth: 1,
-              borderColor: active ? theme.colors.primary : theme.colors.border,
-              backgroundColor: active ? `${theme.colors.primary}18` : "transparent",
-            }}
-          >
-            <ThemedText
-              variant="xs"
-              weight={active ? "bold" : "medium"}
-              style={{ color: active ? theme.colors.primary : theme.colors.foreground }}
-            >
-              {labelFor(option)}
-            </ThemedText>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
+    <ChipRow>
+      {options.map((option) => (
+        <Chip
+          key={option}
+          label={labelFor(option)}
+          selected={option === value}
+          onPress={() => onChange(option)}
+        />
+      ))}
+    </ChipRow>
   );
 }
 
@@ -142,11 +125,7 @@ function ToggleRow({
       }}
     >
       <ThemedText style={{ flex: 1 }}>{label}</ThemedText>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-      />
+      <Switch value={value} onValueChange={onValueChange} />
     </View>
   );
 }
@@ -154,7 +133,7 @@ function ToggleRow({
 function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
   const date = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "—" : formatLocalizedDate(date, "dateTime");
 }
 
 function parseOptionalDate(value: string): Date | null {

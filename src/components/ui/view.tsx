@@ -1,6 +1,6 @@
 import { useTheme } from "@/contexts/theme-context";
 import React, { forwardRef } from "react";
-import { StyleProp, ViewStyle, View as RNView } from "react-native";
+import { StyleProp, ViewStyle, type ViewInstance } from "react-native";
 import Animated from "react-native-reanimated";
 
 interface ViewProps {
@@ -9,7 +9,7 @@ interface ViewProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const ThemedView = forwardRef<RNView, ViewProps>(
+const ThemedView = forwardRef<ViewInstance, ViewProps>(
   ({ children, background = "transparent", style }, ref) => {
     const { theme } = useTheme();
 

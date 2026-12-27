@@ -1,24 +1,20 @@
+import { observedMonths, roundUpSuggestion } from "@/lib/finance/observed-period";
 // Fichier: src/services/budget-intelligence.service.ts
 
 import { db } from "@/db";
-import { budgets, categories, transactions } from "@/db/schema";
-import { eq, and, gte, lte, desc, sql } from "drizzle-orm";
-import {
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
-  endOfMonth,
-  subWeeks,
-  subMonths,
-  startOfDay,
-  endOfDay,
-  isWithinInterval,
-} from "date-fns";
-import { notificationService } from "@/configs/notifications";
+import { formatCurrency } from "@/lib/formatters/currency";
+import { useAppStore } from "@/stores/app-store";
+import { budgets, categories } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { subMonths } from "date-fns";
 import { Category, Transaction } from "@/types";
 import { transactionRepository } from "@/features/transactions/repositories";
 import { resolveCategoryLabel } from "@/features/categories/category-scope";
 import i18n from "@/configs/i18n";
+
+/** Suggestions are computed on the account being viewed. */
+const money = (amount: number) =>
+  formatCurrency(Math.round(amount), useAppStore.getState().currentAccount?.currency);
 
 export interface BudgetSuggestion {
   categoryId: string;
@@ -65,10 +61,11 @@ export class BudgetIntelligenceService {
         return txDate >= threeMonthsAgo;
       });
 
-      if (recentTransactions.length === 0) {
-        console.log("📊 Aucune transaction de dépense récente trouvée");
-        return [];
-      }
+      const months = observedMonths(
+        recentTransactions.map((tx) => tx.date),
+        3
+      );
+      if (months === null) return [];
 
       // 3. Map des catégories
       const allCategories = await db
@@ -113,8 +110,8 @@ export class BudgetIntelligenceService {
       const suggestions: BudgetSuggestion[] = [];
 
       for (const [categoryId, data] of Object.entries(categorySpending)) {
-        // 💡 Optionnel : Accepter à partir d'1 transaction si besoin (ex: count < 1)
-        if (data.count < 1) continue;
+        // A single expense is not a habit.
+        if (data.count < 2) continue;
 
         const category = categoryMap.get(categoryId);
         if (!category) continue;
@@ -122,7 +119,7 @@ export class BudgetIntelligenceService {
         const hasExistingBudget = existingCategoryIds.has(categoryId);
 
         // Calculer les moyennes
-        const avgMonthly = data.total / 3;
+        const avgMonthly = data.total / months;
         const avgWeekly = avgMonthly / 4.33;
 
         // Confiance ajustable selon le nombre de transactions
@@ -132,10 +129,13 @@ export class BudgetIntelligenceService {
           suggestions.push({
             categoryId,
             categoryName: category.name,
-            suggestedLimit: Math.ceil(avgMonthly * 1.1),
+            suggestedLimit: roundUpSuggestion(avgMonthly * 1.1),
             period: "monthly",
             confidence,
-            reason: `Basé sur ${data.count} dépense(s) récente(s) (${Math.round(data.total)} FCFA)`,
+            reason: i18n.t("insights.budget_month_reason", {
+              total: data.count,
+              amount: money(data.total),
+            }),
             hasExistingBudget: false,
           });
         }
@@ -144,10 +144,13 @@ export class BudgetIntelligenceService {
           suggestions.push({
             categoryId,
             categoryName: category.name,
-            suggestedLimit: Math.ceil(avgWeekly * 1.1),
+            suggestedLimit: roundUpSuggestion(avgWeekly * 1.1),
             period: "weekly",
             confidence: confidence * 0.8,
-            reason: `${data.count} transactions sur 3 mois (${Math.round(avgWeekly)} FCFA/semaine)`,
+            reason: i18n.t("insights.budget_week_reason", {
+              total: data.count,
+              amount: money(avgWeekly),
+            }),
             hasExistingBudget: false,
           });
         }
@@ -161,61 +164,6 @@ export class BudgetIntelligenceService {
       console.error("Error in suggestBudgets:", error);
       return [];
     }
-  }
-
-  /**
-   * Détecter les anomalies (budgets dépassés, nouvelles catégories)
-   */
-  async detectAnomalies(accountId: string): Promise<void> {
-    try {
-      const now = new Date();
-      const monthStart = startOfMonth(now);
-
-      // 1. Vérifier les budgets actifs
-      const activeBudgets = await db
-        .select()
-        .from(budgets)
-        .where(and(eq(budgets.accountId, accountId), eq(budgets.status, "active")));
-
-      for (const budget of activeBudgets) {
-        const spent = await this.getCategorySpent(accountId, budget.categoryId, monthStart, now);
-
-        // Si dépassé de plus de 20%
-        if (spent > budget.limit * 1.2) {
-          const percentage = Math.round(((spent - budget.limit) / budget.limit) * 100);
-          await notificationService.sendNotification({
-            title: "⚠️ Budget dépassé !",
-            body: `Vous avez dépassé votre budget de ${percentage}% pour cette catégorie.`,
-            data: { type: "budget_alert", budgetId: budget.id },
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Error in detectAnomalies:", error);
-    }
-  }
-
-  // Helpers
-  private async getCategorySpent(
-    accountId: string,
-    categoryId: string,
-    start: Date,
-    end: Date
-  ): Promise<number> {
-    const txs = await db
-      .select()
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.accountId, accountId),
-          eq(transactions.categoryId, categoryId),
-          eq(transactions.type, "expense"),
-          gte(transactions.date, start),
-          lte(transactions.date, end)
-        )
-      );
-
-    return txs.reduce((sum, tx) => sum + Number(tx.amount), 0);
   }
 }
 

@@ -11,7 +11,7 @@ import {
   Text,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import * as ImageManipulator from "expo-image-manipulator";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 
@@ -94,9 +94,10 @@ export default function UploadImage({
           // COMPRESSION
           // =====================
           if (compress) {
-            const manipulated = await ImageManipulator.manipulateAsync(uri, [], {
+            const image = await ImageManipulator.manipulate(uri).renderAsync();
+            const manipulated = await image.saveAsync({
               compress: compressionQuality,
-              format: ImageManipulator.SaveFormat.JPEG,
+              format: SaveFormat.JPEG,
             });
 
             uri = manipulated.uri;
@@ -146,9 +147,10 @@ export default function UploadImage({
       let uri = asset.uri;
 
       if (compress) {
-        const manipulated = await ImageManipulator.manipulateAsync(uri, [], {
+        const image = await ImageManipulator.manipulate(uri).renderAsync();
+        const manipulated = await image.saveAsync({
           compress: compressionQuality,
-          format: ImageManipulator.SaveFormat.JPEG,
+          format: SaveFormat.JPEG,
         });
 
         uri = manipulated.uri;
@@ -239,7 +241,7 @@ export default function UploadImage({
         numColumns={3}
         columnWrapperStyle={{ gap: 10 }}
         contentContainerStyle={{ gap: 10 }}
-        ListFooterComponent={canAddMore ? AddButton : null}
+        ListFooterComponent={canAddMore ? AddButton : undefined}
       />
 
       {/* CAMERA BUTTON */}

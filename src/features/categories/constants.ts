@@ -1,8 +1,5 @@
 // src/features/categories/constants.ts
 
-import { Category } from "@/types";
-import i18n from "@/configs/i18n";
-
 // Type pour les catégories par défaut
 export interface DefaultCategory {
   name: string;

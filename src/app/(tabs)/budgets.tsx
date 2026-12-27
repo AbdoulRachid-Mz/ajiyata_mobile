@@ -1,6 +1,10 @@
+import { budgetPeriodRange, nextFreePeriod } from "@/features/budgets/budget-period";
+import { formatPeriod } from "@/lib/formatters/date";
+import Button from "@/components/ui/button";
 // src/app/(tabs)/budgets.tsx
 
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { formatCurrency } from "@/lib/formatters/currency";
 import {
   View,
   TouchableOpacity,
@@ -11,22 +15,6 @@ import {
   SectionList,
   RefreshControl,
 } from "react-native";
-import {
-  startOfDay,
-  endOfDay,
-  startOfWeek,
-  endOfWeek,
-  startOfMonth,
-  endOfMonth,
-  isWithinInterval,
-  isToday,
-  isYesterday,
-  format,
-  parseISO,
-  differenceInDays,
-  isAfter,
-} from "date-fns";
-import { fr } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -41,10 +29,9 @@ import { useUIStore } from "@/stores/ui-store";
 import { generateUUID, getCurrentTimestamp } from "@/utils/uuid";
 import { useBudgetsWithPeriod, useCreateBudget, useDeleteBudget } from "@/features/budgets/hooks";
 import { useCategories } from "@/features/categories/hooks";
-import { useTransactions } from "@/features/transactions/hooks";
 import { BudgetCard } from "@/components/finance/budget-card";
 import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
-import { BudgetWithRelations, Transaction } from "@/types";
+import { BudgetWithRelations } from "@/types";
 import Toast from "react-native-toast-message";
 import { Storage } from "@/lib/storage";
 import { budgetIntelligence, BudgetSuggestion } from "@/services/budget-intelligence.service";
@@ -60,14 +47,6 @@ import { resolveCategoryLabel } from "@/features/categories/category-scope";
 import { ScreenGuide } from "@/components/ui/screen-guide";
 
 // ---- Helpers ----
-
-function formatCurrency(amount: number, currency = "XOF") {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 type BudgetStatusFilter = "all" | "active" | "exceeded" | "completed";
 
@@ -90,7 +69,6 @@ export default function BudgetsScreen() {
   // Données
   const { data: budgets, isLoading, refetch } = useBudgetsWithPeriod(accountId);
   const { data: categories } = useCategories(accountId);
-  const { data: transactions } = useTransactions(accountId);
   const deleteBudget = useDeleteBudget(accountId);
   const createBudget = useCreateBudget();
 
@@ -164,28 +142,6 @@ export default function BudgetsScreen() {
       if (!currentAccount) return;
 
       const deviceId = (await Storage.getCurrentDeviceId()) || "unknown-device";
-      const now = new Date();
-      let startDate: Date;
-      let endDate: Date;
-
-      switch (suggestion.period) {
-        case "daily":
-          startDate = startOfDay(now);
-          endDate = endOfDay(now);
-          break;
-        case "weekly":
-          startDate = startOfWeek(now, { weekStartsOn: 1 });
-          endDate = endOfWeek(now, { weekStartsOn: 1 });
-          break;
-        case "monthly":
-          startDate = startOfMonth(now);
-          endDate = endOfMonth(now);
-          break;
-        default:
-          startDate = startOfMonth(now);
-          endDate = endOfMonth(now);
-      }
-
       try {
         await createBudget.mutateAsync({
           id: generateUUID(),
@@ -194,8 +150,7 @@ export default function BudgetsScreen() {
           limit: suggestion.suggestedLimit,
           spent: 0,
           period: suggestion.period,
-          startDate,
-          endDate,
+          ...budgetPeriodRange(suggestion.period),
           status: "active",
           createdAt: getCurrentTimestamp(),
           updatedAt: getCurrentTimestamp(),
@@ -261,6 +216,7 @@ export default function BudgetsScreen() {
           return;
         }
 
+        const range = nextFreePeriod(budgets ?? [], budget);
         const newBudget = {
           id: generateUUID(),
           accountId: accountId,
@@ -268,8 +224,7 @@ export default function BudgetsScreen() {
           limit: budget.limit,
           spent: 0,
           period: budget.period,
-          startDate: new Date(budget.startDate),
-          endDate: new Date(budget.endDate),
+          ...range,
           status: "active" as const,
           createdAt: getCurrentTimestamp(),
           updatedAt: getCurrentTimestamp(),
@@ -281,14 +236,19 @@ export default function BudgetsScreen() {
 
         await createBudget.mutateAsync(newBudget);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Toast.show({ type: "success", text1: t("budgets.duplicate_success") });
+        Toast.show({
+          type: "success",
+          text1: t("budgets.duplicate_success", {
+            period: formatPeriod(range.startDate, range.endDate),
+          }),
+        });
         refetch();
       } catch (e) {
         console.error("Duplication error:", e);
         Toast.show({ type: "error", text1: t("errors.duplicate_failed") });
       }
     },
-    [currentAccount, createBudget, refetch, t]
+    [budgets, currentAccount, createBudget, refetch, t]
   );
 
   // UI - Gestion du scroll
@@ -324,72 +284,18 @@ export default function BudgetsScreen() {
 
     const now = new Date();
 
-    const processed = budgets.map((budget) => {
-      const start =
-        typeof budget.startDate === "string"
-          ? parseISO(budget.startDate)
-          : new Date(budget.startDate);
+    // Current budgets first, then the next ones, then the past ones.
+    const rank = (b: { periodStart: Date; isExpired: boolean }) =>
+      b.isExpired ? 2 : b.periodStart > now ? 1 : 0;
 
-      const end =
-        typeof budget.endDate === "string" ? parseISO(budget.endDate) : new Date(budget.endDate);
-
-      const isExpired = isAfter(now, end);
-
-      let spent = 0;
-      const txList: Transaction[] =
-        transactions?.data || (Array.isArray(transactions) ? transactions : []);
-      if (txList && txList.length > 0) {
-        for (const tx of txList) {
-          if (tx.categoryId === budget.categoryId && tx.type === "expense") {
-            const txDate = typeof tx.date === "string" ? parseISO(tx.date) : new Date(tx.date);
-
-            if (isWithinInterval(txDate, { start, end })) {
-              spent += Number(tx.amount);
-            }
-          }
-        }
-      }
-
-      let status = budget.status;
-      if (isExpired) {
-        status = "completed";
-      } else if (spent > budget.limit) {
-        status = "exceeded";
-      } else {
-        status = "active";
-      }
-
-      const daysUntilEnd = differenceInDays(end, now);
-      const daysUntilStart = differenceInDays(start, now);
-      const totalDays = differenceInDays(end, start);
-
-      const priorityScore = status === "active" ? 0 : status === "exceeded" ? 1 : 2;
-
-      return {
-        ...budget,
-        spent,
-        status,
-        isExpired,
-        category: categoryMap[budget.categoryId],
-        periodStart: start,
-        periodEnd: end,
-        daysUntilEnd,
-        daysUntilStart,
-        totalDays,
-        progress: totalDays > 0 ? Math.max(0, daysUntilStart / totalDays) : 0,
-        priorityScore,
-      };
-    });
-
-    return processed.sort((a, b) => {
-      if (a.priorityScore !== b.priorityScore) {
-        return a.priorityScore - b.priorityScore;
-      }
-      const aStart = new Date(a.startDate).getTime();
-      const bStart = new Date(b.startDate).getTime();
-      return aStart - bStart;
-    });
-  }, [budgets, transactions, categoryMap]);
+    return budgets
+      .map((budget) => ({ ...budget, category: categoryMap[budget.categoryId] }))
+      .sort((a, b) => {
+        if (rank(a) !== rank(b)) return rank(a) - rank(b);
+        const byDate = a.periodStart.getTime() - b.periodStart.getTime();
+        return rank(a) === 2 ? -byDate : byDate;
+      });
+  }, [budgets, categoryMap]);
 
   // Filtrage et recherche
   const filteredBudgets = useMemo(() => {
@@ -412,43 +318,14 @@ export default function BudgetsScreen() {
 
   // Groupement par date
   const groupedBudgets = useMemo(() => {
-    const groups: { [key: string]: any[] } = {};
-
-    filteredBudgets.forEach((budget) => {
-      const dateObj =
-        typeof budget.startDate === "string"
-          ? parseISO(budget.startDate)
-          : new Date(budget.startDate);
-
-      let dateKey = "";
-      if (isToday(dateObj)) {
-        dateKey = t("periods.today");
-      } else if (isYesterday(dateObj)) {
-        dateKey = t("periods.yesterday");
-      } else {
-        dateKey = format(dateObj, "EEEE d MMMM yyyy", { locale: fr });
-      }
-
-      if (!groups[dateKey]) {
-        groups[dateKey] = [];
-      }
-      groups[dateKey].push(budget);
-    });
-
-    const sortedKeys = Object.keys(groups).sort((a, b) => {
-      if (a === t("periods.today")) return -1;
-      if (b === t("periods.today")) return 1;
-      if (a === t("periods.yesterday")) return -1;
-      if (b === t("periods.yesterday")) return 1;
-      return a.localeCompare(b);
-    });
-
-    return sortedKeys.map((key) => ({
-      title: key,
-      data: groups[key],
-      count: groups[key].length,
-    }));
-  }, [filteredBudgets, t]);
+    // Insertion order: the list is already sorted by period.
+    const groups = new Map<string, typeof filteredBudgets>();
+    for (const budget of filteredBudgets) {
+      const title = formatPeriod(budget.periodStart, budget.periodEnd);
+      groups.set(title, [...(groups.get(title) ?? []), budget]);
+    }
+    return Array.from(groups, ([title, data]) => ({ title, data, count: data.length }));
+  }, [filteredBudgets]);
 
   // Statistiques
   const stats = useMemo(() => {
@@ -510,6 +387,8 @@ export default function BudgetsScreen() {
           </ThemedText>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TouchableOpacity
+              accessibilityLabel={t("common.search")}
+              accessibilityRole="button"
               onPress={() => setShowSearch(!showSearch)}
               style={{
                 width: 40,
@@ -527,6 +406,8 @@ export default function BudgetsScreen() {
               />
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityLabel={t("budgets.create")}
+              accessibilityRole="button"
               onPress={() => router.push("/budget-create")}
               style={{
                 width: 40,
@@ -578,7 +459,11 @@ export default function BudgetsScreen() {
                 autoFocus={true}
               />
               {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <TouchableOpacity
+                  accessibilityLabel={t("common.clear")}
+                  accessibilityRole="button"
+                  onPress={() => setSearchQuery("")}
+                >
                   <Ionicons name="close-circle" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               )}
@@ -601,6 +486,8 @@ export default function BudgetsScreen() {
         >
           {statusTabs.map((tab) => (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ selected: statusFilter === tab.value }}
               key={tab.value}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -630,12 +517,19 @@ export default function BudgetsScreen() {
               <Ionicons
                 name={tab.icon as any}
                 size={16}
-                color={statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground}
+                color={
+                  statusFilter === tab.value
+                    ? theme.colors.primaryForeground
+                    : theme.colors.mutedForeground
+                }
               />
               <ThemedText
                 variant="sm"
                 style={{
-                  color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
+                  color:
+                    statusFilter === tab.value
+                      ? theme.colors.primaryForeground
+                      : theme.colors.mutedForeground,
                   fontWeight: statusFilter === tab.value ? "600" : "400",
                 }}
               >
@@ -656,7 +550,10 @@ export default function BudgetsScreen() {
                   <ThemedText
                     variant="xs"
                     style={{
-                      color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
+                      color:
+                        statusFilter === tab.value
+                          ? theme.colors.primaryForeground
+                          : theme.colors.mutedForeground,
                     }}
                   >
                     {tab.count}
@@ -695,6 +592,7 @@ export default function BudgetsScreen() {
                   💡 {t("budgets.suggestions")}
                 </ThemedText>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={dismissSuggestions}
                   accessibilityLabel={t("suggestions.dismiss")}
                 >
@@ -733,6 +631,7 @@ export default function BudgetsScreen() {
                     </ThemedText>
                   </View>
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => handleCreateFromSuggestion(suggestion)}
                     style={{
                       paddingHorizontal: 12,
@@ -741,7 +640,10 @@ export default function BudgetsScreen() {
                       borderRadius: theme.borderRadius.sm,
                     }}
                   >
-                    <ThemedText variant="xs" style={{ color: "#fff", fontWeight: "600" }}>
+                    <ThemedText
+                      variant="xs"
+                      style={{ color: theme.colors.primaryForeground, fontWeight: "600" }}
+                    >
                       {t("common.create")}
                     </ThemedText>
                   </TouchableOpacity>
@@ -750,6 +652,7 @@ export default function BudgetsScreen() {
 
               {suggestions.length > 3 && (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={dismissSuggestions}
                   style={{ marginTop: theme.spacing.sm }}
                 >
@@ -799,49 +702,10 @@ export default function BudgetsScreen() {
                 : t("budgets.create_first_description")}
             </ThemedText>
             {!searchQuery && (
-              <ThemedView
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                }}
-              >
-                <TouchableOpacity
-                  onPress={() => router.push("/budget-create")}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 8,
-                    paddingHorizontal: 20,
-                    paddingVertical: 8,
-                    backgroundColor: theme.colors.primary,
-                    borderRadius: theme.borderRadius.lg,
-                  }}
-                >
-                  <Ionicons name="add" size={20} color="#fff" />
-                  <ThemedText weight="semibold" style={{ color: "#fff" }}>
-                    {t("budgets.create")}
-                  </ThemedText>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => onRefresh()}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 8,
-                    paddingHorizontal: 20,
-                    paddingVertical: 8,
-                    backgroundColor: theme.colors.primary,
-                    borderRadius: theme.borderRadius.lg,
-                  }}
-                >
-                  <Ionicons name="refresh" size={20} color="#fff" />
-                  <ThemedText weight="semibold" style={{ color: "#fff" }}>
-                    {t("common.refresh")}
-                  </ThemedText>
-                </TouchableOpacity>
-              </ThemedView>
+              <Button style={{ alignSelf: "center" }} onPress={() => router.push("/budget-create")}>
+                <Ionicons name="add" size={20} color={theme.colors.primaryForeground} />
+                {t("budgets.create")}
+              </Button>
             )}
           </View>
         ) : (

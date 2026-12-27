@@ -74,11 +74,7 @@ function buildLabels(): ExportLabels {
 
 async function writeFile(filename: string, data: string | Uint8Array): Promise<string> {
   const file = new File(Paths.cache, filename);
-  if (typeof data === "string") {
-    await file.write(data);
-  } else {
-    await (file as any).write(data);
-  }
+  await file.write(data);
   return file.uri;
 }
 
@@ -89,11 +85,7 @@ async function saveToPickedDirectory(
 ): Promise<string> {
   const dir = await Directory.pickDirectoryAsync();
   const target = dir.createFile(filename, mimeType);
-  if (typeof data === "string") {
-    await target.write(data);
-  } else {
-    await (target as any).write(data);
-  }
+  await target.write(data);
   return target.uri;
 }
 
@@ -143,7 +135,9 @@ export async function runExport(options: RunExportOptions): Promise<RunExportRes
       needsCategories
         ? categoryRepository.getAllForAccount(options.accountId, account.userId)
         : Promise.resolve([]),
-      account.userId ? userRepository.findById(account.userId).catch(() => null) : Promise.resolve(null),
+      account.userId
+        ? userRepository.findById(account.userId).catch(() => null)
+        : Promise.resolve(null),
       loadBrandLogoDataUri(),
     ]);
 

@@ -3,7 +3,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import * as Localization from "expo-localization";
-import { I18nManager } from "react-native";
+import { I18nManager, Platform } from "react-native";
 
 // Importer les traductions
 import fr from "../locales/fr/translation.json";
@@ -105,6 +105,10 @@ export function applyAppLanguage(lang: SupportedLanguage): void {
   const rtl = isRTL(lang);
   I18nManager.allowRTL(rtl);
   I18nManager.forceRTL(rtl);
+  if (Platform.OS === "web" && typeof document !== "undefined") {
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+    document.documentElement.lang = lang;
+  }
 }
 
 export default i18n;

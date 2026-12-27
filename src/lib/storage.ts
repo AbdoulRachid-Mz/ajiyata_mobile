@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { generateUUID } from "@/utils/uuid";
 import { InferModel } from "drizzle-orm";
-import * as Device from "expo-device";
+import { Platform } from "react-native";
 import * as Application from "expo-application";
 import {
   users,
@@ -98,15 +98,13 @@ export const Storage = {
 
       if (!deviceId) {
         // Générer un nouvel ID
-        if (Device.osName === "Android") {
-          const androidId = await Application.getAndroidId();
-          deviceId = androidId || "unknown-device";
-        } else if (Device.osName === "iOS") {
-          const iosId = await Application.getIosIdForVendorAsync();
-          deviceId = iosId || "unknown-device";
-        } else {
-          deviceId = "unknown-device";
+        if (Platform.OS === "android") {
+          deviceId = Application.getAndroidId();
+        } else if (Platform.OS === "ios") {
+          deviceId = await Application.getIosIdForVendorAsync();
         }
+        // Never shared between devices: sync tells them apart by this id.
+        deviceId ||= generateUUID();
 
         // Stocker l'ID
         await this.setItem(STORAGE_KEYS.DEVICE_ID, deviceId);

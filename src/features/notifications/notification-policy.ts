@@ -60,7 +60,7 @@ export const DEFAULT_NOTIFICATION_POLICY: NotificationFrequencyPolicy = {
     budget_alerts: true,
     goal_alerts: true,
     sync: false,
-    tips: false,
+    tips: true,
   },
   quietHours: {
     enabled: true,
@@ -241,6 +241,65 @@ export function evaluateImmediatePolicy(
     return { allowed: false, reason: "weekly_cap" };
   }
   return { allowed: true, reason: "allowed" };
+}
+
+/** An alert postponed longer than this would describe an outdated situation. */
+export const MAX_ALERT_DELAY_MS = 24 * 60 * 60 * 1000;
+/** Local hour at which alerts resume the day after a cap was reached. */
+const NEXT_DAY_HOUR = 9;
+
+function endOfQuietHours(from: Date, quiet: QuietHoursConfig): Date {
+  const end = minutesOfDay(quiet.end);
+  const result = startOfLocalDay(from);
+  result.setHours(Math.floor(end / 60), end % 60);
+  if (result.getTime() <= from.getTime()) result.setDate(result.getDate() + 1);
+  return result;
+}
+
+/**
+ * Earliest moment an alert may be delivered, or null when its category is off
+ * or the wait would exceed MAX_ALERT_DELAY_MS.
+ *
+ * Alerts are computed while the app is open, i.e. always inside the "recent
+ * activity" window: refusing them there would mean never sending any, so they
+ * are postponed to the end of the blocking window instead.
+ */
+export function resolveImmediateSendTime(
+  state: NotificationPolicyState,
+  input: ImmediatePolicyInput
+): Date | null {
+  const now = input.now ?? new Date();
+  const { policy } = state;
+  let at = now;
+  if (typeof input.lastAppActiveAt === "number") {
+    const quietUntil = input.lastAppActiveAt + policy.recentActivityMinutes * 60_000;
+    if (quietUntil > at.getTime()) at = new Date(quietUntil);
+  }
+
+  for (let step = 0; step < 10; step++) {
+    if (at.getTime() - now.getTime() > MAX_ALERT_DELAY_MS) return null;
+    const { reason } = evaluateImmediatePolicy(state, { category: input.category, now: at });
+    switch (reason) {
+      case "allowed":
+        return at;
+      case "quiet_hours":
+        at = endOfQuietHours(at, policy.quietHours);
+        break;
+      case "min_interval":
+        at = new Date(
+          state.recentSends[state.recentSends.length - 1] + policy.minIntervalMinutes * 60_000
+        );
+        break;
+      case "daily_cap":
+        at = startOfLocalDay(at);
+        at.setDate(at.getDate() + 1);
+        at.setHours(NEXT_DAY_HOUR);
+        break;
+      default:
+        return null;
+    }
+  }
+  return null;
 }
 
 export function recordImmediateSend(

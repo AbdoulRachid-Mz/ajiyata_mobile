@@ -1,57 +1,56 @@
 import Card from "@/components/ui/card";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { IconButton } from "@/components/ui/icon-button";
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
 import TextInput from "@/components/ui/text-input";
-import ThemedView from "@/components/ui/view";
 import { useTheme } from "@/contexts/theme-context";
-import { backIconName } from "@/lib/rtl";
 import { exchangeRateService } from "@/services/exchange-rate.service";
 import { useAppStore } from "@/stores/app-store";
 import { Ionicons } from "@expo/vector-icons";
-import { formatDistanceToNow } from "date-fns";
-import { fr } from "date-fns/locale";
-import { useRouter } from "expo-router";
+import { formatDate, formatRelativeToNow } from "@/lib/formatters/date";
+import { intlLocale } from "@/lib/formatters/locale";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScreenGuide } from "@/components/ui/screen-guide";
 import { ActivityIndicator, FlatList, Modal, TouchableOpacity, View } from "react-native";
 
-const CURRENCY_NAMES: Record<string, { name: string; flag: string }> = {
-  XOF: { name: "Franc CFA (BCEAO)", flag: "CFA" },
-  XAF: { name: "Franc CFA (BEAC)", flag: "CFA" },
-  USD: { name: "Dollar US", flag: "🇺🇸" },
-  EUR: { name: "Euro", flag: "🇪🇺" },
-  GBP: { name: "Livre Sterling", flag: "🇬🇧" },
-  NGN: { name: "Naira", flag: "🇳🇬" },
-  GHS: { name: "Cedi", flag: "🇬🇭" },
-  MAD: { name: "Dirham marocain", flag: "🇲🇦" },
-  DZD: { name: "Dinar algérien", flag: "🇩🇿" },
-  TND: { name: "Dinar tunisien", flag: "🇹🇳" },
-  KES: { name: "Shilling kényan", flag: "🇰🇪" },
-  ZAR: { name: "Rand sud-africain", flag: "🇿🇦" },
-  EGP: { name: "Livre égyptienne", flag: "🇪🇬" },
-  ETB: { name: "Birr éthiopien", flag: "🇪🇹" },
-  RWF: { name: "Franc rwandais", flag: "🇷🇼" },
-  UGX: { name: "Shilling ougandais", flag: "🇺🇬" },
-  TZS: { name: "Shilling tanzanien", flag: "🇹🇿" },
-  MXN: { name: "Peso mexicain", flag: "🇲🇽" },
-  BRL: { name: "Réal brésilien", flag: "🇧🇷" },
-  INR: { name: "Roupie indienne", flag: "🇮🇳" },
-  CNY: { name: "Yuan chinois", flag: "🇨🇳" },
-  JPY: { name: "Yen japonais", flag: "🇯🇵" },
-  AED: { name: "Dirham des EAU", flag: "🇦🇪" },
-  SAR: { name: "Riyal saoudien", flag: "🇸🇦" },
-  CAD: { name: "Dollar canadien", flag: "🇨🇦" },
-  AUD: { name: "Dollar australien", flag: "🇦🇺" },
-  CHF: { name: "Franc suisse", flag: "🇨🇭" },
+const CURRENCY_FLAGS: Record<string, string> = {
+  XOF: "CFA",
+  XAF: "CFA",
+  USD: "🇺🇸",
+  EUR: "🇪🇺",
+  GBP: "🇬🇧",
+  NGN: "🇳🇬",
+  GHS: "🇬🇭",
+  MAD: "🇲🇦",
+  DZD: "🇩🇿",
+  TND: "🇹🇳",
+  KES: "🇰🇪",
+  ZAR: "🇿🇦",
+  EGP: "🇪🇬",
+  ETB: "🇪🇹",
+  RWF: "🇷🇼",
+  UGX: "🇺🇬",
+  TZS: "🇹🇿",
+  MXN: "🇲🇽",
+  BRL: "🇧🇷",
+  INR: "🇮🇳",
+  CNY: "🇨🇳",
+  JPY: "🇯🇵",
+  AED: "🇦🇪",
+  SAR: "🇸🇦",
+  CAD: "🇨🇦",
+  AUD: "🇦🇺",
+  CHF: "🇨🇭",
 };
 
 const POPULAR_CURRENCIES = ["USD", "EUR", "GBP", "XOF", "XAF", "MAD", "NGN", "DZD"];
 
 export default function CurrencyConverter() {
   const { t } = useTranslation();
+  const currencyName = (code: string) => t(`currencies.${code}`, code);
   const { theme } = useTheme();
-  const router = useRouter();
   const { currentAccount } = useAppStore();
 
   const defaultCurrency = currentAccount?.currency || "XOF";
@@ -113,9 +112,9 @@ export default function CurrencyConverter() {
   };
 
   const filteredCurrencies = useMemo(() => {
-    const list = availableCurrencies.length > 0 ? availableCurrencies : Object.keys(CURRENCY_NAMES);
+    const list = availableCurrencies.length > 0 ? availableCurrencies : Object.keys(CURRENCY_FLAGS);
     return list.filter((c) => {
-      const name = CURRENCY_NAMES[c]?.name || c;
+      const name = currencyName(c);
       return (
         c.toLowerCase().includes(searchQuery.toLowerCase()) ||
         name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -133,7 +132,7 @@ export default function CurrencyConverter() {
       sourceCurrency
     );
     if (result == null) return "—";
-    return result.toLocaleString("fr-FR", {
+    return result.toLocaleString(intlLocale(), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -186,46 +185,21 @@ export default function CurrencyConverter() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <ScreenGuide screenId="currency_converter" />
-      {/* Header */}
-      <ThemedView
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          padding: theme.spacing.lg,
-          justifyContent: "space-between",
-        }}
-      >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: theme.colors.card,
-            justifyContent: "center",
-            alignItems: "center",
-            borderWidth: 1,
-            borderColor: theme.colors.border,
-          }}
-        >
-          <Ionicons name={backIconName()} size={24} color={theme.colors.foreground} />
-        </TouchableOpacity>
-        <ThemedText variant="lg" weight="bold">
-          {t("currency_converter.title")}
-        </ThemedText>
-        <TouchableOpacity
-          onPress={() => fetchRates(sourceCurrency)}
-          disabled={isLoading}
-          style={{ width: 40, height: 40, justifyContent: "center", alignItems: "center" }}
-        >
-          {isLoading ? (
-            <ActivityIndicator size="small" color={theme.colors.primary} />
+      <ScreenHeader
+        title={t("currency_converter.title")}
+        rightAction={
+          isLoading ? (
+            <ActivityIndicator size="small" color={theme.colors.primary} style={{ width: 44 }} />
           ) : (
-            <Ionicons name="refresh" size={24} color={theme.colors.primary} />
-          )}
-        </TouchableOpacity>
-      </ThemedView>
-
+            <IconButton
+              icon="refresh"
+              label={t("common.refresh")}
+              onPress={() => fetchRates(sourceCurrency)}
+              color={theme.colors.primary}
+            />
+          )
+        }
+      />
       <View style={{ flex: 1, paddingHorizontal: theme.spacing.lg }}>
         {/* Status bar */}
         <View
@@ -259,8 +233,7 @@ export default function CurrencyConverter() {
           )}
           {lastUpdated && (
             <ThemedText style={{ fontSize: 12, color: theme.colors.mutedForeground }}>
-              {t("currency_converter.updated")}{" "}
-              {formatDistanceToNow(lastUpdated, { addSuffix: true, locale: fr })}
+              {t("currency_converter.updated")} {formatRelativeToNow(lastUpdated)}
             </ThemedText>
           )}
         </View>
@@ -304,7 +277,11 @@ export default function CurrencyConverter() {
                 backgroundColor: theme.colors.primary,
               }}
             >
-              <ThemedText variant="sm" weight="bold" style={{ color: "#fff" }}>
+              <ThemedText
+                variant="sm"
+                weight="bold"
+                style={{ color: theme.colors.primaryForeground }}
+              >
                 {t("currency_converter.retry")}
               </ThemedText>
             </TouchableOpacity>
@@ -325,7 +302,7 @@ export default function CurrencyConverter() {
             <Ionicons name="time-outline" size={16} color={theme.financialColors.budget} />
             <ThemedText variant="sm">
               {t("currency_converter.rates_stale_warning", {
-                date: lastUpdated.toLocaleDateString(),
+                date: formatDate(lastUpdated),
               })}
             </ThemedText>
           </View>
@@ -335,7 +312,7 @@ export default function CurrencyConverter() {
             color="mutedForeground"
             style={{ marginBottom: theme.spacing.md }}
           >
-            {t("currency_converter.rates_updated", { date: lastUpdated.toLocaleString() })}
+            {t("currency_converter.rates_updated", { date: formatDate(lastUpdated, "dateTime") })}
           </ThemedText>
         ) : null}
 
@@ -351,6 +328,7 @@ export default function CurrencyConverter() {
             }}
           >
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => openPicker("source")}
               style={{
                 flexDirection: "row",
@@ -362,7 +340,7 @@ export default function CurrencyConverter() {
               }}
             >
               <ThemedText style={{ fontSize: 18, marginRight: 8 }}>
-                {CURRENCY_NAMES[sourceCurrency]?.flag || "🌍"}
+                {CURRENCY_FLAGS[sourceCurrency] || "🌍"}
               </ThemedText>
               <ThemedText weight="bold" style={{ fontSize: 18, marginRight: 4 }}>
                 {sourceCurrency}
@@ -398,6 +376,8 @@ export default function CurrencyConverter() {
             }}
           >
             <TouchableOpacity
+              accessibilityLabel={t("currency_converter.swap")}
+              accessibilityRole="button"
               onPress={handleSwap}
               style={{
                 position: "absolute",
@@ -411,7 +391,7 @@ export default function CurrencyConverter() {
                 borderColor: theme.colors.card,
               }}
             >
-              <Ionicons name="swap-vertical" size={20} color="#fff" />
+              <Ionicons name="swap-vertical" size={20} color={theme.colors.primaryForeground} />
             </TouchableOpacity>
           </View>
 
@@ -425,6 +405,7 @@ export default function CurrencyConverter() {
             }}
           >
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => openPicker("target")}
               style={{
                 flexDirection: "row",
@@ -436,7 +417,7 @@ export default function CurrencyConverter() {
               }}
             >
               <ThemedText style={{ fontSize: 18, marginRight: 8 }}>
-                {CURRENCY_NAMES[targetCurrency]?.flag || "🌍"}
+                {CURRENCY_FLAGS[targetCurrency] || "🌍"}
               </ThemedText>
               <ThemedText weight="bold" style={{ fontSize: 18, marginRight: 4 }}>
                 {targetCurrency}
@@ -473,6 +454,8 @@ export default function CurrencyConverter() {
             keyExtractor={(item) => item}
             renderItem={({ item }) => (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: item === targetCurrency }}
                 onPress={() => setTargetCurrency(item)}
                 style={{
                   paddingHorizontal: 16,
@@ -487,7 +470,10 @@ export default function CurrencyConverter() {
               >
                 <ThemedText
                   style={{
-                    color: item === targetCurrency ? "#fff" : theme.colors.foreground,
+                    color:
+                      item === targetCurrency
+                        ? theme.colors.primaryForeground
+                        : theme.colors.foreground,
                     fontWeight: item === targetCurrency ? "bold" : "normal",
                   }}
                 >
@@ -500,14 +486,22 @@ export default function CurrencyConverter() {
 
         {/* Keyboard (compact: fixed row heights so the pad never overflows) */}
         <View style={{ flex: 1, justifyContent: "flex-end", paddingBottom: theme.spacing.sm }}>
-          <View style={{ flexDirection: "row" }}>{["7", "8", "9"].map(renderKey)}</View>
-          <View style={{ flexDirection: "row" }}>{["4", "5", "6"].map(renderKey)}</View>
-          <View style={{ flexDirection: "row" }}>{["1", "2", "3"].map(renderKey)}</View>
-          <View style={{ flexDirection: "row" }}>{["C", "0", "."].map(renderKey)}</View>
+          <View style={{ flexDirection: "row", direction: "ltr" }}>
+            {["7", "8", "9"].map(renderKey)}
+          </View>
+          <View style={{ flexDirection: "row", direction: "ltr" }}>
+            {["4", "5", "6"].map(renderKey)}
+          </View>
+          <View style={{ flexDirection: "row", direction: "ltr" }}>
+            {["1", "2", "3"].map(renderKey)}
+          </View>
+          <View style={{ flexDirection: "row", direction: "ltr" }}>
+            {["C", "0", "."].map(renderKey)}
+          </View>
           <View style={{ flexDirection: "row", marginTop: 2 }}>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="DEL"
+              accessibilityLabel={t("common.backspace")}
               style={{
                 flex: 1,
                 height: 44,
@@ -546,7 +540,11 @@ export default function CurrencyConverter() {
             <ThemedText variant="lg" weight="bold">
               {t("currency_converter.choose_currency")}
             </ThemedText>
-            <TouchableOpacity onPress={() => setIsPickerVisible(false)}>
+            <TouchableOpacity
+              accessibilityLabel={t("common.clear")}
+              accessibilityRole="button"
+              onPress={() => setIsPickerVisible(false)}
+            >
               <Ionicons name="close-circle" size={28} color={theme.colors.mutedForeground} />
             </TouchableOpacity>
           </View>
@@ -570,6 +568,7 @@ export default function CurrencyConverter() {
             keyExtractor={(item) => item}
             renderItem={({ item }) => (
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={() => {
                   selectCurrency(item);
                   setSearchQuery("");
@@ -586,14 +585,14 @@ export default function CurrencyConverter() {
                 <ThemedText
                   style={{ fontSize: 20, marginRight: 12, width: 24, textAlign: "center" }}
                 >
-                  {CURRENCY_NAMES[item]?.flag || "🌍"}
+                  {CURRENCY_FLAGS[item] || "🌍"}
                 </ThemedText>
                 <View style={{ flex: 1 }}>
                   <ThemedText weight="bold" style={{ fontSize: 14 }}>
                     {item}
                   </ThemedText>
                   <ThemedText style={{ color: theme.colors.mutedForeground, fontSize: 12 }}>
-                    {CURRENCY_NAMES[item]?.name || item}
+                    {currencyName(item)}
                   </ThemedText>
                 </View>
                 {(item === sourceCurrency || item === targetCurrency) && (

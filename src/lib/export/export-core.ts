@@ -104,7 +104,7 @@ export const DEFAULT_EXPORT_APP_INFO: Required<ExportAppInfo> = {
   version: "2.0.0",
   ownerName: "Abdoul Rachid Mz",
   ownerEmail: "rashwrightmz@gmail.com",
-  ownerPhone: '+227 96 02 15 53',
+  ownerPhone: "+227 96 02 15 53",
   logo: "@/assets/images/primary.png",
 };
 

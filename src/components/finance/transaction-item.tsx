@@ -1,10 +1,19 @@
+import { useCategories } from "@/features/categories/hooks";
+import { resolveCategoryLabel } from "@/features/categories/category-scope";
 import React, { useRef } from "react";
-import { View, StyleSheet, Animated, TouchableOpacity, ViewStyle } from "react-native";
+import { formatDate } from "@/lib/formatters/date";
+import { View, StyleSheet, TouchableOpacity, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { GestureHandlerRootView, Swipeable } from "react-native-gesture-handler";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import Swipeable, {
+  SwipeDirection,
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
+import type { SharedValue } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import ThemedText from "@/components/ui/text";
+import { SwipeActionsContainer } from "@/components/finance/swipe-actions-container";
 import { useTheme } from "@/contexts/theme-context";
 import { Transaction } from "@/types";
 import { formatAmountWithSign } from "@/lib/formatters/currency";
@@ -38,7 +47,8 @@ export const TransactionItem = ({
 }: TransactionItemProps) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const swipeableRef = useRef<Swipeable>(null);
+  const { data: categories } = useCategories(transaction.accountId);
+  const swipeableRef = useRef<SwipeableMethods>(null);
   const lastTap = useRef<number>(0);
 
   const isIncome = transaction.type === "income";
@@ -48,6 +58,10 @@ export const TransactionItem = ({
     transaction.type,
     transaction.currency
   );
+  // The title defaults to the category name: do not repeat it.
+  const category = categories?.find((c) => c.id === transaction.categoryId);
+  const categoryName = category ? resolveCategoryLabel(category, t) : null;
+  const categoryLabel = categoryName === transaction.title ? null : categoryName;
   const typeLabel = isIncome
     ? t("finance.income")
     : isExpense
@@ -56,12 +70,13 @@ export const TransactionItem = ({
   const accessibilityLabel = [
     transaction.title,
     `${typeLabel} ${formattedAmount}`,
-    new Date(transaction.date).toLocaleDateString(),
+    categoryLabel,
+    formatDate(transaction.date, "long"),
     transaction.metadata?.client
-      ? `${t("transaction_item.client", "Client")}: ${transaction.metadata.client}`
+      ? `${t("transaction_item.client")}: ${transaction.metadata.client}`
       : null,
     transaction.metadata?.paidBy
-      ? `${t("transaction_item.paid_by", "Payé par")}: ${transaction.metadata.paidBy}`
+      ? `${t("transaction_item.paid_by")}: ${transaction.metadata.paidBy}`
       : null,
   ]
     .filter(Boolean)
@@ -102,15 +117,17 @@ export const TransactionItem = ({
   };
 
   // Render des actions de swipe
-  const renderLeftActions = (progress: Animated.AnimatedInterpolation<number>) => {
-    const translateX = progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [-100, 0],
-    });
-
+  const renderLeftActions = (progress: SharedValue<number>) => {
     return (
-      <Animated.View
-        style={[styles.swipeAction, styles.swipeRightAction, { transform: [{ translateX }] }]}
+      <SwipeActionsContainer
+        progress={progress}
+        translateFrom={-100}
+        translateTo={0}
+        style={[
+          styles.swipeAction,
+          styles.swipeRightAction,
+          { backgroundColor: theme.financialColors.income },
+        ]}
       >
         <TouchableOpacity
           accessibilityRole="button"
@@ -123,61 +140,78 @@ export const TransactionItem = ({
             swipeableRef.current?.close();
           }}
         >
-          <Ionicons name="checkmark-circle" size={28} color="#fff" accessible={false} />
+          <Ionicons
+            name="checkmark-circle"
+            size={28}
+            color={theme.colors.primaryForeground}
+            accessible={false}
+          />
           <ThemedText style={styles.swipeActionText} color="primaryForeground">
             {t("transaction_item.validate")}
           </ThemedText>
         </TouchableOpacity>
-      </Animated.View>
+      </SwipeActionsContainer>
     );
   };
 
-  const renderRightActions = (progress: Animated.AnimatedInterpolation<number>) => {
-    const translateX = progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [100, 0],
-    });
-
+  const renderRightActions = (progress: SharedValue<number>) => {
     return (
-      <Animated.View
-        style={[styles.swipeAction, styles.swipeLeftActions, { transform: [{ translateX }] }]}
+      <SwipeActionsContainer
+        progress={progress}
+        translateFrom={100}
+        translateTo={0}
+        style={[styles.swipeAction, styles.swipeLeftActions]}
       >
         {/* Action Modifier */}
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={t("common.edit")}
-          style={[styles.swipeActionButton, styles.editAction]}
-          onPress={() => {
-            if (onEdit) {
-              onEdit(transaction);
-            }
-            swipeableRef.current?.close();
-          }}
-        >
-          <Ionicons name="create-outline" size={24} color="#fff" accessible={false} />
-          <ThemedText style={styles.swipeActionText} color="primaryForeground">
-            {t("common.edit")}
-          </ThemedText>
-        </TouchableOpacity>
+        {onEdit ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("common.edit")}
+            style={[styles.swipeActionButton, { backgroundColor: theme.financialColors.saving }]}
+            onPress={() => {
+              if (onEdit) {
+                onEdit(transaction);
+              }
+              swipeableRef.current?.close();
+            }}
+          >
+            <Ionicons
+              name="create-outline"
+              size={24}
+              color={theme.colors.primaryForeground}
+              accessible={false}
+            />
+            <ThemedText style={styles.swipeActionText} color="primaryForeground">
+              {t("common.edit")}
+            </ThemedText>
+          </TouchableOpacity>
+        ) : null}
 
         {/* Action Supprimer */}
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={t("common.delete")}
-          style={[styles.swipeActionButton, styles.deleteAction]}
-          onPress={() => {
-            if (onDelete) {
-              onDelete(transaction);
-            }
-            swipeableRef.current?.close();
-          }}
-        >
-          <Ionicons name="trash-outline" size={24} color="#fff" accessible={false} />
-          <ThemedText style={styles.swipeActionText} color="primaryForeground">
-            {t("common.delete")}
-          </ThemedText>
-        </TouchableOpacity>
-      </Animated.View>
+        {onDelete ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t("common.delete")}
+            style={[styles.swipeActionButton, { backgroundColor: theme.colors.destructive }]}
+            onPress={() => {
+              if (onDelete) {
+                onDelete(transaction);
+              }
+              swipeableRef.current?.close();
+            }}
+          >
+            <Ionicons
+              name="trash-outline"
+              size={24}
+              color={theme.colors.primaryForeground}
+              accessible={false}
+            />
+            <ThemedText style={styles.swipeActionText} color="primaryForeground">
+              {t("common.delete")}
+            </ThemedText>
+          </TouchableOpacity>
+        ) : null}
+      </SwipeActionsContainer>
     );
   };
 
@@ -185,23 +219,23 @@ export const TransactionItem = ({
     <GestureHandlerRootView>
       <Swipeable
         ref={swipeableRef}
-        renderLeftActions={showActions ? renderLeftActions : undefined}
-        renderRightActions={showActions ? renderRightActions : undefined}
+        renderLeftActions={showActions && onSwipeRight ? renderLeftActions : undefined}
+        renderRightActions={showActions && (onEdit || onDelete) ? renderRightActions : undefined}
         overshootLeft={false}
         overshootRight={false}
-        onSwipeableLeftOpen={() => {
-          if (onSwipeLeft) {
-            onSwipeLeft(transaction);
-          }
-        }}
-        onSwipeableRightOpen={() => {
-          if (onSwipeRight) {
-            onSwipeRight(transaction);
+        onSwipeableOpen={(direction) => {
+          // ReanimatedSwipeable reports the swipe direction: swiping right
+          // opens the left actions panel (legacy onSwipeableLeftOpen).
+          if (direction === SwipeDirection.RIGHT) {
+            onSwipeLeft?.(transaction);
+          } else {
+            onSwipeRight?.(transaction);
           }
         }}
         friction={2}
         rightThreshold={40}
         leftThreshold={40}
+        containerStyle={{ borderRadius: theme.borderRadius.lg }}
       >
         <TouchableOpacity
           activeOpacity={0.7}
@@ -218,24 +252,11 @@ export const TransactionItem = ({
               {
                 backgroundColor: theme.colors.card,
                 borderBottomColor: theme.colors.border,
-                paddingVertical: 14,
+                borderRadius: theme.borderRadius.lg,
+                paddingVertical: 12,
               },
             ]}
           >
-            {/* Indicateur de type */}
-            <View
-              style={[
-                styles.typeIndicator,
-                {
-                  backgroundColor: isIncome
-                    ? theme.financialColors.income
-                    : isExpense
-                      ? theme.financialColors.expense
-                      : theme.financialColors.budget,
-                },
-              ]}
-            />
-
             {/* Icône */}
             <View
               style={[
@@ -268,33 +289,19 @@ export const TransactionItem = ({
               <ThemedText weight="semibold" numberOfLines={1}>
                 {transaction.title}
               </ThemedText>
-              {transaction.metadata?.client && (
+              {!!transaction.metadata?.client && (
                 <ThemedText variant="xs" color="primary" numberOfLines={1}>
-                  🏢 Client/Fournisseur : {transaction.metadata.client}
+                  {t("transaction_item.client")}: {transaction.metadata.client}
                 </ThemedText>
               )}
-              {transaction.metadata?.paidBy && (
+              {!!transaction.metadata?.paidBy && (
                 <ThemedText variant="xs" color="primary" numberOfLines={1}>
-                  👤 Payé par : {transaction.metadata.paidBy}
+                  {t("transaction_item.paid_by")}: {transaction.metadata.paidBy}
                 </ThemedText>
               )}
-              <View style={styles.metaContainer}>
-                <ThemedText variant="sm" color="mutedForeground">
-                  {new Date(transaction.date).toLocaleDateString("fr-FR", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </ThemedText>
-                {transaction.categoryId && (
-                  <>
-                    <View style={styles.dot} />
-                    <ThemedText variant="sm" color="mutedForeground">
-                      {t("transaction_item.category")}
-                    </ThemedText>
-                  </>
-                )}
-              </View>
+              <ThemedText variant="xs" color="mutedForeground" numberOfLines={1}>
+                {[formatDate(transaction.date), categoryLabel].filter(Boolean).join(" · ")}
+              </ThemedText>
             </View>
 
             {/* Montant */}
@@ -325,15 +332,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     position: "relative",
   },
-  typeIndicator: {
-    position: "absolute",
-    left: 0,
-    top: "10%",
-    bottom: "10%",
-    width: 4,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
-  },
   iconContainer: {
     width: 44,
     height: 44,
@@ -344,18 +342,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    marginRight: 8,
     gap: 2,
-  },
-  metaContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  dot: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: "#94a3b8",
   },
   swipeAction: {
     justifyContent: "center",
@@ -363,7 +351,6 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   swipeRightAction: {
-    backgroundColor: "#22c55e",
     paddingHorizontal: 16,
   },
   swipeLeftActions: {
@@ -377,14 +364,7 @@ const styles = StyleSheet.create({
     height: "100%",
     minWidth: 80,
   },
-  editAction: {
-    backgroundColor: "#3b82f6",
-  },
-  deleteAction: {
-    backgroundColor: "#ef4444",
-  },
   swipeActionText: {
-    color: "#ffffff",
     fontSize: 10,
     marginTop: 2,
     fontWeight: "600",

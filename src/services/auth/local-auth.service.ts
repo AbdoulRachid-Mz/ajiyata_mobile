@@ -1,4 +1,5 @@
 import * as LocalAuthentication from "expo-local-authentication";
+import i18n from "@/configs/i18n";
 
 export class LocalAuthService {
   private static instance: LocalAuthService;
@@ -47,7 +48,9 @@ export class LocalAuthService {
    * Cette méthode sert uniquement à vérifier l'identité de l'utilisateur pour déverrouiller l'app,
    * elle ne retourne aucun token de session réseau.
    */
-  async authenticate(promptMessage: string = "Déverrouiller Ajiya Ta"): Promise<boolean> {
+  async authenticate(
+    promptMessage: string = i18n.t("auth.biometric_prompts.unlock")
+  ): Promise<boolean> {
     try {
       const isAvailable = await this.isAvailable();
       if (!isAvailable) {
@@ -56,9 +59,9 @@ export class LocalAuthService {
 
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage,
-        fallbackLabel: "Utiliser le code PIN",
+        fallbackLabel: i18n.t("auth.biometric_prompts.use_pin"),
         disableDeviceFallback: false, // Permet d'utiliser le PIN du tel si la biométrie échoue
-        cancelLabel: "Annuler",
+        cancelLabel: i18n.t("common.cancel"),
       });
 
       return result.success;

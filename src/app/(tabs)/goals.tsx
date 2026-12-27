@@ -1,6 +1,8 @@
 // src/app/(tabs)/goals.tsx
 
 import React, { useRef, useState, useMemo, useCallback, useEffect } from "react";
+import { formatDate } from "@/lib/formatters/date";
+import { formatCurrency } from "@/lib/formatters/currency";
 import {
   View,
   Alert,
@@ -14,8 +16,7 @@ import {
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { format, isToday, isYesterday, parseISO, differenceInDays } from "date-fns";
-import { fr } from "date-fns/locale";
+import { isToday, isYesterday, parseISO, differenceInDays } from "date-fns";
 
 import SafeAreaView from "@/components/ui/safe-area-view";
 import ThemedText from "@/components/ui/text";
@@ -53,14 +54,6 @@ import { ScreenGuide } from "@/components/ui/screen-guide";
 type GoalStatusFilter = "all" | "active" | "completed" | "paused";
 
 // ---- Helpers ----
-
-function formatCurrency(amount: number, currency = "XOF") {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 // ---- Main Screen ----
 
@@ -265,7 +258,11 @@ export default function GoalsScreen() {
   const groupedGoals = useMemo(() => {
     const groups: { [key: string]: SavingGoalWithRelations[] } = {};
 
-    filteredGoals.forEach((goal) => {
+    // Newest first; the groups keep that order.
+    const byDate = [...filteredGoals].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    byDate.forEach((goal) => {
       const dateObj =
         typeof goal.createdAt === "string" ? parseISO(goal.createdAt) : new Date(goal.createdAt);
 
@@ -276,7 +273,7 @@ export default function GoalsScreen() {
       } else if (isYesterday(dateObj)) {
         dateKey = t("periods.yesterday");
       } else {
-        dateKey = format(dateObj, "EEEE d MMMM yyyy", { locale: fr });
+        dateKey = formatDate(dateObj, "full");
       }
 
       if (!groups[dateKey]) {
@@ -285,17 +282,7 @@ export default function GoalsScreen() {
       groups[dateKey].push(goal);
     });
 
-    const todayKey = t("periods.today");
-    const yesterdayKey = t("periods.yesterday");
-    const sortedKeys = Object.keys(groups).sort((a, b) => {
-      if (a === todayKey) return -1;
-      if (b === todayKey) return 1;
-      if (a === yesterdayKey) return -1;
-      if (b === yesterdayKey) return 1;
-      return a.localeCompare(b);
-    });
-
-    return sortedKeys.map((key) => ({
+    return Object.keys(groups).map((key) => ({
       title: key,
       data: groups[key],
       count: groups[key].length,
@@ -431,6 +418,8 @@ export default function GoalsScreen() {
           </ThemedText>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TouchableOpacity
+              accessibilityLabel={t("common.search")}
+              accessibilityRole="button"
               onPress={() => setShowSearch(!showSearch)}
               style={{
                 width: 40,
@@ -448,6 +437,8 @@ export default function GoalsScreen() {
               />
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityLabel={t("goals.create")}
+              accessibilityRole="button"
               onPress={() => router.push("/saving-goal-create")}
               style={{
                 width: 40,
@@ -499,7 +490,11 @@ export default function GoalsScreen() {
                 autoFocus
               />
               {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <TouchableOpacity
+                  accessibilityLabel={t("common.clear")}
+                  accessibilityRole="button"
+                  onPress={() => setSearchQuery("")}
+                >
                   <Ionicons name="close-circle" size={20} color={theme.colors.mutedForeground} />
                 </TouchableOpacity>
               )}
@@ -522,6 +517,8 @@ export default function GoalsScreen() {
         >
           {statusTabs.map((tab) => (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ selected: statusFilter === tab.value }}
               key={tab.value}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -551,12 +548,19 @@ export default function GoalsScreen() {
               <Ionicons
                 name={tab.icon as any}
                 size={16}
-                color={statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground}
+                color={
+                  statusFilter === tab.value
+                    ? theme.colors.primaryForeground
+                    : theme.colors.mutedForeground
+                }
               />
               <ThemedText
                 variant="sm"
                 style={{
-                  color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
+                  color:
+                    statusFilter === tab.value
+                      ? theme.colors.primaryForeground
+                      : theme.colors.mutedForeground,
                   fontWeight: statusFilter === tab.value ? "600" : "400",
                 }}
               >
@@ -577,7 +581,10 @@ export default function GoalsScreen() {
                   <ThemedText
                     variant="xs"
                     style={{
-                      color: statusFilter === tab.value ? "#fff" : theme.colors.mutedForeground,
+                      color:
+                        statusFilter === tab.value
+                          ? theme.colors.primaryForeground
+                          : theme.colors.mutedForeground,
                     }}
                   >
                     {tab.count}
@@ -620,6 +627,7 @@ export default function GoalsScreen() {
                   💡 {t("goals.suggestions")}
                 </ThemedText>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={dismissSuggestions}
                   accessibilityLabel={t("suggestions.dismiss")}
                 >
@@ -646,7 +654,7 @@ export default function GoalsScreen() {
                     <ThemedText variant="xs" color="mutedForeground">
                       {formatCurrency(suggestion.suggestedTarget)}
                       {suggestion.deadline &&
-                        ` · ${t("goals.deadline")}: ${format(new Date(suggestion.deadline), "dd/MM/yyyy")}`}
+                        ` · ${t("goals.deadline")}: ${formatDate(suggestion.deadline, "numeric")}`}
                       {" · "}
                       {Math.round(suggestion.confidence * 100)}% {t("common.confidence")}
                     </ThemedText>
@@ -655,6 +663,7 @@ export default function GoalsScreen() {
                     </ThemedText>
                   </View>
                   <TouchableOpacity
+                    accessibilityRole="button"
                     onPress={() => handleCreateFromSuggestion(suggestion)}
                     style={{
                       paddingHorizontal: 12,
@@ -672,6 +681,7 @@ export default function GoalsScreen() {
 
               {suggestions.length > 3 && (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={dismissSuggestions}
                   style={{ marginTop: theme.spacing.sm }}
                 >
@@ -752,6 +762,7 @@ export default function GoalsScreen() {
             </ThemedText>
             {!searchQuery && (
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={() => router.push("/saving-goal-create")}
                 style={{
                   flexDirection: "row",
@@ -763,8 +774,8 @@ export default function GoalsScreen() {
                   borderRadius: theme.borderRadius.lg,
                 }}
               >
-                <Ionicons name="add" size={20} color="#fff" />
-                <ThemedText weight="semibold" style={{ color: "#fff" }}>
+                <Ionicons name="add" size={20} color={theme.colors.primaryForeground} />
+                <ThemedText weight="semibold" style={{ color: theme.colors.primaryForeground }}>
                   {t("goals.create")}
                 </ThemedText>
               </TouchableOpacity>
@@ -820,29 +831,6 @@ export default function GoalsScreen() {
           />
         )}
 
-        {/* FAB */}
-        <TouchableOpacity
-          style={{
-            position: "absolute",
-            bottom: 100,
-            right: theme.spacing.lg,
-            backgroundColor: theme.colors.primary,
-            width: 56,
-            height: 56,
-            borderRadius: 28,
-            justifyContent: "center",
-            alignItems: "center",
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.3,
-            shadowRadius: 4,
-            elevation: 5,
-          }}
-          onPress={() => router.push("/saving-goal-create")}
-        >
-          <Ionicons name="add" size={32} color="#fff" />
-        </TouchableOpacity>
-
         {/* Modal Add/Withdraw Funds */}
         <Modal visible={isModalOpen} onClose={() => setIsModalOpen(false)}>
           <ThemedView style={{ padding: theme.spacing.lg }}>
@@ -855,7 +843,6 @@ export default function GoalsScreen() {
               keyboardType="numeric"
               value={amountInput}
               onChangeText={setAmountInput}
-              style={{ marginBottom: theme.spacing.lg }}
             />
             <View
               style={{ flexDirection: "row", gap: theme.spacing.sm, marginTop: theme.spacing.md }}
